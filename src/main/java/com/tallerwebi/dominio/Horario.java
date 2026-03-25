@@ -1,6 +1,6 @@
 package com.tallerwebi.dominio;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.sql.Time;
 
 @Entity

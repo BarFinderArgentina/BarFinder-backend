@@ -1,6 +1,6 @@
 package com.tallerwebi.dominio;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED)
