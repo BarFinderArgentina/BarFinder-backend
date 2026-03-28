@@ -4,15 +4,12 @@ import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.Where;
 
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
 @Table(name = "sucursal")
-// Cuando se llame a un delete, hace un update
 @SQLDelete(sql = "UPDATE sucursal SET activo = false WHERE id=?")
-// Cuando se haga un select, filtra los inactivos
 @Where(clause = "activo = true")
 public class Sucursal extends AuditableEntity {
 

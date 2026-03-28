@@ -10,9 +10,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "visita")
-// Cuando se llame a un delete, hace un update
 @SQLDelete(sql = "UPDATE visita SET activo = false WHERE id=?")
-// Cuando se haga un select, filtra los inactivos
 @Where(clause = "activo = true")
 public class Visita extends AuditableEntity {
 
