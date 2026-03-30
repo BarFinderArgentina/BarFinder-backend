@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Registrá tu Bar - BarFinder</title>
+  <link rel="stylesheet" th:href="@{/css/registro.css}">
+</head>
+<body>
+
+<div class="container-registro">
+  <h2>Asociá tu Bar a BarFinder</h2>
+  <p style="color: var(--text-muted); text-align: center; margin-bottom: 20px; font-size: 0.9rem;">
+    Paso 1: Creá tu cuenta de administrador. Luego podrás cargar los datos de tu local.
+  </p>
+
+  <div th:if="${error}" class="alert-danger" style="padding: 10px; text-align: center; margin-bottom: 15px;">
+    <span th:text="${error}"></span>
+  </div>
+
+  <form th:action="@{/registrar-bar}" th:object="${datosRegistro}" method="post">
+    <div class="mb-3">
+      <label class="form-label">Tu Nombre completo</label>
+      <input type="text" class="form-control" th:field="*{nombre}" required>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Nombre de usuario (Administrador)</label>
+      <input type="text" class="form-control" th:field="*{username}" required>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Correo electrónico</label>
+      <input type="email" class="form-control" th:field="*{email}" required>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Contraseña</label>
+      <input type="password" class="form-control" th:field="*{password}" required>
+      <p class="form-text">Mínimo 8 caracteres, incluyendo mayúscula y símbolo.</p>
+    </div>
+
+    <button type="submit" class="btn-registrar">Crear cuenta de Dueño</button>
+
+    <a th:href="@{/oauth2/authorization/cognito}" class="link-login">
+      ¿Ya tenés cuenta? Iniciá sesión
+    </a>
+    <div style="text-align: center; margin-top: 15px;">
+      <a th:href="@{/nuevo-cliente}" class="link-login" style="font-size: 0.8rem; color: var(--text-muted);">
+        ¿Sos un cliente buscando bares? Registrate acá.
+      </a>
+    </div>
+  </form>
+</div>
+
+</body>
+</html>

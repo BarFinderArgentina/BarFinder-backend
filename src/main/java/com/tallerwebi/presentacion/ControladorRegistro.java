@@ -48,4 +48,30 @@ public class ControladorRegistro {
             return new ModelAndView("registro-cliente", modelo);
         }
     }
+
+    // Muestra el formulario vacío para el Dueño del Bar
+    @RequestMapping(path = "/nuevo-bar", method = RequestMethod.GET)
+    public ModelAndView irARegistroBar() {
+        ModelMap modelo = new ModelMap();
+        modelo.put("datosRegistro", new DatosRegistroViewModel());
+        return new ModelAndView("registro-bar", modelo);
+    }
+
+    // Atrapa el POST del formulario del Bar
+    @RequestMapping(path = "/registrar-bar", method = RequestMethod.POST)
+    public ModelAndView registrarBar(@ModelAttribute("datosRegistro") DatosRegistroViewModel datosRegistro) {
+        ModelMap modelo = new ModelMap();
+        try {
+            servicioUsuario.registrarDueno(datosRegistro);
+            // Si el registro es exitoso, lo mandamos al login
+            return new ModelAndView("redirect:/oauth2/authorization/cognito");
+        } catch (UsuarioExistente e) {
+            modelo.put("error", "El correo electrónico ya se encuentra registrado.");
+            return new ModelAndView("registro-bar", modelo);
+        } catch (Exception e) {
+            e.printStackTrace();
+            modelo.put("error", "Error técnico: " + e.getMessage());
+            return new ModelAndView("registro-bar", modelo);
+        }
+    }
 }

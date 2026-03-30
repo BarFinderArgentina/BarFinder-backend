@@ -45,4 +45,37 @@ public class ServicioUsuarioImpl implements ServicioUsuario {
         repositorioUsuario.guardar(nuevoCliente);
         System.out.println("PASO 5: Proceso de dominio terminado.");
     }
+
+    @Override
+    public void registrarDueno(DatosRegistroViewModel datos) throws UsuarioExistente {
+        System.out.println("PASO 1: Buscando dueño local...");
+        if (repositorioUsuario.buscarPorEmail(datos.getEmail()) != null) {
+            throw new UsuarioExistente();
+        }
+
+        System.out.println("PASO 2: Registrando Dueño en AWS Cognito...");
+        // ATENCIÓN ACÁ: Lo mandamos al grupo ROLE_BAR
+        String cognitoId = servicioAutenticacion.registrarUsuario(datos.getEmail(), datos.getPassword(), "ROLE_BAR");
+
+        System.out.println("PASO 3: Creando entidad UsuarioDueno...");
+        UsuarioDueno nuevoDueno = new UsuarioDueno();
+        nuevoDueno.setEmail(datos.getEmail());
+        nuevoDueno.setCognitoId(cognitoId);
+        nuevoDueno.setNombre(datos.getNombre());
+        nuevoDueno.setUsername(datos.getUsername());
+        // Asumo que tenés DUEÑO, BAR o algo similar en tu Enum RolUsuario.
+        // Cambialo por el valor exacto de tu Enum.
+        nuevoDueno.setRol(RolUsuario.DUENIO);
+        nuevoDueno.setActivo(true);
+        // Su local queda en null por ahora (Etapa 2)
+
+        System.out.println("PASO 4: Guardando Dueño en MySQL...");
+        repositorioUsuario.guardar(nuevoDueno);
+        System.out.println("PASO 5: Registro de Dueño exitoso.");
+    }
+
+    @Override
+    public Usuario buscarPorEmail(String email) {
+        return repositorioUsuario.buscarPorEmail(email);
+    }
 }

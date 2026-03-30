@@ -5,4 +5,6 @@ import com.tallerwebi.presentacion.DatosRegistroViewModel;
 
 public interface ServicioUsuario {
     void registrarCliente(DatosRegistroViewModel datosRegistro) throws UsuarioExistente;
+    void registrarDueno(DatosRegistroViewModel datosRegistro) throws UsuarioExistente;
+    Usuario buscarPorEmail(String email);
 }
