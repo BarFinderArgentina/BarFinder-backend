@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Unite a BarFinder</title>
+    <link rel="stylesheet" th:href="@{/css/registro.css}">
+</head>
+<body>
+
+<div class="container-registro">
+    <h2>Unite a BarFinder</h2>
+
+    <form th:action="@{/registrar-cliente}" th:object="${datosRegistro}" method="post">
+        <div class="mb-3">
+            <label class="form-label">Nombre completo</label>
+            <input type="text" class="form-control" th:field="*{nombre}" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Nombre de usuario</label>
+            <input type="text" class="form-control" th:field="*{username}" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Correo electrónico</label>
+            <input type="email" class="form-control" th:field="*{email}" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Contraseña</label>
+            <input type="password" class="form-control" th:field="*{password}" required>
+            <p class="form-text">Mínimo 8 caracteres, incluyendo mayúscula y símbolo.</p>
+        </div>
+
+        <button type="submit" class="btn-registrar">Crear cuenta</button>
+
+        <div style="margin-top: 25px; text-align: center;">
+            <a th:href="@{/oauth2/authorization/cognito}" class="link-login" style="font-size: 0.85rem; color: var(--text-muted);">
+                ¿Ya tenés cuenta? Iniciar sesión
+            </a>
+            <br>
+            <a th:href="@{/solicitar-reenvio}" class="link-login" style="font-size: 0.85rem; color: var(--text-muted);">
+                ¿Te faltó verificar tu cuenta? Solicitá un nuevo código
+            </a>
+        </div>
+    </form>
+</div>
+<script th:inline="javascript">
+    document.querySelector('form').addEventListener('submit', function(e) {
+        console.log("--- Iniciando proceso de registro ---");
+        console.log("Email a registrar:", document.getElementById('email').value);
+        console.log("Enviando petición al servidor...");
+    });
+
+    // Este bloque se ejecutará si la página recarga con un error
+    /*[# th:if="${error}"]*/
+    console.error("Error recibido del servidor:", [[${error}]]);
+    alert("Error en el registro: " + [[${error}]]);
+    /*[/]*/
+</script>
+</body>
+</html>
