@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - BarFinder</title>
+    <link rel="stylesheet" th:href="@{/css/registro.css}">
+</head>
+<body>
+
+<div class="container-registro" style="max-width: 600px; text-align: center; margin-top: 50px;">
+    <h2>¡Bienvenido a BarFinder!</h2>
+
+    <p style="color: var(--text-muted); font-size: 1.1rem; margin-top: 20px;">
+        Hola <strong style="color: var(--neon-blue); font-size: 1.3rem;" th:text="${nombre}">Usuario</strong>,
+        tu sesión se inició correctamente.
+    </p>
+
+    <div style="margin-top: 40px; padding: 20px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;">
+        <p style="color: #9ca3af; font-size: 0.9rem;">
+            Acá construiremos el panel de control. Si sos cliente, verás el mapa de bares. Si sos dueño, verás tus métricas.
+        </p>
+    </div>
+
+    <div style="margin-top: 30px;">
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn-registrar" style="background: transparent; border: 1px solid var(--error-red); color: #fca5a5; max-width: 200px; margin: 0 auto;">
+                Cerrar Sesión
+            </button>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

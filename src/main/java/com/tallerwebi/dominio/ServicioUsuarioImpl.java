@@ -89,4 +89,9 @@ public class ServicioUsuarioImpl implements ServicioUsuario {
     public Usuario buscarPorEmail(String email) {
         return repositorioUsuario.buscarPorEmail(email);
     }
+
+    @Override
+    public void procesarReenvioCodigoVerificacion(String email) {
+        servicioAutenticacion.reenviarCodigoValidacion(email);
+    }
 }

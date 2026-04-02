@@ -7,4 +7,6 @@ public interface ServicioAutenticacion {
 
     void confirmarCuenta(String email, String codigoValidacion);
 
+    void reenviarCodigoValidacion(String email);
+
 }

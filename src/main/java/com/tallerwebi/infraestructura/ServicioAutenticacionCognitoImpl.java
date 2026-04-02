@@ -103,4 +103,23 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
             throw new RuntimeException("Error al verificar la cuenta: " + e.awsErrorDetails().errorMessage());
         }
     }
+
+    @Override
+    public void reenviarCodigoValidacion(String email) {
+        try {
+            // Como siempre, Amazon nos pide la firma de seguridad
+            String secretHash = calcularSecretHash(email);
+
+            ResendConfirmationCodeRequest resendRequest = ResendConfirmationCodeRequest.builder()
+                    .clientId(clientId)
+                    .username(email)
+                    .secretHash(secretHash)
+                    .build();
+
+            cognitoClient.resendConfirmationCode(resendRequest);
+
+        } catch (CognitoIdentityProviderException e) {
+            throw new RuntimeException("Error al reenviar el código: " + e.awsErrorDetails().errorMessage());
+        }
+    }
 }

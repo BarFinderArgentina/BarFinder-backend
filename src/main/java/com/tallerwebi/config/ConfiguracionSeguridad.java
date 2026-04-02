@@ -15,7 +15,7 @@ public class ConfiguracionSeguridad {
         http
                 .authorizeHttpRequests(authorize -> authorize
                         // 1. Permitimos el acceso público a las rutas de registro y recursos estáticos
-                        .requestMatchers("/verificar-cuenta", "procesar-verificacion", "/nuevo-cliente", "/nuevo-bar", "/registrar-bar", "/registrar-cliente", "/css/**", "/js/**", "/webjars/**").permitAll()
+                        .requestMatchers("/verificar-cuenta","/solicitar-reenvio","/procesar-reenvio", "procesar-verificacion", "/nuevo-cliente", "/nuevo-bar", "/registrar-bar", "/registrar-cliente", "/css/**", "/js/**", "/webjars/**").permitAll()
                         // 2. Cualquier otra ruta requiere autenticación
                         .anyRequest().authenticated()
                 )

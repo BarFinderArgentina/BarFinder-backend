@@ -44,6 +44,6 @@ public class ControladorHome {
         // Si es CLIENTE, ENCARGADO, o un DUEÑO con su local ya cargado, va al Home normal
         ModelMap modelo = new ModelMap();
         modelo.put("nombre", usuario != null ? usuario.getNombre() : "Invitado");
-        return new ModelAndView("home", modelo);
+        return new ModelAndView("home-usuario", modelo);
     }
 }

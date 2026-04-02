@@ -123,4 +123,27 @@ public class ControladorRegistro {
             return new ModelAndView("verificar-cuenta", modelo);
         }
     }
+
+    // Muestra la vista para pedir el reenvío
+    @RequestMapping(path = "/solicitar-reenvio", method = RequestMethod.GET)
+    public ModelAndView irASolicitarReenvio() {
+        return new ModelAndView("solicitar-reenvio");
+    }
+
+    // Procesa el formulario y reenvía el código
+    @RequestMapping(path = "/procesar-reenvio", method = RequestMethod.POST)
+    public ModelAndView procesarReenvio(@RequestParam("email") String email) {
+        ModelMap modelo = new ModelMap();
+        try {
+            // Le pedimos a AWS que mande el mail de nuevo
+            servicioUsuario.procesarReenvioCodigoVerificacion(email);
+
+            // Si funciona, lo mandamos a tu pantalla de verificación de siempre
+            return new ModelAndView("redirect:/verificar-cuenta?email=" + email);
+
+        } catch (Exception e) {
+            modelo.put("error", "No se pudo reenviar el código. Verificá que el mail sea correcto.");
+            return new ModelAndView("solicitar-reenvio", modelo);
+        }
+    }
 }

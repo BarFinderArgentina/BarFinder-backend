@@ -34,9 +34,15 @@
 
         <button type="submit" class="btn-registrar">Crear cuenta</button>
 
-        <a th:href="@{/oauth2/authorization/cognito}" class="link-login">
-            ¿Ya tenés cuenta? Iniciá sesión
-        </a>
+        <div style="margin-top: 25px; text-align: center;">
+            <a th:href="@{/oauth2/authorization/cognito}" class="link-login" style="font-size: 0.85rem; color: var(--text-muted);">
+                ¿Ya tenés cuenta? Iniciar sesión
+            </a>
+            <br>
+            <a th:href="@{/solicitar-reenvio}" class="link-login" style="font-size: 0.85rem; color: var(--text-muted);">
+                ¿Te faltó verificar tu cuenta? Solicitá un nuevo código
+            </a>
+        </div>
     </form>
 </div>
 <script th:inline="javascript">
