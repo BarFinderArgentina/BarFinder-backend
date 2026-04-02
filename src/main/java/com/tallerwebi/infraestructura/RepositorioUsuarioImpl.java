@@ -32,4 +32,18 @@ public class RepositorioUsuarioImpl implements RepositorioUsuario {
             return null;
         }
     }
+
+    @Override
+    public Usuario buscarPorUsername(String username) {
+        try {
+            // HQL moderno y limpio en lugar de la vieja API de Criteria
+            return entityManager.createQuery("FROM Usuario WHERE username = :username", Usuario.class)
+                    .setParameter("username", username)
+                    .getSingleResult();
+        } catch (NoResultException e) {
+            // getSingleResult() lanza excepción si no encuentra nada.
+            // La atrapamos y devolvemos null para mantener la lógica igual que antes.
+            return null;
+        }
+    }
 }

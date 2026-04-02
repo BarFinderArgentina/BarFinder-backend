@@ -82,4 +82,25 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
             throw new RuntimeException("Error al calcular el hash de seguridad", e);
         }
     }
+
+    @Override
+    public void confirmarCuenta(String email, String codigoValidacion) {
+        try {
+            // Amazon nos vuelve a pedir el Hash de seguridad para confirmar
+            String secretHash = calcularSecretHash(email);
+
+            ConfirmSignUpRequest confirmRequest = ConfirmSignUpRequest.builder()
+                    .clientId(clientId)
+                    .username(email)
+                    .confirmationCode(codigoValidacion)
+                    .secretHash(secretHash)
+                    .build();
+
+            // Enviamos el código a AWS
+            cognitoClient.confirmSignUp(confirmRequest);
+
+        } catch (CognitoIdentityProviderException e) {
+            throw new RuntimeException("Error al verificar la cuenta: " + e.awsErrorDetails().errorMessage());
+        }
+    }
 }

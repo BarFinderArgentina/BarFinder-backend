@@ -26,6 +26,13 @@ public class ServicioUsuarioImpl implements ServicioUsuario {
         if (repositorioUsuario.buscarPorEmail(datos.getEmail()) != null) {
             throw new UsuarioExistente();
         }
+        // ... validación de email existente ...
+
+        // NUEVA VALIDACIÓN: Nombres de usuario repetidos
+        if (repositorioUsuario.buscarPorUsername(datos.getUsername()) != null) {
+            throw new RuntimeException("El nombre de usuario ya está en uso. Por favor elegí otro.");
+            // O mejor aún, creá una excepción personalizada como hiciste con UsuarioExistente
+        }
 
         System.out.println("PASO 2: Intentando conectar con AWS Cognito...");
         // Acá es donde sospechamos que se traba
@@ -51,6 +58,10 @@ public class ServicioUsuarioImpl implements ServicioUsuario {
         System.out.println("PASO 1: Buscando dueño local...");
         if (repositorioUsuario.buscarPorEmail(datos.getEmail()) != null) {
             throw new UsuarioExistente();
+        }
+        // NUEVA VALIDACIÓN: Nombres de usuario repetidos
+        if (repositorioUsuario.buscarPorUsername(datos.getUsername()) != null) {
+            throw new RuntimeException("El nombre de usuario ya está en uso. Por favor elegí otro.");
         }
 
         System.out.println("PASO 2: Registrando Dueño en AWS Cognito...");

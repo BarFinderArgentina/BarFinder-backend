@@ -6,4 +6,5 @@ public interface RepositorioUsuario {
 
     Usuario buscarPorEmail(String email);
 
+    Usuario buscarPorUsername(String username);
 }
