@@ -16,11 +16,9 @@ import org.springframework.web.servlet.ModelAndView;
 public class ControladorRegistro {
 
     private final ServicioUsuario servicioUsuario;
-    private final ServicioAutenticacion servicioAutenticacion;
 
     @Autowired
-    public ControladorRegistro(ServicioUsuario servicioUsuario, ServicioAutenticacion servicioAutenticacion) {
-        this.servicioAutenticacion = servicioAutenticacion;
+    public ControladorRegistro(ServicioUsuario servicioUsuario) {
         this.servicioUsuario = servicioUsuario;
     }
 
@@ -94,56 +92,4 @@ public class ControladorRegistro {
         }
     }
 
-    // Muestra la pantalla para ingresar el código
-    @RequestMapping(path = "/verificar-cuenta", method = RequestMethod.GET)
-    public ModelAndView irAVerificarCuenta(@RequestParam("email") String email) {
-        ModelMap modelo = new ModelMap();
-        // Le pasamos el email a la vista para saber a quién verificar
-        modelo.put("email", email);
-        return new ModelAndView("verificar-cuenta", modelo);
-    }
-
-    // Atrapa el POST cuando el usuario envía el código numérico
-    @RequestMapping(path = "/procesar-verificacion", method = RequestMethod.POST)
-    public ModelAndView procesarVerificacion(@RequestParam("email") String email,
-                                             @RequestParam("codigo") String codigo) {
-        ModelMap modelo = new ModelMap();
-        try {
-            // Llamamos a nuestro servicio de infraestructura
-            servicioAutenticacion.confirmarCuenta(email, codigo);
-
-            // Si no salta ninguna excepción, el código era correcto.
-            // AHORA SÍ lo mandamos a iniciar sesión.
-            return new ModelAndView("redirect:/oauth2/authorization/cognito");
-
-        } catch (Exception e) {
-            // Si el código es incorrecto o expiró, lo devolvemos a la misma vista con un error
-            modelo.put("error", "Código incorrecto o expirado. Verificá tu bandeja de entrada.");
-            modelo.put("email", email);
-            return new ModelAndView("verificar-cuenta", modelo);
-        }
-    }
-
-    // Muestra la vista para pedir el reenvío
-    @RequestMapping(path = "/solicitar-reenvio", method = RequestMethod.GET)
-    public ModelAndView irASolicitarReenvio() {
-        return new ModelAndView("solicitar-reenvio");
-    }
-
-    // Procesa el formulario y reenvía el código
-    @RequestMapping(path = "/procesar-reenvio", method = RequestMethod.POST)
-    public ModelAndView procesarReenvio(@RequestParam("email") String email) {
-        ModelMap modelo = new ModelMap();
-        try {
-            // Le pedimos a AWS que mande el mail de nuevo
-            servicioUsuario.procesarReenvioCodigoVerificacion(email);
-
-            // Si funciona, lo mandamos a tu pantalla de verificación de siempre
-            return new ModelAndView("redirect:/verificar-cuenta?email=" + email);
-
-        } catch (Exception e) {
-            modelo.put("error", "No se pudo reenviar el código. Verificá que el mail sea correcto.");
-            return new ModelAndView("solicitar-reenvio", modelo);
-        }
-    }
 }
