@@ -3,12 +3,14 @@ package com.tallerwebi.presentacion;
 public class SucursalViewModel {
 
     // Datos propios de la sucursal
+    private Long id;
     private String nombre;
     private Long capacidad;
     private boolean aceptaReservas;
 
     // Dato del encargado (Lo pedimos por mail en la vista)
     private String emailEncargado;
+    private String nombreEncargado;
 
     // Datos de la ubicación (Aplanados desde los inputs del mapa)
     private String direccionTexto;
@@ -44,4 +46,20 @@ public class SucursalViewModel {
 
     public Double getLongitud() { return longitud; }
     public void setLongitud(Double longitud) { this.longitud = longitud; }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getNombreEncargado() {
+        return nombreEncargado;
+    }
+
+    public void setNombreEncargado(String nombreEncargado) {
+        this.nombreEncargado = nombreEncargado;
+    }
 }

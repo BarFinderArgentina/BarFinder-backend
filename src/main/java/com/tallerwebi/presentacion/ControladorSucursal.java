@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Controller
@@ -75,5 +76,27 @@ public class ControladorSucursal {
         }
 
         return respuesta;
+    }
+
+    // Muestra la lista de sucursales del dueño
+    @RequestMapping(path = "/mis-sucursales", method = RequestMethod.GET)
+    public ModelAndView irAMisSucursales(Authentication authentication) {
+        ModelMap modelo = new ModelMap();
+        try {
+            // Extraemos el usuario logueado
+            OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
+            String emailDueno = oAuth2User.getAttribute("email");
+
+            // Buscamos sus sucursales
+            List<SucursalViewModel> sucursales = servicioSucursal.obtenerSucursales(emailDueno);
+            modelo.put("sucursales", sucursales);
+
+            return new ModelAndView("mis-sucursales", modelo);
+
+        } catch (Exception e) {
+            modelo.put("error", "Error al cargar las sucursales: " + e.getMessage());
+            // Si algo falla, lo devolvemos al dashboard
+            return new ModelAndView("redirect:/home");
+        }
     }
 }

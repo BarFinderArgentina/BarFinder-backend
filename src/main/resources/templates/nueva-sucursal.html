@@ -61,12 +61,12 @@
 
             <div class="mb-4">
                 <label for="localidad" class="form-label">Localidad</label>
-                <input type="text" id="localidad" th:field="*{direccion.localidad}" class="form-control" required placeholder="Se autocompletará al elegir la dirección">
+                <input type="text" id="localidad" th:field="*{localidad}" class="form-control" required placeholder="Se autocompletará al elegir la dirección">
             </div>
 
-            <input type="hidden" id="direccionTexto" th:field="*{direccion.direccionTexto}">
-            <input type="hidden" id="latitud" th:field="*{direccion.latitud}">
-            <input type="hidden" id="longitud" th:field="*{direccion.longitud}">
+            <input type="hidden" id="direccionTexto" th:field="*{direccionTexto}">
+            <input type="hidden" id="latitud" th:field="*{latitud}">
+            <input type="hidden" id="longitud" th:field="*{longitud}">
         </div>
 
         <div class="mb-4" style="display: flex; align-items: center; gap: 10px;">

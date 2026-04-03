@@ -24,7 +24,6 @@ public class ControladorLocal {
     @RequestMapping(path = "/completar-local", method = RequestMethod.GET)
     public ModelAndView irACompletarLocal() {
         ModelMap modelo = new ModelMap();
-        // Enviamos el DTO vacío en lugar de la entidad de base de datos
         modelo.put("local", new LocalViewModel());
         return new ModelAndView("completar-local", modelo);
     }
@@ -36,8 +35,6 @@ public class ControladorLocal {
         OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
         String emailDueno = oAuth2User.getAttribute("email");
 
-        // Delegamos al dominio la creación y vinculación
-        // Simplemente sacamos el nombre del DTO, el servicio se encarga del resto
         servicioLocal.vincularLocalADueno(localViewModel.getNombre(), emailDueno);
 
         return new ModelAndView("redirect:/home");

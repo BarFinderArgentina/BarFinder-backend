@@ -5,6 +5,9 @@ import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Service("servicioSucursal")
 @Transactional
 public class ServicioSucursalImpl implements ServicioSucursal {
@@ -60,5 +63,43 @@ public class ServicioSucursalImpl implements ServicioSucursal {
 
         // 3. Guardamos la sucursal (ahora con su dirección y su encargado)
         repositorioSucursal.guardar(nuevaSucursal);
+    }
+
+    @Override
+    public List<SucursalViewModel> obtenerSucursales(String emailDueno) {
+        UsuarioDueno dueno = (UsuarioDueno) repositorioUsuario.buscarPorEmail(emailDueno);
+
+        if (dueno == null || dueno.getLocal() == null) {
+            return new ArrayList<>();
+        }
+
+        List<Sucursal> sucursalesReales = dueno.getLocal().getSucursales();
+        List<SucursalViewModel> dtos = new ArrayList<>();
+
+        for (Sucursal s : sucursalesReales) {
+            SucursalViewModel dto = new SucursalViewModel();
+            dto.setId(s.getId());
+            dto.setNombre(s.getNombre());
+            dto.setCapacidad(s.getCapacidad());
+            dto.setAceptaReservas(s.getAceptaReservas());
+
+            // Mapeo de dirección con check de nulidad
+            if (s.getDireccion() != null) {
+                dto.setDireccionTexto(s.getDireccion().getDireccionTexto());
+                dto.setLocalidad(s.getDireccion().getLocalidad());
+                dto.setLatitud(s.getDireccion().getLatitud());
+                dto.setLongitud(s.getDireccion().getLongitud());
+            }
+
+            // Mapeo del encargado
+            if (s.getEncargado() != null) {
+                dto.setEmailEncargado(s.getEncargado().getEmail());
+                dto.setNombreEncargado(s.getEncargado().getNombre());
+            }
+
+            dtos.add(dto);
+        }
+
+        return dtos;
     }
 }
