@@ -91,4 +91,36 @@ public class ControladorRegistro {
         }
     }
 
+    // Muestra el formulario vacío para el Encargado
+    @RequestMapping(path = "/nuevo-encargado", method = RequestMethod.GET)
+    public ModelAndView irARegistroEncargado() {
+        ModelMap modelo = new ModelMap();
+        modelo.put("datosRegistro", new DatosRegistroViewModel());
+        return new ModelAndView("registro-encargado", modelo);
+    }
+
+    // Atrapa el POST del formulario del Encargado
+    @RequestMapping(path = "/registrar-encargado", method = RequestMethod.POST)
+    public ModelAndView registrarEncargado(@ModelAttribute("datosRegistro") DatosRegistroViewModel datosRegistro) {
+        ModelMap modelo = new ModelMap();
+        try {
+            servicioUsuario.registrarEncargado(datosRegistro);
+            // Si sale bien, va a la misma verificación de siempre
+            return new ModelAndView("redirect:/verificar-cuenta?email=" + datosRegistro.getEmail());
+
+        } catch (UsuarioExistente e) {
+            modelo.put("error", "El correo electrónico ya se encuentra registrado.");
+            return new ModelAndView("registro-encargado", modelo);
+
+        } catch (RuntimeException e) {
+            modelo.put("error", e.getMessage());
+            return new ModelAndView("registro-encargado", modelo);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            modelo.put("error", "Error técnico: " + e.getMessage());
+            return new ModelAndView("registro-encargado", modelo);
+        }
+    }
+
 }

@@ -1,56 +1,79 @@
 package com.tallerwebi.presentacion;
 
-import com.tallerwebi.dominio.DireccionSucursal;
-import com.tallerwebi.dominio.ServicioSucursal;
-import com.tallerwebi.dominio.Sucursal;
+import com.tallerwebi.dominio.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @Controller
 public class ControladorSucursal {
 
     private final ServicioSucursal servicioSucursal;
+    private final ServicioUsuario servicioUsuario;
 
     @Autowired
-    public ControladorSucursal(ServicioSucursal servicioSucursal) {
+    public ControladorSucursal(ServicioSucursal servicioSucursal, ServicioUsuario servicioUsuario) {
+        this.servicioUsuario = servicioUsuario;
         this.servicioSucursal = servicioSucursal;
     }
 
-    // Muestra el formulario para crear una nueva sucursal
+    // Muestra el formulario mandando el DTO vacío en lugar de la entidad
     @RequestMapping(path = "/nueva-sucursal", method = RequestMethod.GET)
     public ModelAndView irANuevaSucursal() {
         ModelMap modelo = new ModelMap();
-        Sucursal sucursal = new Sucursal();
-        sucursal.setDireccion(new DireccionSucursal());
-        modelo.put("sucursal", sucursal);
+        modelo.put("sucursal", new SucursalViewModel());
         return new ModelAndView("nueva-sucursal", modelo);
     }
 
-    // Atrapa el POST cuando el dueño hace clic en Guardar
+    // Atrapa el POST recibiendo el ViewModel
     @RequestMapping(path = "/guardar-sucursal", method = RequestMethod.POST)
-    public ModelAndView guardarSucursal(@ModelAttribute("sucursal") Sucursal sucursal, Authentication authentication) {
+    public ModelAndView guardarSucursal(@ModelAttribute("sucursal") SucursalViewModel sucursalViewModel,
+                                        Authentication authentication) {
         ModelMap modelo = new ModelMap();
         try {
-            // Extraemos quién es el usuario autenticado
+            // 1. Extraemos el dueño de la sesión
             OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
             String emailDueno = oAuth2User.getAttribute("email");
 
-            // Le pasamos la pelota al servicio
-            servicioSucursal.crearSucursal(sucursal, emailDueno);
+            // 3. Pasamos las entidades armadas y el mail del encargado al servicio intacto
+            servicioSucursal.crearSucursal(sucursalViewModel, emailDueno);
 
-            // Si todo sale bien, lo volvemos a mandar a su panel de control
             return new ModelAndView("redirect:/home");
 
         } catch (Exception e) {
-            modelo.put("error", "Hubo un error al crear la sucursal: " + e.getMessage());
+            // Devolvemos el ViewModel para que los datos que ya escribió no se borren de la pantalla
+            modelo.put("sucursal", sucursalViewModel);
+            modelo.put("error", e.getMessage());
             return new ModelAndView("nueva-sucursal", modelo);
         }
+    }
+
+    // La API de validación en vivo queda exactamente igual
+    @RequestMapping(path = "/api/validar-encargado", method = RequestMethod.GET)
+    @ResponseBody
+    public Map<String, Object> validarEncargadoApi(@RequestParam("email") String email) {
+        Map<String, Object> respuesta = new HashMap<>();
+
+        Usuario usuario = servicioUsuario.buscarPorEmail(email);
+
+        if (usuario != null && usuario.getRol() == RolUsuario.ENCARGADO) {
+            respuesta.put("valido", true);
+            respuesta.put("mensaje", "Cuenta encontrada: " + usuario.getNombre());
+        } else if (usuario != null) {
+            respuesta.put("valido", false);
+            respuesta.put("mensaje", "No se puede asignar a este correo. Por favor, ingrese otro.");
+        } else {
+            respuesta.put("valido", false);
+            respuesta.put("mensaje", "No existe ninguna cuenta registrada con este correo.");
+        }
+
+        return respuesta;
     }
 }

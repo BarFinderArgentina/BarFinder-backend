@@ -36,6 +36,21 @@
         </div>
 
         <div style="border-top: 1px solid rgba(255,255,255,0.1); margin: 20px 0; padding-top: 20px;">
+            <h4 style="color: var(--neon-blue); font-size: 1.1rem; margin-bottom: 15px;">Personal Asignado</h4>
+
+            <div class="mb-4">
+                <label for="emailEncargado" class="form-label">Correo electrónico del Encargado (Opcional)</label>
+                <div style="position: relative;">
+                    <input type="email" id="emailEncargado" name="emailEncargado" class="form-control" placeholder="staff@tubar.com">
+                    <span id="iconoValidacion" style="position: absolute; right: 15px; top: 10px; font-size: 1.2rem;"></span>
+                </div>
+                <div id="mensajeValidacion" class="form-text mt-2" style="transition: color 0.3s ease;">
+                    El encargado ya debe haberse registrado previamente en la plataforma como Staff. Podés dejarlo en blanco y asignarlo más adelante.
+                </div>
+            </div>
+        </div>
+
+        <div style="border-top: 1px solid rgba(255,255,255,0.1); margin: 20px 0; padding-top: 20px;">
             <h4 style="color: var(--neon-blue); font-size: 1.1rem; margin-bottom: 15px;">Ubicación</h4>
 
             <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 10px;">
@@ -151,6 +166,58 @@
             actualizarDatos(lat, lng, direccion, ciudad);
 
         }).addTo(map);
+    });
+
+    // ==========================================
+    // LÓGICA DE VALIDACIÓN EN VIVO DEL ENCARGADO
+    // ==========================================
+    var inputEncargado = document.getElementById('emailEncargado');
+    var iconoValidacion = document.getElementById('iconoValidacion');
+    var mensajeValidacion = document.getElementById('mensajeValidacion');
+    var textoOriginal = mensajeValidacion.innerText;
+
+    inputEncargado.addEventListener('blur', function() {
+        var email = inputEncargado.value.trim();
+
+        // Si el campo queda vacío (porque es opcional), limpiamos todo al estado original
+        if (email === '') {
+            iconoValidacion.innerHTML = '';
+            mensajeValidacion.innerHTML = textoOriginal;
+            mensajeValidacion.style.color = 'var(--text-muted)';
+            inputEncargado.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+            return;
+        }
+
+        // Estado de carga mientras viaja al backend
+        iconoValidacion.innerHTML = '⏳';
+        mensajeValidacion.innerHTML = 'Buscando cuenta en el sistema...';
+        mensajeValidacion.style.color = 'var(--neon-blue)';
+
+        // Llamada a tu API REST local
+        fetch('/api/validar-encargado?email=' + encodeURIComponent(email))
+            .then(response => response.json())
+            .then(data => {
+                if (data.valido) {
+                    // Email correcto
+                    iconoValidacion.innerHTML = '✅';
+                    mensajeValidacion.innerHTML = data.mensaje;
+                    mensajeValidacion.style.color = '#34d399'; // Verde éxito
+                    inputEncargado.style.borderColor = '#34d399';
+                } else {
+                    // Email incorrecto o sin permisos
+                    iconoValidacion.innerHTML = '❌';
+                    mensajeValidacion.innerHTML = data.mensaje;
+                    mensajeValidacion.style.color = '#f87171'; // Rojo error
+                    inputEncargado.style.borderColor = '#f87171';
+                }
+            })
+            .catch(error => {
+                // Por si se cae el servidor o hay un error técnico
+                iconoValidacion.innerHTML = '⚠️';
+                mensajeValidacion.innerHTML = 'Error de conexión al validar el correo.';
+                mensajeValidacion.style.color = '#fbbf24'; // Amarillo advertencia
+                console.error('Error:', error);
+            });
     });
 </script>
 </body>

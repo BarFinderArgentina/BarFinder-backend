@@ -25,7 +25,7 @@ public class ConfiguracionSeguridad {
 
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/nuevo-cliente", "/registrar-cliente", "/nuevo-bar", "/registrar-bar", "/verificar-cuenta", "/procesar-verificacion", "/solicitar-reenvio", "/procesar-reenvio").permitAll()
+                        .requestMatchers("/login", "/nuevo-encargado", "/registrar-encargado", "/nuevo-cliente", "/registrar-cliente", "/nuevo-bar", "/registrar-bar", "/verificar-cuenta", "/procesar-verificacion", "/solicitar-reenvio", "/procesar-reenvio").permitAll()
                         .requestMatchers("/css/**", "/js/**", "/img/**").permitAll()
                         .anyRequest().authenticated()
                 )

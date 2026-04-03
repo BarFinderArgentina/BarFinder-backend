@@ -1,5 +1,6 @@
 package com.tallerwebi.dominio;
 
+import com.tallerwebi.presentacion.SucursalViewModel;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -18,19 +19,46 @@ public class ServicioSucursalImpl implements ServicioSucursal {
     }
 
     @Override
-    public void crearSucursal(Sucursal sucursal, String emailDueno) {
-        // 1. Buscamos al dueño en la base de datos
+    public void crearSucursal(SucursalViewModel sucursal, String emailDueno) {
+        // 1. Buscamos el local del Dueño
         UsuarioDueno dueno = (UsuarioDueno) repositorioUsuario.buscarPorEmail(emailDueno);
-
-        // 2. Validación de seguridad y negocio
         if (dueno == null || dueno.getLocal() == null) {
             throw new RuntimeException("No se encontró un local matriz asociado a tu cuenta.");
         }
 
-        // 3. Asociamos la sucursal al local del dueño
-        sucursal.setLocal(dueno.getLocal());
+        Sucursal nuevaSucursal = new Sucursal();
+        nuevaSucursal.setNombre(sucursal.getNombre());
+        nuevaSucursal.setCapacidad(sucursal.getCapacidad());
+        nuevaSucursal.setAceptaReservas(sucursal.isAceptaReservas());
 
-        // 4. Guardamos la sucursal (al estar en true por defecto en AuditableEntity, ya queda activa)
-        repositorioSucursal.guardar(sucursal);
+        DireccionSucursal direccion = new DireccionSucursal();
+        direccion.setDireccionTexto(sucursal.getDireccionTexto());
+        direccion.setLocalidad(sucursal.getLocalidad());
+        direccion.setLatitud(sucursal.getLatitud());
+        direccion.setLongitud(sucursal.getLongitud());
+        nuevaSucursal.setLocal(dueno.getLocal());
+        nuevaSucursal.setDireccion(direccion);
+
+        String emailEncargado = sucursal.getEmailEncargado();
+
+        // 2. NUEVO: Lógica de vinculación del Encargado
+        // Validamos que el mail no venga nulo ni vacío (por si decide asignarlo después)
+        if (emailEncargado != null && !emailEncargado.trim().isEmpty()) {
+            Usuario usuarioAsignado = repositorioUsuario.buscarPorEmail(emailEncargado);
+
+            // Validaciones de negocio estrictas
+            if (usuarioAsignado == null) {
+                throw new RuntimeException("No se encontró ninguna cuenta registrada con el email: " + emailEncargado);
+            }
+            if (usuarioAsignado.getRol() != RolUsuario.ENCARGADO) {
+                throw new RuntimeException("El correo ingresado pertenece a un " + usuarioAsignado.getRol() + ", no a una cuenta de Staff.");
+            }
+
+            // Si todo está bien, lo vinculamos
+            nuevaSucursal.setEncargado((UsuarioEncargado) usuarioAsignado);
+        }
+
+        // 3. Guardamos la sucursal (ahora con su dirección y su encargado)
+        repositorioSucursal.guardar(nuevaSucursal);
     }
 }

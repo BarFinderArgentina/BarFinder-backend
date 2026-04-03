@@ -7,5 +7,5 @@ public interface ServicioUsuario {
     void registrarCliente(DatosRegistroViewModel datosRegistro) throws UsuarioExistente;
     void registrarDueno(DatosRegistroViewModel datosRegistro) throws UsuarioExistente;
     Usuario buscarPorEmail(String email);
-    void procesarReenvioCodigoVerificacion(String email);
+    void registrarEncargado(DatosRegistroViewModel datos) throws UsuarioExistente;
 }
