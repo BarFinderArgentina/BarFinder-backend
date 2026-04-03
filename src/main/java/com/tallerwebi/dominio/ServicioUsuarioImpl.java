@@ -91,7 +91,32 @@ public class ServicioUsuarioImpl implements ServicioUsuario {
     }
 
     @Override
-    public void procesarReenvioCodigoVerificacion(String email) {
-        servicioAutenticacion.reenviarCodigoValidacion(email);
+    public void registrarEncargado(DatosRegistroViewModel datos) throws UsuarioExistente {
+        System.out.println("PASO 1: Buscando encargado local...");
+        if (repositorioUsuario.buscarPorEmail(datos.getEmail()) != null) {
+            throw new UsuarioExistente();
+        }
+
+        if (repositorioUsuario.buscarPorUsername(datos.getUsername()) != null) {
+            throw new RuntimeException("El nombre de usuario ya está en uso. Por favor elegí otro.");
+        }
+
+        System.out.println("PASO 2: Registrando Encargado en AWS Cognito...");
+        // Lo mandamos a un grupo específico (asegurate de crearlo en AWS Cognito si usás grupos para roles)
+        String cognitoId = servicioAutenticacion.registrarUsuario(datos.getEmail(), datos.getPassword(), "ROLE_ENCARGADO");
+
+        System.out.println("PASO 3: Creando entidad UsuarioEncargado...");
+        UsuarioEncargado nuevoEncargado = new UsuarioEncargado();
+        nuevoEncargado.setEmail(datos.getEmail());
+        nuevoEncargado.setCognitoId(cognitoId);
+        nuevoEncargado.setNombre(datos.getNombre());
+        nuevoEncargado.setUsername(datos.getUsername());
+        nuevoEncargado.setRol(RolUsuario.ENCARGADO); // Asumo que tenés "ENCARGADO" en tu enum
+        nuevoEncargado.setActivo(true);
+        // Su sucursal queda en null por defecto hasta que el Dueño lo invite
+
+        System.out.println("PASO 4: Guardando Encargado en MySQL...");
+        repositorioUsuario.guardar(nuevoEncargado);
     }
+
 }

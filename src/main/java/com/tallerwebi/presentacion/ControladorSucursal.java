@@ -1,0 +1,79 @@
+package com.tallerwebi.presentacion;
+
+import com.tallerwebi.dominio.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.ModelMap;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.ModelAndView;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@Controller
+public class ControladorSucursal {
+
+    private final ServicioSucursal servicioSucursal;
+    private final ServicioUsuario servicioUsuario;
+
+    @Autowired
+    public ControladorSucursal(ServicioSucursal servicioSucursal, ServicioUsuario servicioUsuario) {
+        this.servicioUsuario = servicioUsuario;
+        this.servicioSucursal = servicioSucursal;
+    }
+
+    // Muestra el formulario mandando el DTO vacío en lugar de la entidad
+    @RequestMapping(path = "/nueva-sucursal", method = RequestMethod.GET)
+    public ModelAndView irANuevaSucursal() {
+        ModelMap modelo = new ModelMap();
+        modelo.put("sucursal", new SucursalViewModel());
+        return new ModelAndView("nueva-sucursal", modelo);
+    }
+
+    // Atrapa el POST recibiendo el ViewModel
+    @RequestMapping(path = "/guardar-sucursal", method = RequestMethod.POST)
+    public ModelAndView guardarSucursal(@ModelAttribute("sucursal") SucursalViewModel sucursalViewModel,
+                                        Authentication authentication) {
+        ModelMap modelo = new ModelMap();
+        try {
+            // 1. Extraemos el dueño de la sesión
+            OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
+            String emailDueno = oAuth2User.getAttribute("email");
+
+            // 3. Pasamos las entidades armadas y el mail del encargado al servicio intacto
+            servicioSucursal.crearSucursal(sucursalViewModel, emailDueno);
+
+            return new ModelAndView("redirect:/home");
+
+        } catch (Exception e) {
+            // Devolvemos el ViewModel para que los datos que ya escribió no se borren de la pantalla
+            modelo.put("sucursal", sucursalViewModel);
+            modelo.put("error", e.getMessage());
+            return new ModelAndView("nueva-sucursal", modelo);
+        }
+    }
+
+    // La API de validación en vivo queda exactamente igual
+    @RequestMapping(path = "/api/validar-encargado", method = RequestMethod.GET)
+    @ResponseBody
+    public Map<String, Object> validarEncargadoApi(@RequestParam("email") String email) {
+        Map<String, Object> respuesta = new HashMap<>();
+
+        Usuario usuario = servicioUsuario.buscarPorEmail(email);
+
+        if (usuario != null && usuario.getRol() == RolUsuario.ENCARGADO) {
+            respuesta.put("valido", true);
+            respuesta.put("mensaje", "Cuenta encontrada: " + usuario.getNombre());
+        } else if (usuario != null) {
+            respuesta.put("valido", false);
+            respuesta.put("mensaje", "No se puede asignar a este correo. Por favor, ingrese otro.");
+        } else {
+            respuesta.put("valido", false);
+            respuesta.put("mensaje", "No existe ninguna cuenta registrada con este correo.");
+        }
+
+        return respuesta;
+    }
+}

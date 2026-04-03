@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Registro de Staff - BarFinder</title>
+  <link rel="stylesheet" th:href="@{/css/registro.css}">
+</head>
+<body>
+
+<div class="container-registro" style="max-width: 450px; margin-top: 50px;">
+  <h2 style="text-align: center;">Alta de Staff</h2>
+  <p style="text-align: center; color: var(--text-muted); margin-bottom: 30px;">
+    Registrá tu cuenta de Encargado para administrar tu sucursal asignada.
+  </p>
+
+  <div th:if="${error}" style="background-color: rgba(239, 68, 68, 0.2); border: 1px solid var(--error-red); color: #fca5a5; padding: 10px; border-radius: 8px; margin-bottom: 20px; text-align: center;">
+    <span th:text="${error}"></span>
+  </div>
+
+  <form th:action="@{/registrar-encargado}" th:object="${datosRegistro}" method="post">
+
+    <div class="mb-4">
+      <label for="nombre" class="form-label">Nombre Completo</label>
+      <input type="text" id="nombre" th:field="*{nombre}" class="form-control" required placeholder="Ingresá tu nombre real">
+    </div>
+
+    <div class="mb-4">
+      <label for="username" class="form-label">Nombre de Usuario (Alias)</label>
+      <input type="text" id="username" th:field="*{username}" class="form-control" required placeholder="Ej: pablo_staff">
+    </div>
+
+    <div class="mb-4">
+      <label for="email" class="form-label">Correo electrónico</label>
+      <input type="email" id="email" th:field="*{email}" class="form-control" required placeholder="tu@correo.com">
+    </div>
+
+    <div class="mb-4">
+      <label for="password" class="form-label">Contraseña</label>
+      <input type="password" id="password" th:field="*{password}" class="form-control" required placeholder="••••••••">
+      <div class="form-text mt-2">Mínimo 8 caracteres, incluyendo mayúscula y símbolo.</div>
+    </div>
+
+    <button type="submit" class="btn-registrar" style="margin-top: 20px;">Crear Cuenta de Staff</button>
+
+    <div style="text-align: center; margin-top: 25px;">
+      <a th:href="@{/oauth2/authorization/cognito}" class="link-login" style="font-size: 0.85rem; color: var(--text-muted);">
+        ¿Ya tenés cuenta? Iniciar sesión
+      </a>
+    </div>
+  </form>
+</div>
+
+</body>
+</html>

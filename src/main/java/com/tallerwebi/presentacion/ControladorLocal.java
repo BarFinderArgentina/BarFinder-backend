@@ -1,6 +1,5 @@
 package com.tallerwebi.presentacion;
 
-import com.tallerwebi.dominio.Local;
 import com.tallerwebi.dominio.ServicioLocal;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -25,21 +24,22 @@ public class ControladorLocal {
     @RequestMapping(path = "/completar-local", method = RequestMethod.GET)
     public ModelAndView irACompletarLocal() {
         ModelMap modelo = new ModelMap();
-        modelo.put("local", new Local());
+        // Enviamos el DTO vacío en lugar de la entidad de base de datos
+        modelo.put("local", new LocalViewModel());
         return new ModelAndView("completar-local", modelo);
     }
 
     @RequestMapping(path = "/guardar-local", method = RequestMethod.POST)
-    public ModelAndView guardarLocal(@ModelAttribute("local") Local local, Authentication authentication) {
-        // Recuperamos quién es el dueño que está intentando guardar el local
+    public ModelAndView guardarLocal(@ModelAttribute("local") LocalViewModel localViewModel, Authentication authentication) {
+
+        // Recuperamos quién es el dueño
         OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
         String emailDueno = oAuth2User.getAttribute("email");
 
         // Delegamos al dominio la creación y vinculación
-        servicioLocal.vincularLocalADueno(local.getNombre(), emailDueno);
+        // Simplemente sacamos el nombre del DTO, el servicio se encarga del resto
+        servicioLocal.vincularLocalADueno(localViewModel.getNombre(), emailDueno);
 
-        // Una vez guardado, lo devolvemos al home.
-        // Esta vez pasará de largo la validación porque ya tiene local.
         return new ModelAndView("redirect:/home");
     }
 }
