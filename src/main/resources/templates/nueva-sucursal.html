@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Nueva Sucursal - BarFinder</title>
+    <link rel="stylesheet" th:href="@{/css/registro.css}">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+</head>
+<body>
+
+<div class="container-registro" style="max-width: 500px; margin-top: 50px;">
+    <h2 style="text-align: center;">Agregar Sucursal</h2>
+    <p style="text-align: center; color: var(--text-muted); margin-bottom: 30px;">
+        Completá los datos de la nueva sede de tu local.
+    </p>
+
+    <div th:if="${error}" style="background-color: rgba(239, 68, 68, 0.2); border: 1px solid var(--error-red); color: #fca5a5; padding: 10px; border-radius: 8px; margin-bottom: 20px; text-align: center;">
+        <span th:text="${error}">Error al guardar.</span>
+    </div>
+
+    <form th:action="@{/guardar-sucursal}" th:object="${sucursal}" method="post">
+
+        <div class="mb-4">
+            <label for="nombre" class="form-label">Nombre de la Sucursal (Ej: Palermo Soho)</label>
+            <input type="text" id="nombre" th:field="*{nombre}" class="form-control" required placeholder="Ingresá el nombre">
+        </div>
+
+        <div class="mb-4">
+            <label for="capacidad" class="form-label">Capacidad de personas (Aforo)</label>
+            <input type="number" id="capacidad" th:field="*{capacidad}" class="form-control" required placeholder="Ej: 150" min="1">
+        </div>
+
+        <div style="border-top: 1px solid rgba(255,255,255,0.1); margin: 20px 0; padding-top: 20px;">
+            <h4 style="color: var(--neon-blue); font-size: 1.1rem; margin-bottom: 15px;">Ubicación</h4>
+
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 10px;">
+                Buscá tu dirección en la lupa del mapa o hacé clic en él para marcar la ubicación exacta:
+            </p>
+
+            <div id="mapa" style="height: 350px; width: 100%; border-radius: 8px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.2); z-index: 1;"></div>
+
+            <div class="mb-4">
+                <label for="localidad" class="form-label">Localidad</label>
+                <input type="text" id="localidad" th:field="*{direccion.localidad}" class="form-control" required placeholder="Se autocompletará al elegir la dirección">
+            </div>
+
+            <input type="hidden" id="direccionTexto" th:field="*{direccion.direccionTexto}">
+            <input type="hidden" id="latitud" th:field="*{direccion.latitud}">
+            <input type="hidden" id="longitud" th:field="*{direccion.longitud}">
+        </div>
+
+        <div class="mb-4" style="display: flex; align-items: center; gap: 10px;">
+            <input type="checkbox" id="aceptaReservas" th:field="*{aceptaReservas}" style="width: 20px; height: 20px;">
+            <label for="aceptaReservas" style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">¿Esta sucursal acepta reservas previas?</label>
+        </div>
+
+        <button type="submit" class="btn-registrar" style="margin-top: 20px;">Guardar Sucursal</button>
+
+        <div style="text-align: center; margin-top: 15px;">
+            <a th:href="@{/home}" class="link-login" style="font-size: 0.85rem; color: var(--text-muted);">Volver al Dashboard</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 1. Inicializamos el mapa y el marcador
+        var map = L.map('mapa').setView([-34.6037, -58.3816], 13);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        var marker = L.marker([-34.6037, -58.3816], {draggable: true}).addTo(map);
+
+        // Referencias a los inputs ocultos y visibles
+        var latInput = document.getElementById('latitud');
+        var lngInput = document.getElementById('longitud');
+        var localidadInput = document.getElementById('localidad');
+        var direccionInput = document.getElementById('direccionTexto');
+
+        // Función centralizada para actualizar todos los campos
+        function actualizarDatos(lat, lng, direccion, localidad) {
+            latInput.value = lat;
+            lngInput.value = lng;
+            if (direccion) direccionInput.value = direccion;
+            if (localidad) localidadInput.value = localidad;
+        }
+
+        // Estado inicial
+        actualizarDatos(-34.6037, -58.3816, "", "");
+
+        // Evento: Al arrastrar el marcador manualmente
+        marker.on('dragend', function(e) {
+            var pos = marker.getLatLng();
+            obtenerDireccionInversa(pos.lat, pos.lng);
+        });
+
+        // Evento: Al hacer clic libremente en el mapa
+        map.on('click', function(e) {
+            marker.setLatLng(e.latlng);
+            obtenerDireccionInversa(e.latlng.lat, e.latlng.lng);
+        });
+
+        // Función para obtener la calle y ciudad a partir de un punto en el mapa (Reverse Geocoding)
+        function obtenerDireccionInversa(lat, lng) {
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`)
+                .then(response => response.json())
+                .then(data => {
+                    var direccion = data.display_name || "";
+                    var ciudad = "";
+                    if (data.address) {
+                        ciudad = data.address.city || data.address.town || data.address.village || data.address.state_district || "";
+                    }
+                    actualizarDatos(lat, lng, direccion, ciudad);
+                })
+                .catch(error => {
+                    console.error("Error al obtener la dirección:", error);
+                    actualizarDatos(lat, lng, "", "");
+                });
+        }
+
+        // 2. Inicializamos el control de búsqueda dinámica (Geocoder)
+        var geocoder = L.Control.geocoder({
+            defaultMarkGeocode: false,
+            placeholder: 'Buscar dirección (Ej: San Justo)...',
+            errorMessage: 'No se encontraron resultados.'
+        }).on('markgeocode', function(e) {
+            // Evento: Cuando el usuario selecciona una opción de la lista
+            var lat = e.geocode.center.lat;
+            var lng = e.geocode.center.lng;
+            var direccion = e.geocode.name;
+
+            // Extraemos la ciudad de los metadatos de la búsqueda
+            var ciudad = "";
+            if (e.geocode.properties && e.geocode.properties.address) {
+                var address = e.geocode.properties.address;
+                ciudad = address.city || address.town || address.village || address.state_district || "";
+            }
+
+            // Acomodamos el mapa a la nueva ubicación
+            map.fitBounds(e.geocode.bbox);
+            marker.setLatLng([lat, lng]);
+
+            // Guardamos todo en los inputs para el backend
+            actualizarDatos(lat, lng, direccion, ciudad);
+
+        }).addTo(map);
+    });
+</script>
+</body>
+</html>

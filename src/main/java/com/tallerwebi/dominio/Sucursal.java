@@ -32,7 +32,7 @@ public class Sucursal extends AuditableEntity {
     @Column(name = "acepta_reservas", nullable = false)
     private boolean aceptaReservas;
 
-    @OneToOne
+    @OneToOne(cascade = CascadeType.ALL)
     private DireccionSucursal direccion;
 
     @OneToMany(mappedBy = "sucursal", cascade = CascadeType.ALL, orphanRemoval = true)
