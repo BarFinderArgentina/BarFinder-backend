@@ -22,9 +22,9 @@ jobs:
       - run: echo "🍏 El estado de la tarea es ${{ job.status }}."
       - name: Instalar paquetes de node
         run: |
-          cd src/main/webapp/resources/core/js
+          cd src/main/resources/static/js
           npm install
       - name: Ejecutar pruebas de javascript
         run: |
-          cd src/main/webapp/resources/core/js
+          cd src/main/resources/static/js
           npm run test
