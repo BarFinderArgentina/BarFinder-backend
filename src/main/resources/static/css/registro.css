@@ -11,11 +11,12 @@ body {
     background-color: var(--bg-dark);
     color: var(--text-main);
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     min-height: 100vh;
     margin: 0;
+    /* CAMBIOS ACÁ: Apilamos en columna empezando desde arriba */
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
 }
 
 .container-registro {
@@ -26,6 +27,8 @@ body {
     border: 1px solid #334155;
     width: 100%;
     max-width: 450px;
+    /* CAMBIO ACÁ: Como el body ya no centra, usamos margin auto para centrar horizontalmente */
+    margin: 50px auto 50px auto;
 }
 
 h2 {
