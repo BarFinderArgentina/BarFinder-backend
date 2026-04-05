@@ -28,4 +28,9 @@ public class RepositorioItemImpl implements RepositorioItem {
                 .getResultList();
     }
 
+    @Override
+    public Item buscarPorId(Long itemId) {
+        return entityManager.find(Item.class, itemId);
+    }
+
 }
