@@ -1,9 +1,14 @@
 package com.tallerwebi.dominio;
 
+import com.tallerwebi.presentacion.EdicionMenuViewModel;
+import com.tallerwebi.presentacion.ItemMenuViewModel;
 import com.tallerwebi.presentacion.SucursalViewModel;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Service("servicioSucursal")
 @Transactional
@@ -11,11 +16,16 @@ public class ServicioSucursalImpl implements ServicioSucursal {
 
     private final RepositorioSucursal repositorioSucursal;
     private final RepositorioUsuario repositorioUsuario;
+    private final RepositorioItem repositorioItem;
+    private final RepositorioMenu repositorioMenu;
 
     @Autowired
-    public ServicioSucursalImpl(RepositorioSucursal repositorioSucursal, RepositorioUsuario repositorioUsuario) {
+    public ServicioSucursalImpl(RepositorioSucursal repositorioSucursal, RepositorioUsuario repositorioUsuario,
+                                RepositorioItem repositorioItem, RepositorioMenu repositorioMenu) {
         this.repositorioSucursal = repositorioSucursal;
         this.repositorioUsuario = repositorioUsuario;
+        this.repositorioItem = repositorioItem;
+        this.repositorioMenu = repositorioMenu;
     }
 
     @Override
@@ -60,5 +70,119 @@ public class ServicioSucursalImpl implements ServicioSucursal {
 
         // 3. Guardamos la sucursal (ahora con su dirección y su encargado)
         repositorioSucursal.guardar(nuevaSucursal);
+    }
+
+    @Override
+    public List<SucursalViewModel> obtenerSucursales(String emailDueno) {
+        UsuarioDueno dueno = (UsuarioDueno) repositorioUsuario.buscarPorEmail(emailDueno);
+
+        if (dueno == null || dueno.getLocal() == null) {
+            return new ArrayList<>();
+        }
+
+        List<Sucursal> sucursalesReales = dueno.getLocal().getSucursales();
+        List<SucursalViewModel> dtos = new ArrayList<>();
+
+        for (Sucursal s : sucursalesReales) {
+            SucursalViewModel dto = new SucursalViewModel();
+            dto.setId(s.getId());
+            dto.setNombre(s.getNombre());
+            dto.setCapacidad(s.getCapacidad());
+            dto.setAceptaReservas(s.getAceptaReservas());
+
+            // Mapeo de dirección con check de nulidad
+            if (s.getDireccion() != null) {
+                dto.setDireccionTexto(s.getDireccion().getDireccionTexto());
+                dto.setLocalidad(s.getDireccion().getLocalidad());
+                dto.setLatitud(s.getDireccion().getLatitud());
+                dto.setLongitud(s.getDireccion().getLongitud());
+            }
+
+            // Mapeo del encargado
+            if (s.getEncargado() != null) {
+                dto.setEmailEncargado(s.getEncargado().getEmail());
+                dto.setNombreEncargado(s.getEncargado().getNombre());
+            }
+
+            dtos.add(dto);
+        }
+
+        return dtos;
+    }
+
+    @Override
+    public EdicionMenuViewModel obtenerMenuParaEdicion(Long sucursalId, String emailDueno) {
+        // 1. Validamos al dueño (Reutilizamos la lógica que ya tenés para buscar al dueño)
+        UsuarioDueno dueno = (UsuarioDueno) repositorioUsuario.buscarPorEmail(emailDueno);
+
+        // 2. Buscamos la sucursal (Asumiendo que tenés un buscarPorId en RepositorioSucursal)
+        // Para simplificar, buscamos en la lista del local
+        Sucursal sucursalActual = dueno.getLocal().getSucursales().stream()
+                .filter(s -> s.getId().equals(sucursalId))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Sucursal no encontrada o no autorizada."));
+
+        // 3. Traemos el catálogo maestro completo del local
+        List<Item> catalogoMaestro = repositorioItem.listarPorLocal(dueno.getLocal());
+
+        // 4. Armamos el formulario
+        EdicionMenuViewModel formulario = new EdicionMenuViewModel();
+        formulario.setSucursalId(sucursalActual.getId());
+        formulario.setNombreSucursal(sucursalActual.getNombre());
+
+        for (Item itemMaestro : catalogoMaestro) {
+            ItemMenuViewModel fila = new ItemMenuViewModel();
+            fila.setItemId(itemMaestro.getId());
+            fila.setNombreItem(itemMaestro.getNombre());
+            fila.setCategoria(itemMaestro.getTipoItem().toString() + " - " + itemMaestro.getNombreGeneral().toString());
+
+            // Buscamos si esta sucursal ya tenía configurado este ítem
+            ItemMenuSucursal itemExistente = repositorioMenu.buscarPorSucursalYItem(sucursalId, itemMaestro.getId());
+
+            if (itemExistente != null) {
+                fila.setPrecio(itemExistente.getPrecio());
+                fila.setActivo(itemExistente.isActivo());
+            } else {
+                // Valores por defecto si nunca lo configuró
+                fila.setPrecio(0.0);
+                fila.setActivo(false);
+            }
+
+            formulario.getItems().add(fila);
+        }
+
+        return formulario;
+    }
+
+    @Override
+    public void guardarMenuSucursal(EdicionMenuViewModel menuEditado, String emailDueno) {
+        UsuarioDueno dueno = (UsuarioDueno) repositorioUsuario.buscarPorEmail(emailDueno);
+
+        Sucursal sucursal = dueno.getLocal().getSucursales().stream()
+                .filter(s -> s.getId().equals(menuEditado.getSucursalId()))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Sucursal no autorizada."));
+
+        // Iteramos sobre lo que el dueño mandó desde la pantalla
+        for (ItemMenuViewModel fila : menuEditado.getItems()) {
+
+            // Si el dueño lo marcó como inactivo y dejó el precio en 0, lo ignoramos para ahorrar espacio en la BD
+            if (!fila.isActivo() && fila.getPrecio() <= 0) continue;
+
+            ItemMenuSucursal itemMenu = repositorioMenu.buscarPorSucursalYItem(sucursal.getId(), fila.getItemId());
+
+            if (itemMenu == null) {
+                itemMenu = new ItemMenuSucursal();
+                itemMenu.setSucursal(sucursal);
+                // Acá necesitás buscar el Item real. Podés agregar un buscarPorId(Long id) en RepositorioItem
+                itemMenu.setItem(repositorioItem.buscarPorId(fila.getItemId()));
+                itemMenu.setPromedio(0.0);
+            }
+
+            itemMenu.setPrecio(fila.getPrecio());
+            itemMenu.setActivo(fila.isActivo());
+
+            repositorioMenu.guardarOActualizar(itemMenu);
+        }
     }
 }

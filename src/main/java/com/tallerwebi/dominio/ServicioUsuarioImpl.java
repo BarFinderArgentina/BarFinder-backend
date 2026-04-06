@@ -1,6 +1,8 @@
 package com.tallerwebi.dominio;
 
-import com.tallerwebi.dominio.excepcion.UsuarioExistente;
+import com.tallerwebi.dominio.excepcion.MailYaExistenteException;
+import com.tallerwebi.dominio.excepcion.UsernameYaExistenteException;
+import com.tallerwebi.dominio.excepcion.UsuarioNoCreado;
 import com.tallerwebi.presentacion.DatosRegistroViewModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -21,16 +23,16 @@ public class ServicioUsuarioImpl implements ServicioUsuario {
     }
 
     @Override
-    public void registrarCliente(DatosRegistroViewModel datos) throws UsuarioExistente {
+    public void registrarCliente(DatosRegistroViewModel datos) throws UsuarioNoCreado {
         System.out.println("PASO 1: Buscando usuario local...");
         if (repositorioUsuario.buscarPorEmail(datos.getEmail()) != null) {
-            throw new UsuarioExistente();
+            throw new MailYaExistenteException();
         }
         // ... validación de email existente ...
 
         // NUEVA VALIDACIÓN: Nombres de usuario repetidos
         if (repositorioUsuario.buscarPorUsername(datos.getUsername()) != null) {
-            throw new RuntimeException("El nombre de usuario ya está en uso. Por favor elegí otro.");
+            throw new UsernameYaExistenteException();
             // O mejor aún, creá una excepción personalizada como hiciste con UsuarioExistente
         }
 
@@ -54,14 +56,14 @@ public class ServicioUsuarioImpl implements ServicioUsuario {
     }
 
     @Override
-    public void registrarDueno(DatosRegistroViewModel datos) throws UsuarioExistente {
+    public void registrarDueno(DatosRegistroViewModel datos) throws UsuarioNoCreado {
         System.out.println("PASO 1: Buscando dueño local...");
         if (repositorioUsuario.buscarPorEmail(datos.getEmail()) != null) {
-            throw new UsuarioExistente();
+            throw new MailYaExistenteException();
         }
         // NUEVA VALIDACIÓN: Nombres de usuario repetidos
         if (repositorioUsuario.buscarPorUsername(datos.getUsername()) != null) {
-            throw new RuntimeException("El nombre de usuario ya está en uso. Por favor elegí otro.");
+            throw new UsernameYaExistenteException();
         }
 
         System.out.println("PASO 2: Registrando Dueño en AWS Cognito...");
@@ -91,14 +93,14 @@ public class ServicioUsuarioImpl implements ServicioUsuario {
     }
 
     @Override
-    public void registrarEncargado(DatosRegistroViewModel datos) throws UsuarioExistente {
+    public void registrarEncargado(DatosRegistroViewModel datos) throws UsuarioNoCreado {
         System.out.println("PASO 1: Buscando encargado local...");
         if (repositorioUsuario.buscarPorEmail(datos.getEmail()) != null) {
-            throw new UsuarioExistente();
+            throw new MailYaExistenteException();
         }
 
         if (repositorioUsuario.buscarPorUsername(datos.getUsername()) != null) {
-            throw new RuntimeException("El nombre de usuario ya está en uso. Por favor elegí otro.");
+            throw new UsernameYaExistenteException();
         }
 
         System.out.println("PASO 2: Registrando Encargado en AWS Cognito...");

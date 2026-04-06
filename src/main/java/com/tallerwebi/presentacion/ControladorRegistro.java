@@ -1,7 +1,7 @@
 package com.tallerwebi.presentacion;
 
 import com.tallerwebi.dominio.ServicioUsuario;
-import com.tallerwebi.dominio.excepcion.UsuarioExistente;
+import com.tallerwebi.dominio.excepcion.UsuarioNoCreado;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
@@ -43,10 +43,10 @@ public class ControladorRegistro {
             // Si todo sale bien, lo mandamos a la etapa de ingresar el PIN de AWS
             return new ModelAndView("redirect:/verificar-cuenta?email=" + datosRegistro.getEmail());
 
-        } catch (UsuarioExistente e) {
+        } catch (UsuarioNoCreado e) {
             // Atrapa si el EMAIL ya está registrado
             System.out.println("DEBUG: Error - El email ya existe");
-            modelo.put("error", "El correo electrónico ya se encuentra registrado.");
+            modelo.put("error", e.getMessage());
             return new ModelAndView("registro-cliente", modelo);
 
         } catch (RuntimeException e) {
@@ -81,8 +81,8 @@ public class ControladorRegistro {
             servicioUsuario.registrarDueno(datosRegistro);
             // Cambiá el retorno exitoso de registrarCliente y registrarBar por este:
             return new ModelAndView("redirect:/verificar-cuenta?email=" + datosRegistro.getEmail());
-        } catch (UsuarioExistente e) {
-            modelo.put("error", "El correo electrónico ya se encuentra registrado.");
+        } catch (UsuarioNoCreado e) {
+            modelo.put("error", e.getMessage());
             return new ModelAndView("registro-bar", modelo);
         } catch (Exception e) {
             e.printStackTrace();
@@ -108,8 +108,8 @@ public class ControladorRegistro {
             // Si sale bien, va a la misma verificación de siempre
             return new ModelAndView("redirect:/verificar-cuenta?email=" + datosRegistro.getEmail());
 
-        } catch (UsuarioExistente e) {
-            modelo.put("error", "El correo electrónico ya se encuentra registrado.");
+        } catch (UsuarioNoCreado e) {
+            modelo.put("error", e.getMessage());
             return new ModelAndView("registro-encargado", modelo);
 
         } catch (RuntimeException e) {

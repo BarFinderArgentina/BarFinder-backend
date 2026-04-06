@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Mis Sucursales - BarFinder</title>
+  <link rel="stylesheet" th:href="@{/css/registro.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar-bar :: navbar}"></div>
+
+<div class="container-registro" style="max-width: 900px; margin-top: 50px;">
+
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+    <h2 style="margin: 0;">Mis Sucursales</h2>
+    <a th:href="@{/nueva-sucursal}" class="btn-registrar" style="width: auto; margin: 0; padding: 10px 20px; text-decoration: none; font-size: 0.9rem;">
+      + Nueva Sucursal
+    </a>
+  </div>
+
+  <div th:if="${sucursales == null or sucursales.isEmpty()}" style="text-align: center; padding: 50px 20px; border: 1px dashed rgba(255,255,255,0.2); border-radius: 8px;">
+    <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 20px;">Todavía no tenés ninguna sucursal registrada.</p>
+    <a th:href="@{/nueva-sucursal}" class="link-login">Crear mi primera sucursal</a>
+  </div>
+
+  <div th:if="${sucursales != null and !sucursales.isEmpty()}" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;">
+
+    <div th:each="sucursal : ${sucursales}">
+      <h3 th:text="${sucursal.nombre}">Nombre</h3>
+
+      <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 8px;">
+        <strong style="color: #fff;">Ubicación:</strong>
+        <span th:text="${sucursal.direccionTexto} + ', ' + ${sucursal.localidad}"></span>
+      </p>
+
+      <p><strong>Staff:</strong> <span th:text="${sucursal.nombreEncargado != null ? sucursal.nombreEncargado : 'Sin asignar'}"></span></p>
+
+      <div style="display: flex; gap: 10px;">
+        <a th:href="@{/sucursal/{id}/menu(id=${sucursal.id})}" class="btn-registrar">Gestionar Menú</a>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="text-align: center; margin-top: 40px;">
+    <a th:href="@{/home}" class="link-login" style="font-size: 0.85rem; color: var(--text-muted);">Volver al Dashboard</a>
+  </div>
+
+</div>
+
+</body>
+</html>
