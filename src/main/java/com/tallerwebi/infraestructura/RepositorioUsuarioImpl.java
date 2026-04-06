@@ -15,8 +15,9 @@ public class RepositorioUsuarioImpl implements RepositorioUsuario {
     private EntityManager entityManager;
 
     @Override
-    public void guardar(Usuario usuario) {
+    public Usuario guardar(Usuario usuario) {
         entityManager.persist(usuario);
+        return usuario;
     }
 
     @Override
