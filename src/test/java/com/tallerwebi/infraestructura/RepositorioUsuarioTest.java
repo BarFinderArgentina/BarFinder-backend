@@ -10,10 +10,7 @@ import org.springframework.context.annotation.Import;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest // Configura el EntityManager y la BD en memoria automáticamente
 @Import(RepositorioUsuarioImpl.class)
@@ -215,13 +212,32 @@ public class RepositorioUsuarioTest {
         repositorioUsuario.guardar(usuario);
         repositorioUsuario.guardar(usuario2);
 
-        Usuario usuarioEncontrado = repositorioUsuario.buscarPorEmail("mailCliente1@hotmail.com");
+        Usuario usuarioEncontrado = repositorioUsuario.buscarPorEmail("mailCliente@hotmail.com");
 
-        assertNotNull(usuarioEncontrado);
-        assertEquals("cliente1", usuarioEncontrado.getUsername());
-        assertEquals("Nombre-cliente-1", usuarioEncontrado.getNombre());
-        assertEquals("id-simulado-cognito-12345", usuarioEncontrado.getCognitoId());
-        assertEquals("mailCliente1@hotmail.com", usuarioEncontrado.getEmail());
-        assertEquals(RolUsuario.CLIENTE, usuarioEncontrado.getRol());
+        assertNull(usuarioEncontrado);
+    }
+
+    @Test
+    public void queAlAlmacenarDosUsuariosYBusqueUnoPorUnUsernameInexistenteDevuelvaNull() {
+        Usuario usuario = new Usuario();
+        usuario.setUsername("cliente1");
+        usuario.setEmail("mailCliente1@hotmail.com");
+        usuario.setRol(RolUsuario.CLIENTE);
+        usuario.setCognitoId("id-simulado-cognito-12345");
+        usuario.setNombre("Nombre-cliente-1");
+
+        Usuario usuario2 = new Usuario();
+        usuario2.setUsername("cliente2");
+        usuario2.setEmail("mailCliente2@hotmail.com");
+        usuario2.setRol(RolUsuario.CLIENTE);
+        usuario2.setCognitoId("id-simulado-cognito-123452");
+        usuario2.setNombre("Nombre-cliente-2");
+
+        repositorioUsuario.guardar(usuario);
+        repositorioUsuario.guardar(usuario2);
+
+        Usuario usuarioEncontrado = repositorioUsuario.buscarPorUsername("mailCliente@hotmail.com");
+
+        assertNull(usuarioEncontrado);
     }
 }
