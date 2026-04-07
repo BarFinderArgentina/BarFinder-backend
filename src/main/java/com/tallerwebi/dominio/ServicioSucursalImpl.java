@@ -113,10 +113,10 @@ public class ServicioSucursalImpl implements ServicioSucursal {
     @Override
     public EdicionMenuViewModel obtenerMenuParaEdicion(Long sucursalId, String emailDueno) {
         // 1. Validamos al dueño (Reutilizamos la lógica que ya tenés para buscar al dueño)
-        UsuarioDueno dueno = (UsuarioDueno) repositorioUsuario.buscarPorEmail(emailDueno);
-
-        // 2. Buscamos la sucursal (Asumiendo que tenés un buscarPorId en RepositorioSucursal)
-        // Para simplificar, buscamos en la lista del local
+        Usuario usuario = repositorioUsuario.buscarPorEmail(emailDueno);
+        if (!(usuario instanceof UsuarioDueno dueno) || dueno.getLocal() == null) {
+            throw new RuntimeException("Sucursal no encontrada o no autorizada.");
+        }
         Sucursal sucursalActual = dueno.getLocal().getSucursales().stream()
                 .filter(s -> s.getId().equals(sucursalId))
                 .findFirst()

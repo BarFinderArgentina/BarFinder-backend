@@ -23,10 +23,10 @@ public class ServicioItemImpl implements ServicioItem {
     @Override
     public void crearItem(ItemViewModel itemViewModel, String emailDueno) {
         UsuarioDueno dueno =(UsuarioDueno) repositorioUsuario.buscarPorEmail(emailDueno);
-        Local local = dueno.getLocal();
         if (dueno == null || dueno.getLocal() == null) {
             throw new RuntimeException("No se encontró un local matriz asociado a tu cuenta para crear el ítem.");
         }
+        Local local = dueno.getLocal();
         Item item = new Item();
         item.setNombre(itemViewModel.getNombre());
         item.setDescripcion(itemViewModel.getDescripcion());
