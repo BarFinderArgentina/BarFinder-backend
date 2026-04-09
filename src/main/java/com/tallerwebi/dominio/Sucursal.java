@@ -18,10 +18,11 @@ public class Sucursal extends AuditableEntity {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "local_id")
+    @JoinColumn(name = "local_id", nullable = false)
     private Local local;
 
     @OneToOne
+    @JoinColumn(nullable = false)
     private UsuarioEncargado encargado;
 
     @Column(nullable = false)
