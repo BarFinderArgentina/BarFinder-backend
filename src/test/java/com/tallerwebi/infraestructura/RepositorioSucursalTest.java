@@ -444,7 +444,7 @@ public class RepositorioSucursalTest {
 
        assertNotNull(sucursalAlmacenada);
        assertEquals("Sucursal de prueba", sucursalAlmacenada.getNombre());
-       assertEquals(true, sucursalAlmacenada.getAceptaReservas());
+       assertTrue(sucursalAlmacenada.getAceptaReservas());
        assertEquals(1L, sucursalAlmacenada.getCapacidad());
    }
 }
