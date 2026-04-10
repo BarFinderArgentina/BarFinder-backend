@@ -7,6 +7,8 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository("repositorioSucursal")
 public class RepositorioSucursalImpl implements RepositorioSucursal {
 
@@ -14,7 +16,30 @@ public class RepositorioSucursalImpl implements RepositorioSucursal {
     private EntityManager entityManager;
 
     @Override
-    public void guardar(Sucursal sucursal) {
+    public Sucursal guardar(Sucursal sucursal) {
         entityManager.persist(sucursal);
+        return sucursal;
+    }
+
+    @Override
+    public Sucursal modificar(Sucursal sucursalAlmacenada) {
+        return entityManager.merge(sucursalAlmacenada);
+    }
+
+    @Override
+    public Sucursal buscarPorId(Long id) {
+        return entityManager.find(Sucursal.class, id);
+    }
+
+    @Override
+    public List<Sucursal> obtenerTodasLasSucursales() {
+        return entityManager.createQuery("SELECT s FROM Sucursal s", Sucursal.class).getResultList();
+    }
+
+    @Override
+    public List<Sucursal> obtenerPorLocal(Local local) {
+        return entityManager.createQuery("SELECT s FROM Sucursal s WHERE s.local = :local", Sucursal.class)
+                .setParameter("local", local)
+                .getResultList();
     }
 }

@@ -16,8 +16,9 @@ public class RepositorioItemImpl implements RepositorioItem {
     private EntityManager entityManager;
 
     @Override
-    public void guardar(Item item) {
+    public Item guardar(Item item) {
         entityManager.persist(item);
+        return item;
     }
 
     @Override
@@ -31,6 +32,11 @@ public class RepositorioItemImpl implements RepositorioItem {
     @Override
     public Item buscarPorId(Long itemId) {
         return entityManager.find(Item.class, itemId);
+    }
+
+    @Override
+    public Item modificar(Item item) {
+        return entityManager.merge(item);
     }
 
 }
