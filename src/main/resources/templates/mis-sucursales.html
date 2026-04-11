@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <title>Mis Sucursales - BarFinder</title>
   <link rel="stylesheet" th:href="@{/css/registro.css}">
+  <link rel="stylesheet" th:href="@{/css/mis-sucursales.css}">
 </head>
 <body>
 
 <div th:replace="~{fragments/navbar-bar :: navbar}"></div>
 
-<div class="container-registro" style="max-width: 900px; margin-top: 50px;">
+<div class="container-registro" style="max-width: 1000px; margin-top: 50px; margin-bottom: 50px;">
 
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
     <h2 style="margin: 0;">Mis Sucursales</h2>
@@ -23,23 +24,40 @@
     <a th:href="@{/nueva-sucursal}" class="link-login">Crear mi primera sucursal</a>
   </div>
 
-  <div th:if="${sucursales != null and !sucursales.isEmpty()}" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;">
-
-    <div th:each="sucursal : ${sucursales}">
-      <h3 th:text="${sucursal.nombre}">Nombre</h3>
-
-      <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 8px;">
-        <strong style="color: #fff;">Ubicación:</strong>
-        <span th:text="${sucursal.direccionTexto} + ', ' + ${sucursal.localidad}"></span>
-      </p>
-
-      <p><strong>Staff:</strong> <span th:text="${sucursal.nombreEncargado != null ? sucursal.nombreEncargado : 'Sin asignar'}"></span></p>
-
-      <div style="display: flex; gap: 10px;">
-        <a th:href="@{/sucursal/{id}/menu(id=${sucursal.id})}" class="btn-registrar">Gestionar Menú</a>
-      </div>
-    </div>
-
+  <div th:if="${sucursales != null and !sucursales.isEmpty()}">
+    <table class="neon-table">
+      <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Dirección</th>
+        <th>Encargado</th>
+        <th style="text-align: center;">Acciones</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="sucursal : ${sucursales}">
+        <td th:text="${sucursal.nombre}"></td>
+        <td th:text="${sucursal.direccionTexto} + ', ' + ${sucursal.localidad}"></td>
+        <td th:text="${sucursal.nombreEncargado != null ? sucursal.nombreEncargado : 'Sin asignar'}"></td>
+        <td style="text-align: center; white-space: nowrap;">
+          <button type="button" class="btn-accion btn-abrir-datos"
+                  th:data-id="${sucursal.id}"
+                  th:data-nombre="${sucursal.nombre}"
+                  th:data-capacidad="${sucursal.capacidad}"
+                  th:data-email-encargado="${sucursal.emailEncargado != null ? sucursal.emailEncargado : 'Sin asignar'}"
+                  th:data-direccion="${sucursal.direccionTexto} + ', ' + ${sucursal.localidad}"
+                  th:data-encargado="${sucursal.nombreEncargado != null ? sucursal.nombreEncargado : 'Sin asignar'}">
+            Ver datos
+          </button>
+          <button type="button" class="btn-accion btn-abrir-menu"
+                  th:data-id="${sucursal.id}"
+                  th:data-nombre="${sucursal.nombre}">
+            Ver menú
+          </button>
+        </td>
+      </tr>
+      </tbody>
+    </table>
   </div>
 
   <div style="text-align: center; margin-top: 40px;">
@@ -47,6 +65,237 @@
   </div>
 
 </div>
+
+<div id="modalDatos" class="modal-overlay">
+  <div class="modal-content">
+    <button type="button" class="btn-cerrar-modal cerrar-datos">&times;</button>
+    <h3 style="margin-top: 0; color: var(--neon-blue); margin-bottom: 20px;">Datos de la Sucursal</h3>
+
+    <div style="color: var(--text-main); line-height: 1.8;">
+      <p><strong style="color: var(--text-muted);">Nombre:</strong> <span id="txtNombreDatos"></span></p>
+      <p><strong style="color: var(--text-muted);">Dirección:</strong> <span id="txtDireccionDatos"></span></p>
+      <p><strong style="color: var(--text-muted);">Capacidad:</strong> <span id="txtCapacidad"></span> personas</p>
+      <p><strong style="color: var(--text-muted);">Encargado:</strong> <span id="txtEncargadoDatos"></span></p>
+      <p><strong style="color: var(--text-muted);">Email del Encargado:</strong> <span id="txtEncargadoMail"></span></p>
+    </div>
+
+    <div id="seccionAsignarEncargado" style="display: none; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 20px; padding-top: 20px;">
+
+      <div id="contenedorBtnAsignar" style="text-align: center;">
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 15px;">Esta sucursal aún no tiene personal a cargo.</p>
+        <button type="button" id="btnMostrarFormularioAsignacion" class="btn-registrar" style="width: auto; margin: 0; padding: 10px 20px;">
+          Asignar encargado
+        </button>
+      </div>
+
+      <form th:action="@{/sucursal/asignar-encargado}" method="POST" id="formAsignarEncargado" style="display: none;">
+        <h4 style="color: var(--neon-blue); font-size: 1.1rem; margin-bottom: 15px;">Asignar Encargado</h4>
+        <input type="hidden" id="modalSucursalId" name="sucursalId">
+
+        <div style="margin-bottom: 15px;">
+          <label for="emailEncargadoAsignar" style="display: block; color: var(--text-muted); margin-bottom: 5px; font-size: 0.9rem;">
+            Correo electrónico del Encargado
+          </label>
+          <div style="position: relative;">
+            <input type="email" id="emailEncargadoAsignar" name="emailEncargado" required placeholder="staff@tubar.com"
+                   style="width: 100%; background-color: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; padding: 10px; border-radius: 4px; outline: none;">
+            <span id="iconoValidacionModal" style="position: absolute; right: 15px; top: 10px; font-size: 1.2rem;"></span>
+          </div>
+          <div id="mensajeValidacionModal" style="color: var(--text-muted); font-size: 0.85rem; margin-top: 5px; transition: color 0.3s ease;">
+            El encargado ya debe haberse registrado previamente en la plataforma como Staff.
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 15px; margin-top: 30px;">
+      <button type="button" class="btn-registrar cerrar-datos" style="width: auto; margin: 0; background-color: transparent; border: 1px solid var(--text-muted); color: var(--text-main);">Cerrar</button>
+
+      <button type="submit" form="formAsignarEncargado" id="btnGuardarEncargado" class="btn-registrar btn-guardar" style="width: auto; margin: 0; padding: 10px 20px; display: none;" disabled>Guardar Asignación</button>
+    </div>
+
+  </div>
+</div>
+
+<div id="modalMenu" class="modal-overlay">
+  <div class="modal-content" style="max-width: 700px;">
+    <button type="button" class="btn-cerrar-modal cerrar-menu">&times;</button>
+    <h3 style="margin-top: 0; color: var(--neon-blue); margin-bottom: 20px;">Menú - <span id="txtNombreMenu"></span></h3>
+
+    <p style="color: var(--text-muted); text-align: center; padding: 30px;">
+      En el próximo paso cargaremos la lista del menú de esta sucursal acá.
+    </p>
+
+    <div style="margin-top: 30px; text-align: right;">
+      <button type="button" class="btn-registrar cerrar-menu" style="width: auto; margin: 0; background-color: transparent; border: 1px solid var(--text-muted); color: var(--text-main);">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+
+    // Modal de Datos y sus campos informativos
+    const modalDatos = document.getElementById('modalDatos');
+    const txtNombreDatos = document.getElementById('txtNombreDatos');
+    const txtDireccionDatos = document.getElementById('txtDireccionDatos');
+    const txtEncargadoDatos = document.getElementById('txtEncargadoDatos');
+    const txtEncargadoMail = document.getElementById('txtEncargadoMail');
+    const txtCapacidad = document.getElementById('txtCapacidad');
+
+    // Variables de la sección de asignación
+    const seccionAsignarEncargado = document.getElementById('seccionAsignarEncargado');
+    const contenedorBtnAsignar = document.getElementById('contenedorBtnAsignar');
+    const btnMostrarFormularioAsignacion = document.getElementById('btnMostrarFormularioAsignacion');
+    const formAsignarEncargado = document.getElementById('formAsignarEncargado');
+    const modalSucursalId = document.getElementById('modalSucursalId');
+    const inputEncargadoModal = document.getElementById('emailEncargadoAsignar');
+    const iconoValidacionModal = document.getElementById('iconoValidacionModal');
+    const mensajeValidacionModal = document.getElementById('mensajeValidacionModal');
+    const btnGuardarEncargado = document.getElementById('btnGuardarEncargado');
+    const textoOriginalModal = 'El encargado ya debe haberse registrado previamente en la plataforma como Staff.';
+
+    // Evento para descubrir el formulario al clickear "Asignar encargado"
+    btnMostrarFormularioAsignacion.addEventListener('click', function() {
+      contenedorBtnAsignar.style.display = 'none';
+      formAsignarEncargado.style.display = 'block';
+
+      // ¡Magia! Hacemos aparecer el botón gris inerte al lado del botón "Cerrar"
+      btnGuardarEncargado.style.display = 'block';
+    });
+
+    // Lógica al abrir el modal "Ver datos"
+    document.querySelectorAll('.btn-abrir-datos').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const idSucursal = this.getAttribute('data-id');
+        const emailEncargado = this.getAttribute('data-email-encargado');
+
+        // Llenar textos
+        txtNombreDatos.textContent = this.getAttribute('data-nombre');
+        txtDireccionDatos.textContent = this.getAttribute('data-direccion');
+        txtEncargadoDatos.textContent = this.getAttribute('data-encargado');
+        txtEncargadoMail.textContent = emailEncargado;
+        txtCapacidad.textContent = this.getAttribute('data-capacidad');
+
+        // Guardar el ID en el form oculto
+        modalSucursalId.value = idSucursal;
+
+        // Lógica para mostrar la sección de asignación si no hay encargado
+        // Lógica para mostrar la sección de asignación si no hay encargado
+        if (emailEncargado === 'Sin asignar' || emailEncargado === 'null') {
+          seccionAsignarEncargado.style.display = 'block';
+
+          // Reseteamos la vista a su estado inicial
+          contenedorBtnAsignar.style.display = 'block';
+          formAsignarEncargado.style.display = 'none';
+          btnGuardarEncargado.style.display = 'none'; // Lo ocultamos
+          btnGuardarEncargado.disabled = true; // Lo inhabilitamos
+
+          // Limpiamos inputs
+          inputEncargadoModal.value = '';
+          iconoValidacionModal.innerHTML = '';
+          mensajeValidacionModal.innerHTML = textoOriginalModal;
+          mensajeValidacionModal.style.color = 'var(--text-muted)';
+          inputEncargadoModal.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+        } else {
+          // Si ya tiene encargado, ocultamos todo
+          seccionAsignarEncargado.style.display = 'none';
+          btnGuardarEncargado.style.display = 'none';
+        }
+
+        modalDatos.style.display = 'flex';
+      });
+    });
+
+    // Cerrar el modal
+    document.querySelectorAll('.cerrar-datos').forEach(btn => {
+      btn.addEventListener('click', () => modalDatos.style.display = 'none');
+    });
+
+    // ==========================================
+    // VALIDACIÓN EN VIVO DEL ENCARGADO EN EL MODAL
+    // ==========================================
+
+    // NUEVO: Mientras el usuario escribe, bloqueamos el botón y cambiamos el estado
+    inputEncargadoModal.addEventListener('input', function() {
+      btnGuardarEncargado.disabled = true; // Bloqueo preventivo
+      iconoValidacionModal.innerHTML = '';
+      mensajeValidacionModal.innerHTML = 'Hacé clic fuera del campo para buscar a este usuario...';
+      mensajeValidacionModal.style.color = 'var(--text-muted)';
+      inputEncargadoModal.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+    });
+
+    // Cuando el usuario termina de escribir y saca el foco (blur)
+    inputEncargadoModal.addEventListener('blur', function() {
+      var email = inputEncargadoModal.value.trim();
+
+      if (email === '') {
+        iconoValidacionModal.innerHTML = '';
+        mensajeValidacionModal.innerHTML = textoOriginalModal;
+        mensajeValidacionModal.style.color = 'var(--text-muted)';
+        inputEncargadoModal.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+        btnGuardarEncargado.disabled = true;
+        return;
+      }
+
+      iconoValidacionModal.innerHTML = '⏳';
+      mensajeValidacionModal.innerHTML = 'Buscando cuenta...';
+      mensajeValidacionModal.style.color = 'var(--neon-blue)';
+      btnGuardarEncargado.disabled = true; // Bloquea hasta que la API responda
+
+      fetch('/api/validar-encargado?email=' + encodeURIComponent(email))
+              .then(response => response.json())
+              .then(data => {
+                if (data.valido) {
+                  iconoValidacionModal.innerHTML = '✅';
+                  mensajeValidacionModal.innerHTML = data.mensaje;
+                  mensajeValidacionModal.style.color = '#34d399';
+                  inputEncargadoModal.style.borderColor = '#34d399';
+                  btnGuardarEncargado.disabled = false; // ¡Habilita el botón de Guardar!
+                } else {
+                  iconoValidacionModal.innerHTML = '❌';
+                  mensajeValidacionModal.innerHTML = data.mensaje;
+                  mensajeValidacionModal.style.color = '#f87171';
+                  inputEncargadoModal.style.borderColor = '#f87171';
+                  btnGuardarEncargado.disabled = true;
+                }
+              })
+              .catch(error => {
+                iconoValidacionModal.innerHTML = '⚠️';
+                mensajeValidacionModal.innerHTML = 'Error de conexión.';
+                mensajeValidacionModal.style.color = '#fbbf24';
+                btnGuardarEncargado.disabled = true;
+              });
+    });
+
+    // Modal de Menú
+    const modalMenu = document.getElementById('modalMenu');
+    const txtNombreMenu = document.getElementById('txtNombreMenu');
+    // const linkGestionarMenu = document.getElementById('linkGestionarMenu'); // Por si lo usamos luego
+
+    document.querySelectorAll('.btn-abrir-menu').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const idSucursal = this.getAttribute('data-id');
+        txtNombreMenu.textContent = this.getAttribute('data-nombre');
+
+        // Si querés reactivar el enlace para ir a la vista de edición masiva desde este modal:
+        // linkGestionarMenu.href = '/sucursal/' + idSucursal + '/menu';
+
+        modalMenu.style.display = 'flex';
+      });
+    });
+
+    document.querySelectorAll('.cerrar-menu').forEach(btn => {
+      btn.addEventListener('click', () => modalMenu.style.display = 'none');
+    });
+
+    // Cerrar al clickear afuera de los modales
+    window.addEventListener('click', function(e) {
+      if (e.target === modalDatos) modalDatos.style.display = 'none';
+      if (e.target === modalMenu) modalMenu.style.display = 'none';
+    });
+  });
+</script>
 
 </body>
 </html>
