@@ -118,16 +118,34 @@
 </div>
 
 <div id="modalMenu" class="modal-overlay">
-  <div class="modal-content" style="max-width: 700px;">
-    <button type="button" class="btn-cerrar-modal cerrar-menu">&times;</button>
+  <div class="modal-content" style="max-width: 800px;"> <button type="button" class="btn-cerrar-modal cerrar-menu">&times;</button>
     <h3 style="margin-top: 0; color: var(--neon-blue); margin-bottom: 20px;">Menú - <span id="txtNombreMenu"></span></h3>
 
-    <p style="color: var(--text-muted); text-align: center; padding: 30px;">
-      En el próximo paso cargaremos la lista del menú de esta sucursal acá.
-    </p>
+    <div id="estadoCargandoMenu" style="text-align: center; padding: 40px; color: var(--neon-blue);">
+      ⏳ Cargando productos del servidor...
+    </div>
 
-    <div style="margin-top: 30px; text-align: right;">
+    <div id="estadoMenuVacio" style="display: none; text-align: center; padding: 40px; color: var(--text-muted);">
+      Esta sucursal aún no tiene productos configurados en su menú activo.
+    </div>
+
+    <table class="neon-table" id="tablaMenuSucursal" style="display: none; width: 100%; margin-bottom: 20px;">
+      <thead>
+      <tr>
+        <th>Producto</th>
+        <th>Categoría</th>
+        <th>Precio</th>
+        <th style="text-align: center;">Estado</th>
+      </tr>
+      </thead>
+      <tbody id="tbodyMenuSucursal">
+      </tbody>
+    </table>
+
+    <div style="margin-top: 30px; display: flex; justify-content: flex-end; gap: 15px;">
       <button type="button" class="btn-registrar cerrar-menu" style="width: auto; margin: 0; background-color: transparent; border: 1px solid var(--text-muted); color: var(--text-main);">Cerrar</button>
+
+      <a id="btnIrAGestionarMenu" th:href="@{/}" class="btn-registrar btn-guardar" style="width: auto; margin: 0; padding: 10px 20px; text-decoration: none;">Gestionar Precios</a>
     </div>
   </div>
 </div>
@@ -268,20 +286,84 @@
               });
     });
 
-    // Modal de Menú
+    // ==========================================
+    // LÓGICA DEL MODAL DE MENÚ (AJAX)
+    // ==========================================
     const modalMenu = document.getElementById('modalMenu');
     const txtNombreMenu = document.getElementById('txtNombreMenu');
-    // const linkGestionarMenu = document.getElementById('linkGestionarMenu'); // Por si lo usamos luego
+    const btnIrAGestionarMenu = document.getElementById('btnIrAGestionarMenu');
+
+    // Contenedores internos
+    const estadoCargandoMenu = document.getElementById('estadoCargandoMenu');
+    const estadoMenuVacio = document.getElementById('estadoMenuVacio');
+    const tablaMenuSucursal = document.getElementById('tablaMenuSucursal');
+    const tbodyMenuSucursal = document.getElementById('tbodyMenuSucursal');
 
     document.querySelectorAll('.btn-abrir-menu').forEach(btn => {
       btn.addEventListener('click', function() {
         const idSucursal = this.getAttribute('data-id');
         txtNombreMenu.textContent = this.getAttribute('data-nombre');
 
-        // Si querés reactivar el enlace para ir a la vista de edición masiva desde este modal:
-        // linkGestionarMenu.href = '/sucursal/' + idSucursal + '/menu';
+        // Actualizamos la ruta del botón para ir a gestionar el menú de esta sede
+        btnIrAGestionarMenu.href = '/sucursal/' + idSucursal + '/menu';
+
+        // Reseteamos la vista a estado "Cargando"
+        estadoCargandoMenu.style.display = 'block';
+        estadoMenuVacio.style.display = 'none';
+        tablaMenuSucursal.style.display = 'none';
+        tbodyMenuSucursal.innerHTML = ''; // Vaciamos la tabla anterior
 
         modalMenu.style.display = 'flex';
+
+        // Disparamos la petición al Backend
+        fetch('/api/sucursal/' + idSucursal + '/menu')
+                .then(response => {
+                  if (!response.ok) throw new Error('Error en la red');
+                  return response.json();
+                })
+                .then(items => {
+                  estadoCargandoMenu.style.display = 'none';
+
+                  if (items.length === 0) {
+                    // Si el arreglo viene vacío
+                    estadoMenuVacio.style.display = 'block';
+                  } else {
+                    // Si hay items, armamos las filas
+                    items.forEach(item => {
+                      const tr = document.createElement('tr');
+
+                      // Limpiamos los guiones bajos del Enum (Ej: DE_AUTOR -> De autor)
+                      const categoriaFormateada = item.categoria.replace(/_/g, ' ').toLowerCase();
+                      const categoriaLimpia = categoriaFormateada.charAt(0).toUpperCase() + categoriaFormateada.slice(1);
+
+                      // Diseñamos el badge de estado
+                      const badgeEstado = item.activo
+                              ? `<span style="background: rgba(52, 211, 153, 0.1); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); padding: 4px 10px; border-radius: 12px; font-size: 0.75rem;">Activo</span>`
+                              : `<span style="background: rgba(248, 113, 113, 0.1); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.3); padding: 4px 10px; border-radius: 12px; font-size: 0.75rem;">Inactivo</span>`;
+
+                      // Formateamos el precio estilo argentino ($ 1.500,00)
+                      const precioFormateado = '$' + item.precio.toLocaleString('es-AR', {minimumFractionDigits: 2});
+
+                      tr.innerHTML = `
+                            <td><strong style="color: #fff;">${item.nombre}</strong></td>
+                            <td>${categoriaLimpia}</td>
+                            <td style="color: var(--neon-blue);">${precioFormateado}</td>
+                            <td style="text-align: center;">${badgeEstado}</td>
+                        `;
+                      tbodyMenuSucursal.appendChild(tr);
+                    });
+
+                    // Mostramos la tabla ya armada
+                    tablaMenuSucursal.style.display = 'table';
+                  }
+                })
+                .catch(error => {
+                  estadoCargandoMenu.style.display = 'none';
+                  estadoMenuVacio.style.display = 'block';
+                  estadoMenuVacio.innerHTML = '⚠️ Error de conexión al intentar cargar el menú.';
+                  estadoMenuVacio.style.color = '#f87171';
+                  console.error('Fetch error:', error);
+                });
       });
     });
 
@@ -289,11 +371,6 @@
       btn.addEventListener('click', () => modalMenu.style.display = 'none');
     });
 
-    // Cerrar al clickear afuera de los modales
-    window.addEventListener('click', function(e) {
-      if (e.target === modalDatos) modalDatos.style.display = 'none';
-      if (e.target === modalMenu) modalMenu.style.display = 'none';
-    });
   });
 </script>
 

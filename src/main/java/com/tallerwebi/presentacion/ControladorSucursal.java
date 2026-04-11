@@ -9,6 +9,7 @@ import org.springframework.ui.ModelMap;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,11 +19,13 @@ public class ControladorSucursal {
 
     private final ServicioSucursal servicioSucursal;
     private final ServicioUsuario servicioUsuario;
+    private final ServicioItemSucursal servicioItemSucursal;
 
     @Autowired
-    public ControladorSucursal(ServicioSucursal servicioSucursal, ServicioUsuario servicioUsuario) {
+    public ControladorSucursal(ServicioSucursal servicioSucursal, ServicioUsuario servicioUsuario, ServicioItemSucursal servicioItemSucursal) {
         this.servicioUsuario = servicioUsuario;
         this.servicioSucursal = servicioSucursal;
+        this.servicioItemSucursal = servicioItemSucursal;
     }
 
     // Muestra el formulario mandando el DTO vacío en lugar de la entidad
@@ -31,6 +34,26 @@ public class ControladorSucursal {
         ModelMap modelo = new ModelMap();
         modelo.put("sucursal", new SucursalViewModel());
         return new ModelAndView("nueva-sucursal", modelo);
+    }
+
+    @GetMapping(path = "/api/sucursal/{id}/menu", produces = "application/json")
+    @ResponseBody
+    public List<Map<String, Object>> obtenerMenuJSON(@PathVariable("id") Long idSucursal) {
+        // Reemplazá 'repositorioMenu' por tu 'servicioMenu' si la llamada pasa por la capa de servicio
+        List<ItemMenuSucursal> items = servicioItemSucursal.obtenerMenuPorSucursal(idSucursal);
+        List<Map<String, Object>> response = new ArrayList<>();
+
+        if (items != null) {
+            for (ItemMenuSucursal ims : items) {
+                Map<String, Object> dto = new HashMap<>();
+                dto.put("nombre", ims.getItem().getNombre());
+                dto.put("categoria", ims.getItem().getNombreGeneral().toString());
+                dto.put("precio", ims.getPrecio());
+                dto.put("activo", ims.isActivo()); // Asumiendo que tenés un atributo booleano 'activo'
+                response.add(dto);
+            }
+        }
+        return response;
     }
 
     // Atrapa el POST recibiendo el ViewModel
