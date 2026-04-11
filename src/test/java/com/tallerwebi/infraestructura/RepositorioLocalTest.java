@@ -203,7 +203,6 @@ public class RepositorioLocalTest {
         assertEquals(localAlmacenado.getDuenio().getId(), localEncontrado.getDuenio().getId());
     }
 
-
     @Test
     public void queAlAlmacenar3LocalesAlBuscarPorNombreSeObtengaElLocalCorrecto(){
         UsuarioDueno usuario = new UsuarioDueno();
