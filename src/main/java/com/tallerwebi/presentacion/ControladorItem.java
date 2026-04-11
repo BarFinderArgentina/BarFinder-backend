@@ -79,12 +79,49 @@ public class ControladorItem {
             // Buscamos sus ítems
             List<ItemViewModel> items = servicioItem.listarItemsPorLocal(emailDueno);
             modelo.put("items", items);
+            modelo.put("tipos", TipoItem.values());
+            modelo.put("nombresGenerales", NombreGeneral.values());
+            modelo.put("clasificaciones", ClasificacionItem.values());
 
             return new ModelAndView("mis-items", modelo);
 
         } catch (Exception e) {
             modelo.put("error", "Error al cargar el catálogo: " + e.getMessage());
             return new ModelAndView("redirect:/home");
+        }
+    }
+
+    @RequestMapping(path = "/item/editar", method = RequestMethod.POST)
+    public ModelAndView editarItem(@ModelAttribute("item") ItemViewModel itemEditado, Authentication authentication) {
+        ModelMap modelo = new ModelMap();
+        try {
+            OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
+            String emailDueno = oAuth2User.getAttribute("email");
+
+            // Llamamos al servicio pasando los nuevos datos y el email para seguridad
+            servicioItem.modificarItem(itemEditado, emailDueno);
+
+            // Si todo sale bien, recargamos la página con la lista actualizada
+            return new ModelAndView("redirect:/mis-items");
+
+        } catch (Exception e) {
+            // En caso de error, volvemos a cargar la vista con el mensaje de error
+            modelo.put("error", "No se pudo actualizar el producto: " + e.getMessage());
+
+            // Como volvemos a la misma vista sin hacer redirect, necesitamos pasarle de nuevo todas las listas
+            try {
+                OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
+                String emailDueno = oAuth2User.getAttribute("email");
+                modelo.put("items", servicioItem.listarItemsPorLocal(emailDueno));
+            } catch (Exception ex) {
+                modelo.put("items", null);
+            }
+
+            modelo.put("tipos", TipoItem.values());
+            modelo.put("nombresGenerales", NombreGeneral.values());
+            modelo.put("clasificaciones", ClasificacionItem.values());
+
+            return new ModelAndView("mis-items", modelo);
         }
     }
 }
