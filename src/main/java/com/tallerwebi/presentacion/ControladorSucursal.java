@@ -38,9 +38,11 @@ public class ControladorSucursal {
 
     @GetMapping(path = "/api/sucursal/{id}/menu", produces = "application/json")
     @ResponseBody
-    public List<Map<String, Object>> obtenerMenuJSON(@PathVariable("id") Long idSucursal) {
+    public List<Map<String, Object>> obtenerMenuJSON(@PathVariable("id") Long idSucursal, Authentication authentication) {
         // Reemplazá 'repositorioMenu' por tu 'servicioMenu' si la llamada pasa por la capa de servicio
-        List<ItemMenuSucursal> items = servicioItemSucursal.obtenerMenuPorSucursal(idSucursal);
+        OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
+        String emailDueno = oAuth2User.getAttribute("email");
+        List<ItemMenuSucursal> items = servicioItemSucursal.obtenerMenuPorSucursal(idSucursal, emailDueno);
         List<Map<String, Object>> response = new ArrayList<>();
 
         if (items != null) {
@@ -89,7 +91,8 @@ public class ControladorSucursal {
 
         if (usuario != null && usuario.getRol() == RolUsuario.ENCARGADO) {
             respuesta.put("valido", true);
-            respuesta.put("mensaje", "Cuenta encontrada: " + usuario.getNombre());
+            // Borramos la interpolación de "usuario.getNombre()"
+            respuesta.put("mensaje", "El correo es válido y corresponde a una cuenta de Staff.");
         } else if (usuario != null) {
             respuesta.put("valido", false);
             respuesta.put("mensaje", "No se puede asignar a este correo. Por favor, ingrese otro.");

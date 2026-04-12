@@ -31,7 +31,14 @@ public class ServicioSucursalImpl implements ServicioSucursal {
     @Override
     public void crearSucursal(SucursalViewModel sucursal, String emailDueno) {
         // 1. Buscamos el local del Dueño
-        UsuarioDueno dueno = (UsuarioDueno) repositorioUsuario.buscarPorEmail(emailDueno);
+        Usuario usuario = repositorioUsuario.buscarPorEmail(emailDueno);
+
+        // Verificamos si realmente es una instancia de UsuarioDueno
+        if (!(usuario instanceof UsuarioDueno)) {
+            throw new RuntimeException("Acceso Denegado: Esta acción es exclusiva para perfiles de Dueños de Locales.");
+        }
+        // Ahora sí es seguro castearlo
+        UsuarioDueno dueno = (UsuarioDueno) usuario;
         if (dueno == null || dueno.getLocal() == null) {
             throw new RuntimeException("No se encontró un local matriz asociado a tu cuenta.");
         }
@@ -74,7 +81,14 @@ public class ServicioSucursalImpl implements ServicioSucursal {
 
     @Override
     public List<SucursalViewModel> obtenerSucursales(String emailDueno) {
-        UsuarioDueno dueno = (UsuarioDueno) repositorioUsuario.buscarPorEmail(emailDueno);
+        Usuario usuario = repositorioUsuario.buscarPorEmail(emailDueno);
+
+        // Verificamos si realmente es una instancia de UsuarioDueno
+        if (!(usuario instanceof UsuarioDueno)) {
+            throw new RuntimeException("Acceso Denegado: Esta acción es exclusiva para perfiles de Dueños de Locales.");
+        }
+        // Ahora sí es seguro castearlo
+        UsuarioDueno dueno = (UsuarioDueno) usuario;
 
         if (dueno == null || dueno.getLocal() == null) {
             return new ArrayList<>();
@@ -221,7 +235,14 @@ public class ServicioSucursalImpl implements ServicioSucursal {
 
     @Override
     public void guardarMenuSucursal(EdicionMenuViewModel menuEditado, String emailDueno) {
-        UsuarioDueno dueno = (UsuarioDueno) repositorioUsuario.buscarPorEmail(emailDueno);
+        Usuario usuario = repositorioUsuario.buscarPorEmail(emailDueno);
+
+        // Verificamos si realmente es una instancia de UsuarioDueno
+        if (!(usuario instanceof UsuarioDueno)) {
+            throw new RuntimeException("Acceso Denegado: Esta acción es exclusiva para perfiles de Dueños de Locales.");
+        }
+        // Ahora sí es seguro castearlo
+        UsuarioDueno dueno = (UsuarioDueno) usuario;
 
         Sucursal sucursal = dueno.getLocal().getSucursales().stream()
                 .filter(s -> s.getId().equals(menuEditado.getSucursalId()))
