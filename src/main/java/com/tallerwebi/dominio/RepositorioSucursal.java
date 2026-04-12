@@ -6,4 +6,8 @@ public interface RepositorioSucursal {
     void guardar(Sucursal sucursal);
 
     List<ItemMenuSucursal> obtenerMenuPorSucursal(Long idSucursal);
+
+    Sucursal buscarPorId(Long id);
+
+    Sucursal modificar(Sucursal sucursalOriginal);
 }

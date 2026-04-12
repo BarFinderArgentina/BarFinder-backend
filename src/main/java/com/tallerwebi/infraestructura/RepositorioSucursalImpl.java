@@ -28,4 +28,14 @@ public class RepositorioSucursalImpl implements RepositorioSucursal {
                 .setParameter("idSucursal", idSucursal)
                 .getResultList();
     }
+
+    @Override
+    public Sucursal buscarPorId(Long id) {
+        return entityManager.find(Sucursal.class, id);
+    }
+
+    @Override
+    public Sucursal modificar(Sucursal sucursalOriginal) {
+        return entityManager.merge(sucursalOriginal);
+    }
 }

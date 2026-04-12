@@ -102,4 +102,69 @@ public class ServicioSucursalImpl implements ServicioSucursal {
 
         return dtos;
     }
+
+    @Override
+    public void editarSucursal(SucursalViewModel sucursalEditada, String emailDueno) throws RuntimeException {
+
+        // 1. Buscamos la sucursal original en la base de datos
+        Sucursal sucursalOriginal = repositorioSucursal.buscarPorId(sucursalEditada.getId());
+
+        if (sucursalOriginal == null) {
+            throw new RuntimeException("La sucursal que intentás editar no existe en el sistema.");
+        }
+
+        // ==========================================
+        // 2. VALIDACIÓN DE SEGURIDAD (Escudo Anti-IDOR)
+        // ==========================================
+        String emailDuenoReal = sucursalOriginal.getLocal().getDuenio().getEmail();
+
+        if (!emailDuenoReal.equals(emailDueno)) {
+            // Si llega acá, alguien intentó manipular el ID oculto del formulario
+            throw new RuntimeException("Acceso denegado: No tenés permisos para modificar una sucursal que no pertenece a tu franquicia.");
+        }
+
+        // 3. Actualizamos los datos básicos
+        sucursalOriginal.setNombre(sucursalEditada.getNombre());
+        sucursalOriginal.setCapacidad(sucursalEditada.getCapacidad());
+        sucursalOriginal.setAceptaReservas(sucursalEditada.isAceptaReservas());
+
+        // 4. Actualizamos la ubicación (Anidada)
+        DireccionSucursal direccion = sucursalOriginal.getDireccion();
+        if (direccion == null) {
+            direccion = new DireccionSucursal();
+            sucursalOriginal.setDireccion(direccion);
+        }
+        direccion.setDireccionTexto(sucursalEditada.getDireccionTexto());
+        direccion.setLocalidad(sucursalEditada.getLocalidad());
+        direccion.setLatitud(sucursalEditada.getLatitud());
+        direccion.setLongitud(sucursalEditada.getLongitud());
+
+        // 5. Lógica de asignación y desasignación del Encargado
+        String emailNuevoEncargado = sucursalEditada.getEmailEncargado();
+
+        if (emailNuevoEncargado != null && !emailNuevoEncargado.trim().isEmpty()) {
+            // Buscamos al usuario en la base de datos
+            Usuario usuarioAsignado = repositorioUsuario.buscarPorEmail(emailNuevoEncargado.trim());
+
+            if (usuarioAsignado == null) {
+                throw new RuntimeException("El correo ingresado no pertenece a ninguna cuenta registrada.");
+            }
+
+            if (!usuarioAsignado.getRol().equals(RolUsuario.ENCARGADO)) {
+                throw new RuntimeException("El usuario ingresado existe, pero no tiene perfil de Staff/Encargado.");
+            }
+
+            // Si todo está bien, lo casteamos y se lo asignamos a la sucursal
+            sucursalOriginal.setEncargado((UsuarioEncargado) usuarioAsignado);
+
+        } else {
+            // Si el dueño borró el mail del formulario, significa que quiere remover al encargado actual
+            sucursalOriginal.setEncargado(null);
+        }
+
+        // 6. Persistimos los cambios
+        // (En JPA/Hibernate, si la entidad ya está "atachada" a la sesión, a veces el guardar no es
+        // estrictamente necesario, pero siempre es una buena práctica llamar al merge/update del repositorio).
+        repositorioSucursal.modificar(sucursalOriginal);
+    }
 }

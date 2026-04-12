@@ -7,4 +7,6 @@ import java.util.List;
 public interface ServicioSucursal {
     void crearSucursal(SucursalViewModel sucursal, String emailDueno);
     List<SucursalViewModel> obtenerSucursales(String emailDueno);
+
+    void editarSucursal(SucursalViewModel sucursalEditada, String emailDueno);
 }

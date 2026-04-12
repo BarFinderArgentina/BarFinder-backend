@@ -122,4 +122,34 @@ public class ControladorSucursal {
             return new ModelAndView("redirect:/home");
         }
     }
+
+    @RequestMapping(path = "/sucursal/editar", method = RequestMethod.POST)
+    public ModelAndView editarSucursal(@ModelAttribute("sucursal") SucursalViewModel sucursalEditada, Authentication authentication) {
+        ModelMap modelo = new ModelMap();
+        try {
+            // 1. Identificamos al usuario logueado
+            OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
+            String emailDueno = oAuth2User.getAttribute("email");
+
+            // 2. Llamamos al servicio para que aplique los cambios
+            servicioSucursal.editarSucursal(sucursalEditada, emailDueno);
+
+            // 3. Si todo sale bien, recargamos la página de mis sucursales
+            return new ModelAndView("redirect:/mis-sucursales");
+
+        } catch (Exception e) {
+            // Si hay un error (ej: el email del encargado no existe), volvemos a la vista con un mensaje de error
+            modelo.put("error", "No se pudo actualizar la sucursal: " + e.getMessage());
+
+            try {
+                OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
+                String emailDueno = oAuth2User.getAttribute("email");
+                modelo.put("sucursales", servicioSucursal.obtenerSucursales(emailDueno));
+            } catch (Exception ex) {
+                modelo.put("sucursales", null);
+            }
+
+            return new ModelAndView("mis-sucursales", modelo);
+        }
+    }
 }
