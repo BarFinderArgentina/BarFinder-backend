@@ -20,7 +20,7 @@ public class Item extends AuditableEntity {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "local_id")
+    @JoinColumn(name = "local_id", nullable = false)
     private Local local;
 
     @Column(nullable = false)
@@ -30,12 +30,15 @@ public class Item extends AuditableEntity {
     private String descripcion;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private NombreGeneral nombreGeneral;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private ClasificacionItem clasificacionItem;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private TipoItem tipoItem;
 
     @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true)

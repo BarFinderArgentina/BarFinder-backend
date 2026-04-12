@@ -23,6 +23,7 @@ public class Local extends AuditableEntity {
     private String nombre;
 
     @OneToOne
+    @JoinColumn(nullable = false)
     private UsuarioDueno duenio;
 
     @OneToMany(mappedBy = "local", cascade = CascadeType.ALL, orphanRemoval = true)

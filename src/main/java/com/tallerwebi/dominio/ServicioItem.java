@@ -8,4 +8,5 @@ public interface ServicioItem {
     void crearItem(ItemViewModel itemViewModel, String emailDueno);
     List<ItemViewModel> listarItemsPorLocal(String emailDueno);
 
+    void modificarItem(ItemViewModel itemEditado, String emailDueno);
 }
