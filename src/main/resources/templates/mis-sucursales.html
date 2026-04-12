@@ -4,12 +4,18 @@
   <meta charset="UTF-8">
   <title>Mis Sucursales - BarFinder</title>
   <link rel="stylesheet" th:href="@{/css/registro.css}">
+  <link rel="stylesheet" th:href="@{/css/mis-sucursales.css}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+  <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
 </head>
 <body>
 
 <div th:replace="~{fragments/navbar-bar :: navbar}"></div>
 
-<div class="container-registro" style="max-width: 900px; margin-top: 50px;">
+<div class="container-registro" style="max-width: 1000px; margin-top: 50px; margin-bottom: 50px;">
 
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
     <h2 style="margin: 0;">Mis Sucursales</h2>
@@ -23,23 +29,44 @@
     <a th:href="@{/nueva-sucursal}" class="link-login">Crear mi primera sucursal</a>
   </div>
 
-  <div th:if="${sucursales != null and !sucursales.isEmpty()}" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;">
-
-    <div th:each="sucursal : ${sucursales}">
-      <h3 th:text="${sucursal.nombre}">Nombre</h3>
-
-      <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 8px;">
-        <strong style="color: #fff;">Ubicación:</strong>
-        <span th:text="${sucursal.direccionTexto} + ', ' + ${sucursal.localidad}"></span>
-      </p>
-
-      <p><strong>Staff:</strong> <span th:text="${sucursal.nombreEncargado != null ? sucursal.nombreEncargado : 'Sin asignar'}"></span></p>
-
-      <div style="display: flex; gap: 10px;">
-        <a th:href="@{/sucursal/{id}/menu(id=${sucursal.id})}" class="btn-registrar">Gestionar Menú</a>
-      </div>
-    </div>
-
+  <div th:if="${sucursales != null and !sucursales.isEmpty()}">
+    <table class="neon-table">
+      <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Dirección</th>
+        <th>Encargado</th>
+        <th style="text-align: center;">Acciones</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="sucursal : ${sucursales}">
+        <td th:text="${sucursal.nombre}"></td>
+        <td th:text="${sucursal.direccionTexto} + ', ' + ${sucursal.localidad}"></td>
+        <td th:text="${sucursal.nombreEncargado != null ? sucursal.nombreEncargado : 'Sin asignar'}"></td>
+        <td style="text-align: center; white-space: nowrap;">
+          <button type="button" class="btn-accion btn-abrir-datos"
+                  th:data-id="${sucursal.id}"
+                  th:data-nombre="${sucursal.nombre}"
+                  th:data-capacidad="${sucursal.capacidad}"
+                  th:data-reservas="${sucursal.aceptaReservas}"
+                  th:data-email-encargado="${sucursal.emailEncargado != null ? sucursal.emailEncargado : ''}"
+                  th:data-encargado="${sucursal.nombreEncargado != null ? sucursal.nombreEncargado : 'Sin asignar'}"
+                  th:data-direccion="${sucursal.direccionTexto}"
+                  th:data-localidad="${sucursal.localidad}"
+                  th:data-lat="${sucursal.latitud}"
+                  th:data-lng="${sucursal.longitud}">
+            Ver datos
+          </button>
+          <button type="button" class="btn-accion btn-abrir-menu"
+                  th:data-id="${sucursal.id}"
+                  th:data-nombre="${sucursal.nombre}">
+            Ver menú
+          </button>
+        </td>
+      </tr>
+      </tbody>
+    </table>
   </div>
 
   <div style="text-align: center; margin-top: 40px;">
@@ -47,6 +74,408 @@
   </div>
 
 </div>
+
+<div id="modalDatos" class="modal-overlay">
+  <div class="modal-content" style="max-width: 650px; max-height: 90vh; overflow-y: auto;">
+    <button type="button" class="btn-cerrar-modal cerrar-datos">&times;</button>
+    <h3 style="margin-top: 0; color: var(--neon-blue); margin-bottom: 20px;">Datos de la Sucursal</h3>
+
+    <div id="vistaDatosLectura">
+      <div style="color: var(--text-main); line-height: 1.8;">
+        <p><strong style="color: var(--text-muted);">Nombre:</strong> <span id="txtNombreDatos"></span></p>
+        <p><strong style="color: var(--text-muted);">Dirección:</strong> <span id="txtDireccionDatos"></span></p>
+        <p><strong style="color: var(--text-muted);">Capacidad:</strong> <span id="txtCapacidad"></span> personas</p>
+        <p><strong style="color: var(--text-muted);">Acepta Reservas:</strong> <span id="txtReservas"></span></p>
+        <p><strong style="color: var(--text-muted);">Encargado:</strong> <span id="txtEncargadoDatos"></span></p>
+        <p><strong style="color: var(--text-muted);">Email del Encargado:</strong> <span id="txtEncargadoMail"></span></p>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 15px; margin-top: 30px;">
+        <button type="button" class="btn-registrar cerrar-datos" style="width: auto; margin: 0; background-color: transparent; border: 1px solid var(--text-muted); color: var(--text-main);">Cerrar</button>
+        <button type="button" id="btnIrAEditar" class="btn-registrar" style="width: auto; margin: 0; padding: 10px 20px;">Modificar datos</button>
+      </div>
+    </div>
+
+    <div id="vistaDatosEdicion" style="display: none;">
+      <form th:action="@{/sucursal/editar}" method="POST" id="formEditarSucursal">
+        <input type="hidden" id="editSucursalId" name="id">
+
+        <div style="display: flex; gap: 15px;">
+          <div style="flex: 2; margin-bottom: 15px;">
+            <label style="display: block; color: var(--text-muted); margin-bottom: 5px; font-size: 0.9rem;">Nombre de la Sucursal</label>
+            <input type="text" id="editNombre" name="nombre" required style="width: 100%; background-color: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; padding: 10px; border-radius: 4px; outline: none;">
+          </div>
+          <div style="flex: 1; margin-bottom: 15px;">
+            <label style="display: block; color: var(--text-muted); margin-bottom: 5px; font-size: 0.9rem;">Aforo</label>
+            <input type="number" id="editCapacidad" name="capacidad" required min="1" style="width: 100%; background-color: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; padding: 10px; border-radius: 4px; outline: none;">
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
+          <input type="checkbox" id="editReservas" name="aceptaReservas" style="width: 20px; height: 20px;">
+          <label style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">¿Acepta reservas previas?</label>
+        </div>
+
+        <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px; margin-bottom: 20px;">
+          <label style="display: block; color: var(--text-muted); margin-bottom: 5px; font-size: 0.9rem;">Correo del Encargado (Opcional)</label>
+          <div style="position: relative;">
+            <input type="email" id="editEmailEncargado" name="emailEncargado" placeholder="staff@tubar.com" style="width: 100%; background-color: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; padding: 10px; border-radius: 4px; outline: none;">
+            <span id="editIconoValidacion" style="position: absolute; right: 15px; top: 10px; font-size: 1.2rem;"></span>
+          </div>
+          <div id="editMensajeValidacion" style="color: var(--text-muted); font-size: 0.85rem; margin-top: 5px; transition: color 0.3s ease;">
+            El encargado ya debe haberse registrado previamente en la plataforma como Staff.
+          </div>
+        </div>
+
+        <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px; margin-bottom: 20px;">
+          <label style="display: block; color: var(--text-muted); margin-bottom: 10px; font-size: 0.9rem;">Ubicación (Movela si cambió)</label>
+
+          <div id="mapaEdicion" style="height: 250px; width: 100%; border-radius: 8px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.2); z-index: 1;"></div>
+
+          <label style="display: block; color: var(--text-muted); margin-bottom: 5px; font-size: 0.9rem;">Localidad</label>
+          <input type="text" id="editLocalidad" name="localidad" required style="width: 100%; background-color: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; padding: 10px; border-radius: 4px; outline: none;">
+
+          <input type="hidden" id="editDireccionTexto" name="direccionTexto">
+          <input type="hidden" id="editLatitud" name="latitud">
+          <input type="hidden" id="editLongitud" name="longitud">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 15px; margin-top: 30px;">
+          <button type="button" id="btnCancelarEdicion" class="btn-registrar" style="width: auto; margin: 0; background-color: transparent; border: 1px solid var(--text-muted); color: var(--text-main);">Volver</button>
+          <button type="submit" id="btnGuardarEdicion" class="btn-registrar btn-guardar" style="width: auto; margin: 0; padding: 10px 20px;">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<div id="modalMenu" class="modal-overlay">
+  <div class="modal-content" style="max-width: 800px;"> <button type="button" class="btn-cerrar-modal cerrar-menu">&times;</button>
+    <h3 style="margin-top: 0; color: var(--neon-blue); margin-bottom: 20px;">Menú - <span id="txtNombreMenu"></span></h3>
+
+    <div id="estadoCargandoMenu" style="text-align: center; padding: 40px; color: var(--neon-blue);">
+      ⏳ Cargando productos del servidor...
+    </div>
+
+    <div id="estadoMenuVacio" style="display: none; text-align: center; padding: 40px; color: var(--text-muted);">
+      Esta sucursal aún no tiene productos configurados en su menú activo.
+    </div>
+
+    <table class="neon-table" id="tablaMenuSucursal" style="display: none; width: 100%; margin-bottom: 20px;">
+      <thead>
+      <tr>
+        <th>Producto</th>
+        <th>Categoría</th>
+        <th>Precio</th>
+        <th style="text-align: center;">Estado</th>
+      </tr>
+      </thead>
+      <tbody id="tbodyMenuSucursal">
+      </tbody>
+    </table>
+
+    <div style="margin-top: 30px; display: flex; justify-content: flex-end; gap: 15px;">
+      <button type="button" class="btn-registrar cerrar-menu" style="width: auto; margin: 0; background-color: transparent; border: 1px solid var(--text-muted); color: var(--text-main);">Cerrar</button>
+
+      <a id="btnIrAGestionarMenu" th:href="@{/}" class="btn-registrar btn-guardar" style="width: auto; margin: 0; padding: 10px 20px; text-decoration: none;">Gestionar Precios</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+
+    // ==========================================
+    // LÓGICA DEL MODAL DE DATOS (LECTURA Y EDICIÓN)
+    // ==========================================
+    const modalDatos = document.getElementById('modalDatos');
+    const vistaDatosLectura = document.getElementById('vistaDatosLectura');
+    const vistaDatosEdicion = document.getElementById('vistaDatosEdicion');
+
+    // Botones de control
+    const btnIrAEditar = document.getElementById('btnIrAEditar');
+    const btnCancelarEdicion = document.getElementById('btnCancelarEdicion');
+    const btnGuardarEdicion = document.getElementById('btnGuardarEdicion');
+
+    // Variables de Validación de Email
+    const inputEmailEncargado = document.getElementById('editEmailEncargado');
+    const editIconoValidacion = document.getElementById('editIconoValidacion');
+    const editMensajeValidacion = document.getElementById('editMensajeValidacion');
+    const textoOriginalValidacion = 'El encargado ya debe haberse registrado previamente en la plataforma como Staff.';
+
+    // Configuración del Mapa de Edición
+    let mapEdicion = null;
+    let markerEdicion = null;
+
+    function inicializarMapa() {
+      if (mapEdicion === null) {
+        mapEdicion = L.map('mapaEdicion').setView([-34.6037, -58.3816], 15);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors'
+        }).addTo(mapEdicion);
+
+        markerEdicion = L.marker([-34.6037, -58.3816], {draggable: true}).addTo(mapEdicion);
+
+        // Al arrastrar
+        markerEdicion.on('dragend', function(e) { obtenerDireccion(markerEdicion.getLatLng()); });
+        // Al clickear
+        mapEdicion.on('click', function(e) { markerEdicion.setLatLng(e.latlng); obtenerDireccion(e.latlng); });
+
+        // Buscador
+        L.Control.geocoder({ defaultMarkGeocode: false, placeholder: 'Buscar...' })
+                .on('markgeocode', function(e) {
+                  const latlng = e.geocode.center;
+                  mapEdicion.fitBounds(e.geocode.bbox);
+                  markerEdicion.setLatLng(latlng);
+
+                  let ciudad = "";
+                  if (e.geocode.properties && e.geocode.properties.address) {
+                    const addr = e.geocode.properties.address;
+                    ciudad = addr.city || addr.town || addr.village || addr.state_district || "";
+                  }
+                  actualizarInputsUbicacion(latlng.lat, latlng.lng, e.geocode.name, ciudad);
+                }).addTo(mapEdicion);
+      }
+    }
+
+    function obtenerDireccion(latlng) {
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latlng.lat}&lon=${latlng.lng}&addressdetails=1`)
+              .then(r => r.json())
+              .then(data => {
+                let ciudad = "";
+                if (data.address) ciudad = data.address.city || data.address.town || data.address.village || data.address.state_district || "";
+                actualizarInputsUbicacion(latlng.lat, latlng.lng, data.display_name || "", ciudad);
+              });
+    }
+
+    function actualizarInputsUbicacion(lat, lng, dir, loc) {
+      document.getElementById('editLatitud').value = lat;
+      document.getElementById('editLongitud').value = lng;
+      if(dir) document.getElementById('editDireccionTexto').value = dir;
+      if(loc) document.getElementById('editLocalidad').value = loc;
+    }
+
+    // Al clickear "Ver datos" en la tabla
+    document.querySelectorAll('.btn-abrir-datos').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const id = this.getAttribute('data-id');
+        const nombre = this.getAttribute('data-nombre');
+        const capacidad = this.getAttribute('data-capacidad');
+        const reservas = this.getAttribute('data-reservas') === 'true';
+        const emailEncargado = this.getAttribute('data-email-encargado');
+        const encargadoNom = this.getAttribute('data-encargado');
+        const lat = parseFloat(this.getAttribute('data-lat'));
+        const lng = parseFloat(this.getAttribute('data-lng'));
+        const dir = this.getAttribute('data-direccion');
+        const loc = this.getAttribute('data-localidad');
+
+        // Llenar vista Lectura
+        document.getElementById('txtNombreDatos').textContent = nombre;
+        document.getElementById('txtDireccionDatos').textContent = dir + ', ' + loc;
+        document.getElementById('txtCapacidad').textContent = capacidad;
+        document.getElementById('txtReservas').textContent = reservas ? 'Sí' : 'No';
+        document.getElementById('txtEncargadoDatos').textContent = encargadoNom;
+        document.getElementById('txtEncargadoMail').textContent = emailEncargado || 'Sin asignar';
+
+        // Llenar vista Edición (oculta)
+        document.getElementById('editSucursalId').value = id;
+        document.getElementById('editNombre').value = nombre;
+        document.getElementById('editCapacidad').value = capacidad;
+        document.getElementById('editReservas').checked = reservas;
+        inputEmailEncargado.value = emailEncargado;
+        actualizarInputsUbicacion(lat, lng, dir, loc);
+
+        // Resetear visualización
+        vistaDatosLectura.style.display = 'block';
+        vistaDatosEdicion.style.display = 'none';
+
+        // Reset validación email
+        editIconoValidacion.innerHTML = '';
+        editMensajeValidacion.innerHTML = textoOriginalValidacion;
+        editMensajeValidacion.style.color = 'var(--text-muted)';
+        inputEmailEncargado.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+        btnGuardarEdicion.disabled = false; // Como inicia con datos válidos, arranca habilitado
+
+        modalDatos.style.display = 'flex';
+      });
+    });
+
+    // Transición a "Edición"
+    btnIrAEditar.addEventListener('click', function() {
+      vistaDatosLectura.style.display = 'none';
+      vistaDatosEdicion.style.display = 'block';
+
+      // Magia de Leaflet: El mapa se rompe si se inicializa oculto. Hay que forzar su re-renderizado
+      inicializarMapa();
+      setTimeout(() => {
+        mapEdicion.invalidateSize();
+        const lat = parseFloat(document.getElementById('editLatitud').value);
+        const lng = parseFloat(document.getElementById('editLongitud').value);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          const latlng = [lat, lng];
+          mapEdicion.setView(latlng, 15);
+          markerEdicion.setLatLng(latlng);
+        }
+      }, 100);
+    });
+
+    // Volver a Lectura
+    btnCancelarEdicion.addEventListener('click', function() {
+      vistaDatosEdicion.style.display = 'none';
+      vistaDatosLectura.style.display = 'block';
+    });
+
+    // Cerrar modal
+    document.querySelectorAll('.cerrar-datos').forEach(btn => {
+      btn.addEventListener('click', () => modalDatos.style.display = 'none');
+    });
+
+    // ==========================================
+    // VALIDACIÓN EN VIVO DEL ENCARGADO
+    // ==========================================
+    inputEmailEncargado.addEventListener('input', function() {
+      btnGuardarEdicion.disabled = true;
+      editIconoValidacion.innerHTML = '';
+      editMensajeValidacion.innerHTML = 'Hacé clic fuera del campo para buscar a este usuario...';
+      editMensajeValidacion.style.color = 'var(--text-muted)';
+      inputEmailEncargado.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+    });
+
+    inputEmailEncargado.addEventListener('blur', function() {
+      const email = inputEmailEncargado.value.trim();
+
+      if (email === '') { // Es opcional
+        editIconoValidacion.innerHTML = '';
+        editMensajeValidacion.innerHTML = textoOriginalValidacion;
+        editMensajeValidacion.style.color = 'var(--text-muted)';
+        inputEmailEncargado.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+        btnGuardarEdicion.disabled = false; // Se puede guardar sin encargado
+        return;
+      }
+
+      editIconoValidacion.innerHTML = '⏳';
+      editMensajeValidacion.innerHTML = 'Buscando cuenta...';
+      editMensajeValidacion.style.color = 'var(--neon-blue)';
+      btnGuardarEdicion.disabled = true;
+
+      fetch('/api/validar-encargado?email=' + encodeURIComponent(email))
+              .then(response => response.json())
+              .then(data => {
+                if (data.valido) {
+                  editIconoValidacion.innerHTML = '✅';
+                  editMensajeValidacion.innerHTML = data.mensaje;
+                  editMensajeValidacion.style.color = '#34d399';
+                  inputEmailEncargado.style.borderColor = '#34d399';
+                  btnGuardarEdicion.disabled = false;
+                } else {
+                  editIconoValidacion.innerHTML = '❌';
+                  editMensajeValidacion.innerHTML = data.mensaje;
+                  editMensajeValidacion.style.color = '#f87171';
+                  inputEmailEncargado.style.borderColor = '#f87171';
+                  btnGuardarEdicion.disabled = true;
+                }
+              })
+              .catch(error => {
+                editIconoValidacion.innerHTML = '⚠️';
+                editMensajeValidacion.innerHTML = 'Error de conexión.';
+                editMensajeValidacion.style.color = '#fbbf24';
+              });
+    });
+
+    // ==========================================
+    // VALIDACIÓN EN VIVO DEL ENCARGADO EN EL MODAL
+    // ==========================================
+
+    // NUEVO: Mientras el usuario escribe, bloqueamos el botón y cambiamos el estado
+
+    // ==========================================
+    // LÓGICA DEL MODAL DE MENÚ (AJAX)
+    // ==========================================
+    const modalMenu = document.getElementById('modalMenu');
+    const txtNombreMenu = document.getElementById('txtNombreMenu');
+    const btnIrAGestionarMenu = document.getElementById('btnIrAGestionarMenu');
+
+    // Contenedores internos
+    const estadoCargandoMenu = document.getElementById('estadoCargandoMenu');
+    const estadoMenuVacio = document.getElementById('estadoMenuVacio');
+    const tablaMenuSucursal = document.getElementById('tablaMenuSucursal');
+    const tbodyMenuSucursal = document.getElementById('tbodyMenuSucursal');
+
+    document.querySelectorAll('.btn-abrir-menu').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const idSucursal = this.getAttribute('data-id');
+        txtNombreMenu.textContent = this.getAttribute('data-nombre');
+
+        // Actualizamos la ruta del botón para ir a gestionar el menú de esta sede
+        btnIrAGestionarMenu.href = '/sucursal/' + idSucursal + '/menu';
+
+        // Reseteamos la vista a estado "Cargando"
+        estadoCargandoMenu.style.display = 'block';
+        estadoMenuVacio.style.display = 'none';
+        tablaMenuSucursal.style.display = 'none';
+        tbodyMenuSucursal.innerHTML = ''; // Vaciamos la tabla anterior
+
+        modalMenu.style.display = 'flex';
+
+        // Disparamos la petición al Backend
+        fetch('/api/sucursal/' + idSucursal + '/menu')
+                .then(response => {
+                  if (!response.ok) throw new Error('Error en la red');
+                  return response.json();
+                })
+                .then(items => {
+                  estadoCargandoMenu.style.display = 'none';
+
+                  if (items.length === 0) {
+                    // Si el arreglo viene vacío
+                    estadoMenuVacio.style.display = 'block';
+                  } else {
+                    // Si hay items, armamos las filas
+                    items.forEach(item => {
+                      const tr = document.createElement('tr');
+
+                      // Limpiamos los guiones bajos del Enum (Ej: DE_AUTOR -> De autor)
+                      const categoriaFormateada = item.categoria.replace(/_/g, ' ').toLowerCase();
+                      const categoriaLimpia = categoriaFormateada.charAt(0).toUpperCase() + categoriaFormateada.slice(1);
+
+                      // Diseñamos el badge de estado
+                      const badgeEstado = item.activo
+                              ? `<span style="background: rgba(52, 211, 153, 0.1); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); padding: 4px 10px; border-radius: 12px; font-size: 0.75rem;">Activo</span>`
+                              : `<span style="background: rgba(248, 113, 113, 0.1); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.3); padding: 4px 10px; border-radius: 12px; font-size: 0.75rem;">Inactivo</span>`;
+
+                      // Formateamos el precio estilo argentino ($ 1.500,00)
+                      const precioFormateado = '$' + item.precio.toLocaleString('es-AR', {minimumFractionDigits: 2});
+
+                      tr.innerHTML = `
+                            <td><strong style="color: #fff;">${item.nombre}</strong></td>
+                            <td>${categoriaLimpia}</td>
+                            <td style="color: var(--neon-blue);">${precioFormateado}</td>
+                            <td style="text-align: center;">${badgeEstado}</td>
+                        `;
+                      tbodyMenuSucursal.appendChild(tr);
+                    });
+
+                    // Mostramos la tabla ya armada
+                    tablaMenuSucursal.style.display = 'table';
+                  }
+                })
+                .catch(error => {
+                  estadoCargandoMenu.style.display = 'none';
+                  estadoMenuVacio.style.display = 'block';
+                  estadoMenuVacio.innerHTML = '⚠️ Error de conexión al intentar cargar el menú.';
+                  estadoMenuVacio.style.color = '#f87171';
+                  console.error('Fetch error:', error);
+                });
+      });
+    });
+
+    document.querySelectorAll('.cerrar-menu').forEach(btn => {
+      btn.addEventListener('click', () => modalMenu.style.display = 'none');
+    });
+
+  });
+</script>
 
 </body>
 </html>
