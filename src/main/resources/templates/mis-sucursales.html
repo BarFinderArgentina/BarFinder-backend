@@ -184,6 +184,15 @@
 </div>
 
 <script>
+  // Función escudo contra inyección de código
+  function escaparHTML(str) {
+    if (!str) return "";
+    return str.replace(/[&<>'"]/g, function(tag) {
+      const chars = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
+      return chars[tag] || tag;
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
 
     // ==========================================
@@ -448,7 +457,7 @@
                       const precioFormateado = '$' + item.precio.toLocaleString('es-AR', {minimumFractionDigits: 2});
 
                       tr.innerHTML = `
-                            <td><strong style="color: #fff;">${item.nombre}</strong></td>
+                            <td><strong style="color: #fff;">${escaparHTML(item.nombre)}</strong></td>
                             <td>${categoriaLimpia}</td>
                             <td style="color: var(--neon-blue);">${precioFormateado}</td>
                             <td style="text-align: center;">${badgeEstado}</td>

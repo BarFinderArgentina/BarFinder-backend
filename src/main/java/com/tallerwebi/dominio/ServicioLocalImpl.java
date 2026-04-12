@@ -20,7 +20,14 @@ public class ServicioLocalImpl implements ServicioLocal {
     @Override
     public void vincularLocalADueno(String nombreLocal, String emailDueno) {
         // 1. Traemos al dueño
-        UsuarioDueno dueno = (UsuarioDueno) repositorioUsuario.buscarPorEmail(emailDueno);
+        Usuario usuario = repositorioUsuario.buscarPorEmail(emailDueno);
+
+        // Verificamos si realmente es una instancia de UsuarioDueno
+        if (!(usuario instanceof UsuarioDueno)) {
+            throw new RuntimeException("Acceso Denegado: Esta acción es exclusiva para perfiles de Dueños de Locales.");
+        }
+        // Ahora sí es seguro castearlo
+        UsuarioDueno dueno = (UsuarioDueno) usuario;
 
         // 2. Instanciamos tu entidad Local
         Local nuevoLocal = new Local();
