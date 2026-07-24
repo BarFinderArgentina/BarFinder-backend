@@ -45,6 +45,9 @@ public class ConfiguracionSeguridad {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
         http
+            // ── 0. SOPORTE DE CORS EN SPRING SECURITY ───────────────────────
+            .cors(org.springframework.security.config.Customizer.withDefaults())
+
             // ── 1. POLÍTICA DE SESIÓN: STATELESS ──────────────────────────────
             // Ninguna HttpSession será creada ni utilizada.
             // Cada request es autónomo y debe traer su JWT.
@@ -59,6 +62,13 @@ public class ConfiguracionSeguridad {
 
             // ── 3. REGLAS DE AUTORIZACIÓN ─────────────────────────────────────
             .authorizeHttpRequests(auth -> auth
+                    // Endpoints públicos de Swagger / OpenAPI UI
+                    .requestMatchers(
+                            "/v3/api-docs/**",
+                            "/swagger-ui/**",
+                            "/swagger-ui.html"
+                    ).permitAll()
+
                     // Endpoints públicos de registro / verificación
                     .requestMatchers(
                             "/api/v1/auth/registrar",
@@ -66,7 +76,7 @@ public class ConfiguracionSeguridad {
                             "/api/v1/auth/reenviar"
                     ).permitAll()
 
-                    // Assets estáticos (si los hay — en una API pura, usualmente no existen)
+                    // Assets estáticos
                     .requestMatchers("/css/**", "/js/**", "/img/**").permitAll()
 
                     // Todo lo demás requiere un JWT válido
