@@ -24,6 +24,9 @@
     </properties>
 
     <dependencies>
+        <!-- ═══════════════════════════════════════════════ -->
+        <!--  CORE WEB                                        -->
+        <!-- ═══════════════════════════════════════════════ -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
@@ -36,17 +39,9 @@
             <optional>true</optional>
         </dependency>
 
-        <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-thymeleaf</artifactId>
-        </dependency>
-
+        <!-- ═══════════════════════════════════════════════ -->
+        <!--  PERSISTENCIA                                    -->
+        <!-- ═══════════════════════════════════════════════ -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -58,25 +53,45 @@
             <version>8.0.33</version>
         </dependency>
 
+        <!-- ═══════════════════════════════════════════════ -->
+        <!--  SEGURIDAD — OAuth2 Resource Server (JWT)        -->
+        <!--  NOTA: Se eliminó oauth2-client (stateful SSR)   -->
+        <!--  y se reemplazó por resource-server (stateless)  -->
+        <!-- ═══════════════════════════════════════════════ -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
         <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+
+        <!-- ═══════════════════════════════════════════════ -->
+        <!--  AWS COGNITO (registro/verificación de usuarios) -->
+        <!-- ═══════════════════════════════════════════════ -->
+        <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>cognitoidentityprovider</artifactId>
             <version>2.25.11</version>
         </dependency>
 
+        <!-- ═══════════════════════════════════════════════ -->
+        <!--  CACHÉ — Listo para conectar Redis               -->
+        <!-- ═══════════════════════════════════════════════ -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-oauth2-client</artifactId>
+            <artifactId>spring-boot-starter-cache</artifactId>
         </dependency>
 
+        <!-- ═══════════════════════════════════════════════ -->
+        <!--  TEST                                            -->
+        <!-- ═══════════════════════════════════════════════ -->
         <dependency>
-            <groupId>org.thymeleaf.extras</groupId>
-            <artifactId>thymeleaf-extras-springsecurity6</artifactId>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
         </dependency>
 
         <dependency>
@@ -84,6 +99,7 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-test</artifactId>
@@ -96,6 +112,33 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+
+            <!-- Plugin de Checkstyle (Análisis Estático de Calidad de Código) -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>3.3.1</version>
+                <configuration>
+                    <configLocation>checkstyle.xml</configLocation>
+                    <consoleOutput>true</consoleOutput>
+                    <failsOnError>true</failsOnError>
+                    <failOnViolation>true</failOnViolation>
+                    <violationSeverity>error</violationSeverity>
+                </configuration>
+            </plugin>
+
+            <!-- Plugin OWASP Dependency-Check (Escaneo de Seguridad de Dependencias) -->
+            <plugin>
+                <groupId>org.owasp</groupId>
+                <artifactId>dependency-check-maven</artifactId>
+                <version>9.0.9</version>
+                <configuration>
+                    <format>ALL</format>
+                    <failBuildOnCVSS>7.0</failBuildOnCVSS>
+                    <!-- Resiliencia ante rate-limits (HTTP 403) de la API de NVD de NIST -->
+                    <failOnError>false</failOnError>
+                </configuration>
             </plugin>
         </plugins>
     </build>

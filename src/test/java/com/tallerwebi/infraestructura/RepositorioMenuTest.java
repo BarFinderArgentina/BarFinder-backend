@@ -1,6 +1,10 @@
 package com.tallerwebi.infraestructura;
 
-import com.tallerwebi.dominio.*;
+import com.tallerwebi.item.*;
+import com.tallerwebi.sucursal.*;
+import com.tallerwebi.local.*;
+import com.tallerwebi.usuario.*;
+import com.tallerwebi.shared.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

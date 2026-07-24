@@ -1,30 +1,37 @@
-name: integracion_continua
-run-name: ${{ github.actor }} is testing out GitHub Actions 🚀
+name: Java CI with Maven
+
 on:
-  pull_request:
-    branches: ["main"]
   push:
-    branches: ["main"]
+    branches: [ "main", "develop" ]
+  pull_request:
+    branches: [ "main", "develop" ]
+
 jobs:
-  Explore-GitHub-Actions:
+  build:
+    name: CI Build & Analysis
     runs-on: ubuntu-latest
+
     steps:
-      - run: echo "🎉 Esta tarea (job) fue lanzado automaticamente por el evento ${{ github.event_name }}"
-      - run: echo "🐧 Esta tarea esta corriendo en un servidor ${{ runner.os }} por GitHub!"
-      - run: echo "🔎 El nombre de la rama es ${{ github.ref }} y tu repositorio es ${{ github.repository }}."
-      - name: Descargando el codigo
-        uses: actions/checkout@v3
-      - run: echo "💡 El repositorio ${{ github.repository }} ha sido clonado."
-      - run: echo "🖥️ El workflow esta listo para testear el codigo"
-      - name: Corriendo las pruebas
-        run: |
-          mvn clean test
-      - run: echo "🍏 El estado de la tarea es ${{ job.status }}."
-      - name: Instalar paquetes de node
-        run: |
-          cd src/main/resources/static/js
-          npm install
-      - name: Ejecutar pruebas de javascript
-        run: |
-          cd src/main/resources/static/js
-          npm run test
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Paso 1: Setup y Build
+      - name: Setup y Build
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+      - run: mvn clean compile
+
+      # Paso 2: Testing
+      - name: Testing
+        run: mvn test
+
+      # Paso 3: Code Quality (Análisis Estático)
+      - name: Code Quality (Análisis Estático)
+        run: mvn checkstyle:check
+
+      # Paso 4: Escaneo de Seguridad
+      - name: Escaneo de Seguridad
+        run: mvn org.owasp:dependency-check-maven:check
