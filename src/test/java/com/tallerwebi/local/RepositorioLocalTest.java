@@ -1,6 +1,5 @@
-package com.tallerwebi.infraestructura;
+package com.tallerwebi.local;
 
-import com.tallerwebi.local.*;
 import com.tallerwebi.usuario.*;
 import com.tallerwebi.shared.*;
 import org.hibernate.PropertyValueException;
@@ -14,7 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DataJpaTest // Configura el EntityManager y la BD en memoria automáticamente
+@DataJpaTest
 @Import({RepositorioLocalImpl.class, RepositorioUsuarioImpl.class})
 public class RepositorioLocalTest {
 
@@ -28,25 +27,25 @@ public class RepositorioLocalTest {
     private EntityManager entityManager;
 
     @Test
-    public void queAlAlmacenar3LocalesAlBuscarTodosSeObtenganLos3Locales(){
+    public void queAlAlmacenar3LocalesAlBuscarTodosSeObtenganLos3Locales() {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
         UsuarioDueno usuario2 = new UsuarioDueno();
         usuario2.setUsername("cliente2");
         usuario2.setEmail("usuarioPrueba2@hotmail.com");
-        usuario2.setRol(RolUsuario.DUENIO);
+        usuario2.setRol(RolUsuario.DUENO);
         usuario2.setCognitoId("id-simulado-cognito-123452");
         usuario2.setNombre("Nombre-cliente-2");
 
         UsuarioDueno usuario3 = new UsuarioDueno();
         usuario3.setUsername("cliente3");
         usuario3.setEmail("usuarioPrueba3@hotmail.com");
-        usuario3.setRol(RolUsuario.DUENIO);
+        usuario3.setRol(RolUsuario.DUENO);
         usuario3.setCognitoId("id-simulado-cognito-123453");
         usuario3.setNombre("Nombre-cliente-3");
 
@@ -77,11 +76,11 @@ public class RepositorioLocalTest {
     }
 
     @Test
-    public void queAlModificarLosDatosDeUnLocalAlBuscarPorIdSeObtenganLosDatosModificados(){
+    public void queAlModificarLosDatosDeUnLocalAlBuscarPorIdSeObtenganLosDatosModificados() {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -105,25 +104,25 @@ public class RepositorioLocalTest {
     }
 
     @Test
-    public void queAlAlmacenar3LocalesAlBuscarPorIdSeObtengaElLocalCorrecto(){
+    public void queAlAlmacenar3LocalesAlBuscarPorIdSeObtengaElLocalCorrecto() {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
         UsuarioDueno usuario2 = new UsuarioDueno();
         usuario2.setUsername("cliente2");
         usuario2.setEmail("usuarioPrueba2@hotmail.com");
-        usuario2.setRol(RolUsuario.DUENIO);
+        usuario2.setRol(RolUsuario.DUENO);
         usuario2.setCognitoId("id-simulado-cognito-123452");
         usuario2.setNombre("Nombre-cliente-2");
 
         UsuarioDueno usuario3 = new UsuarioDueno();
         usuario3.setUsername("cliente3");
         usuario3.setEmail("usuarioPrueba3@hotmail.com");
-        usuario3.setRol(RolUsuario.DUENIO);
+        usuario3.setRol(RolUsuario.DUENO);
         usuario3.setCognitoId("id-simulado-cognito-123453");
         usuario3.setNombre("Nombre-cliente-3");
 
@@ -156,25 +155,25 @@ public class RepositorioLocalTest {
     }
 
     @Test
-    public void queAlAlmacenar3LocalesAlBuscarPorDuenioSeObtengaElLocalCorrecto(){
+    public void queAlAlmacenar3LocalesAlBuscarPorDuenioSeObtengaElLocalCorrecto() {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
         UsuarioDueno usuario2 = new UsuarioDueno();
         usuario2.setUsername("cliente2");
         usuario2.setEmail("usuarioPrueba2@hotmail.com");
-        usuario2.setRol(RolUsuario.DUENIO);
+        usuario2.setRol(RolUsuario.DUENO);
         usuario2.setCognitoId("id-simulado-cognito-123452");
         usuario2.setNombre("Nombre-cliente-2");
 
         UsuarioDueno usuario3 = new UsuarioDueno();
         usuario3.setUsername("cliente3");
         usuario3.setEmail("usuarioPrueba3@hotmail.com");
-        usuario3.setRol(RolUsuario.DUENIO);
+        usuario3.setRol(RolUsuario.DUENO);
         usuario3.setCognitoId("id-simulado-cognito-123453");
         usuario3.setNombre("Nombre-cliente-3");
 
@@ -207,25 +206,25 @@ public class RepositorioLocalTest {
     }
 
     @Test
-    public void queAlAlmacenar3LocalesAlBuscarPorNombreSeObtengaElLocalCorrecto(){
+    public void queAlAlmacenar3LocalesAlBuscarPorNombreSeObtengaElLocalCorrecto() {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
         UsuarioDueno usuario2 = new UsuarioDueno();
         usuario2.setUsername("cliente2");
         usuario2.setEmail("usuarioPrueba2@hotmail.com");
-        usuario2.setRol(RolUsuario.DUENIO);
+        usuario2.setRol(RolUsuario.DUENO);
         usuario2.setCognitoId("id-simulado-cognito-123452");
         usuario2.setNombre("Nombre-cliente-2");
 
         UsuarioDueno usuario3 = new UsuarioDueno();
         usuario3.setUsername("cliente3");
         usuario3.setEmail("usuarioPrueba3@hotmail.com");
-        usuario3.setRol(RolUsuario.DUENIO);
+        usuario3.setRol(RolUsuario.DUENO);
         usuario3.setCognitoId("id-simulado-cognito-123453");
         usuario3.setNombre("Nombre-cliente-3");
 
@@ -258,11 +257,11 @@ public class RepositorioLocalTest {
     }
 
     @Test
-    public void testQueAlAlmacenarUnLocalSeAlmaceneCorrectamente(){
+    public void testQueAlAlmacenarUnLocalSeAlmaceneCorrectamente() {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -282,7 +281,7 @@ public class RepositorioLocalTest {
     }
 
     @Test
-    public void queNoSePermitaAlmacenarUnLocalSinDuenio(){
+    public void queNoSePermitaAlmacenarUnLocalSinDuenio() {
         Local local = new Local();
         local.setNombre("Local Prueba");
 
@@ -293,7 +292,7 @@ public class RepositorioLocalTest {
     }
 
     @Test
-    public void queNoSePermitaAlmacenarUnLocalSinNombre(){
+    public void queNoSePermitaAlmacenarUnLocalSinNombre() {
         Local local = new Local();
 
         assertThrows(PropertyValueException.class, () -> {

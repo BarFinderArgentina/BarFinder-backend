@@ -1,9 +1,7 @@
-package com.tallerwebi.infraestructura;
+package com.tallerwebi.sucursal;
 
-import com.tallerwebi.sucursal.*;
 import com.tallerwebi.local.*;
 import com.tallerwebi.usuario.*;
-import com.tallerwebi.item.*;
 import com.tallerwebi.shared.*;
 import org.hibernate.PropertyValueException;
 import org.junit.jupiter.api.Test;
@@ -16,7 +14,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DataJpaTest // Configura el EntityManager y la BD en memoria automáticamente
+@DataJpaTest
 @Import({RepositorioSucursalImpl.class, RepositorioLocalImpl.class, RepositorioUsuarioImpl.class})
 public class RepositorioSucursalTest {
 
@@ -33,11 +31,11 @@ public class RepositorioSucursalTest {
     private EntityManager entityManager;
 
     @Test
-    public void testQueNoMePermitaAlmacenarUnaSucursalSinNombre(){
+    public void testQueNoMePermitaAlmacenarUnaSucursalSinNombre() {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -66,7 +64,7 @@ public class RepositorioSucursalTest {
 
         assertThrows(PropertyValueException.class, () -> {
             repositorioSucursal.guardar(sucursal);
-            entityManager.flush(); // Forzar la ejecución de la consulta para detectar la excepción
+            entityManager.flush();
         });
     }
 
@@ -79,7 +77,7 @@ public class RepositorioSucursalTest {
 
         assertThrows(PropertyValueException.class, () -> {
             repositorioSucursal.guardar(sucursal);
-            entityManager.flush(); // Forzar la ejecución de la consulta para detectar la excepción
+            entityManager.flush();
         });
     }
 
@@ -88,7 +86,7 @@ public class RepositorioSucursalTest {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -108,7 +106,7 @@ public class RepositorioSucursalTest {
 
         assertThrows(PropertyValueException.class, () -> {
             repositorioSucursal.guardar(sucursal);
-            entityManager.flush(); // Forzar la ejecución de la consulta para detectar la excepción
+            entityManager.flush();
         });
     }
 
@@ -117,7 +115,7 @@ public class RepositorioSucursalTest {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -198,7 +196,7 @@ public class RepositorioSucursalTest {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -270,7 +268,7 @@ public class RepositorioSucursalTest {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -330,7 +328,7 @@ public class RepositorioSucursalTest {
         UsuarioDueno usuario2 = new UsuarioDueno();
         usuario2.setUsername("cliente2");
         usuario2.setEmail("usuarioPrueba2@hotmail.com");
-        usuario2.setRol(RolUsuario.DUENIO);
+        usuario2.setRol(RolUsuario.DUENO);
         usuario2.setCognitoId("id-simulado-cognito-123452");
         usuario2.setNombre("Nombre-cliente-2");
 
@@ -373,7 +371,7 @@ public class RepositorioSucursalTest {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -413,43 +411,43 @@ public class RepositorioSucursalTest {
     }
 
     @Test
-    public void testQueAlAlmacenarUnaSucursalSeAlmaceneCorrectamente(){
-       UsuarioDueno usuario = new UsuarioDueno();
-       usuario.setUsername("cliente1");
-       usuario.setEmail("usuarioPrueba@hotmail.com");
-       usuario.setRol(RolUsuario.DUENIO);
-       usuario.setCognitoId("id-simulado-cognito-12345");
-       usuario.setNombre("Nombre-cliente-1");
+    public void testQueAlAlmacenarUnaSucursalSeAlmaceneCorrectamente() {
+        UsuarioDueno usuario = new UsuarioDueno();
+        usuario.setUsername("cliente1");
+        usuario.setEmail("usuarioPrueba@hotmail.com");
+        usuario.setRol(RolUsuario.DUENO);
+        usuario.setCognitoId("id-simulado-cognito-12345");
+        usuario.setNombre("Nombre-cliente-1");
 
-       UsuarioDueno usuarioAlmacenado = (UsuarioDueno) repositorioUsuario.guardar(usuario);
+        UsuarioDueno usuarioAlmacenado = (UsuarioDueno) repositorioUsuario.guardar(usuario);
 
-       UsuarioEncargado usuarioEncargado = new UsuarioEncargado();
-       usuarioEncargado.setUsername("encargado");
-       usuarioEncargado.setEmail("encargadoPrueba@hotmail.com");
-       usuarioEncargado.setRol(RolUsuario.ENCARGADO);
-       usuarioEncargado.setCognitoId("id-simulado-cognito-12345-encargado");
-       usuarioEncargado.setNombre("Nombre-encargado-1");
+        UsuarioEncargado usuarioEncargado = new UsuarioEncargado();
+        usuarioEncargado.setUsername("encargado");
+        usuarioEncargado.setEmail("encargadoPrueba@hotmail.com");
+        usuarioEncargado.setRol(RolUsuario.ENCARGADO);
+        usuarioEncargado.setCognitoId("id-simulado-cognito-12345-encargado");
+        usuarioEncargado.setNombre("Nombre-encargado-1");
 
-       UsuarioEncargado usuarioEncargadoAlmacenado = (UsuarioEncargado) repositorioUsuario.guardar(usuarioEncargado);
+        UsuarioEncargado usuarioEncargadoAlmacenado = (UsuarioEncargado) repositorioUsuario.guardar(usuarioEncargado);
 
-       Local local = new Local();
-       local.setNombre("Local de prueba");
-       local.setDuenio(usuarioAlmacenado);
+        Local local = new Local();
+        local.setNombre("Local de prueba");
+        local.setDuenio(usuarioAlmacenado);
 
-       Local localAlmacenado = repositorioLocal.guardar(local);
+        Local localAlmacenado = repositorioLocal.guardar(local);
 
-       Sucursal sucursal = new Sucursal();
-       sucursal.setLocal(localAlmacenado);
-       sucursal.setNombre("Sucursal de prueba");
-       sucursal.setAceptaReservas(true);
-       sucursal.setEncargado(usuarioEncargadoAlmacenado);
-       sucursal.setCapacidad(1L);
+        Sucursal sucursal = new Sucursal();
+        sucursal.setLocal(localAlmacenado);
+        sucursal.setNombre("Sucursal de prueba");
+        sucursal.setAceptaReservas(true);
+        sucursal.setEncargado(usuarioEncargadoAlmacenado);
+        sucursal.setCapacidad(1L);
 
-       Sucursal sucursalAlmacenada = repositorioSucursal.guardar(sucursal);
+        Sucursal sucursalAlmacenada = repositorioSucursal.guardar(sucursal);
 
-       assertNotNull(sucursalAlmacenada);
-       assertEquals("Sucursal de prueba", sucursalAlmacenada.getNombre());
-       assertTrue(sucursalAlmacenada.getAceptaReservas());
-       assertEquals(1L, sucursalAlmacenada.getCapacidad());
-   }
+        assertNotNull(sucursalAlmacenada);
+        assertEquals("Sucursal de prueba", sucursalAlmacenada.getNombre());
+        assertTrue(sucursalAlmacenada.getAceptaReservas());
+        assertEquals(1L, sucursalAlmacenada.getCapacidad());
+    }
 }

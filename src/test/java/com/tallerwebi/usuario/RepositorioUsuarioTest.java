@@ -1,6 +1,5 @@
-package com.tallerwebi.infraestructura;
+package com.tallerwebi.usuario;
 
-import com.tallerwebi.usuario.*;
 import com.tallerwebi.shared.*;
 import org.hibernate.PropertyValueException;
 import org.junit.jupiter.api.Test;
@@ -9,11 +8,10 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
 import jakarta.persistence.EntityManager;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DataJpaTest // Configura el EntityManager y la BD en memoria automáticamente
+@DataJpaTest
 @Import(RepositorioUsuarioImpl.class)
 public class RepositorioUsuarioTest {
 
@@ -24,7 +22,7 @@ public class RepositorioUsuarioTest {
     private EntityManager entityManager;
 
     @Test
-    public void testQueAlAlmacenarUnUsuarioClienteSeAlmaceneCorrectamenteConLaCategoriaCliente(){
+    public void testQueAlAlmacenarUnUsuarioClienteSeAlmaceneCorrectamenteConLaCategoriaCliente() {
         Usuario usuario = new Usuario();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
@@ -43,11 +41,11 @@ public class RepositorioUsuarioTest {
     }
 
     @Test
-    public void testQueAlAlmacenarUnUsuarioDuenioSeAlmaceneCorrectamenteConLaCategoriaDuenio(){
+    public void testQueAlAlmacenarUnUsuarioDuenioSeAlmaceneCorrectamenteConLaCategoriaDuenio() {
         Usuario usuario = new Usuario();
         usuario.setUsername("duenio1");
         usuario.setEmail("duenioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-duenio-1");
 
@@ -58,11 +56,11 @@ public class RepositorioUsuarioTest {
         assertEquals("Nombre-duenio-1", usuarioPersistido.getNombre());
         assertEquals("id-simulado-cognito-12345", usuarioPersistido.getCognitoId());
         assertEquals("duenioPrueba@hotmail.com", usuarioPersistido.getEmail());
-        assertEquals(RolUsuario.DUENIO, usuarioPersistido.getRol());
+        assertEquals(RolUsuario.DUENO, usuarioPersistido.getRol());
     }
 
     @Test
-    public void testQueAlAlmacenarUnUsuarioEncargadoSeAlmaceneCorrectamenteConLaCategoriaEncargado(){
+    public void testQueAlAlmacenarUnUsuarioEncargadoSeAlmaceneCorrectamenteConLaCategoriaEncargado() {
         Usuario usuario = new Usuario();
         usuario.setUsername("encargado1");
         usuario.setEmail("encargadoPrueba@hotmail.com");
@@ -81,7 +79,7 @@ public class RepositorioUsuarioTest {
     }
 
     @Test
-    public void queNoSePermitaAlmacenarUnUsuarioSinNombre(){
+    public void queNoSePermitaAlmacenarUnUsuarioSinNombre() {
         Usuario usuario = new Usuario();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
@@ -95,7 +93,7 @@ public class RepositorioUsuarioTest {
     }
 
     @Test
-    public void queNoSePermitaAlmacenarUnUsuarioSinCognitoID(){
+    public void queNoSePermitaAlmacenarUnUsuarioSinCognitoID() {
         Usuario usuario = new Usuario();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
@@ -109,7 +107,7 @@ public class RepositorioUsuarioTest {
     }
 
     @Test
-    public void queNoSePermitaAlmacenarUnUsuarioSinUsername(){
+    public void queNoSePermitaAlmacenarUnUsuarioSinUsername() {
         Usuario usuario = new Usuario();
         usuario.setEmail("usuarioPrueba@hotmail.com");
         usuario.setRol(RolUsuario.CLIENTE);
@@ -123,7 +121,7 @@ public class RepositorioUsuarioTest {
     }
 
     @Test
-    public void queNoSePermitaAlmacenarUnUsuarioSinEmail(){
+    public void queNoSePermitaAlmacenarUnUsuarioSinEmail() {
         Usuario usuario = new Usuario();
         usuario.setUsername("cliente1");
         usuario.setRol(RolUsuario.CLIENTE);
