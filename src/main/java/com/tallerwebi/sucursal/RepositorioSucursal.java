@@ -1,0 +1,29 @@
+package com.tallerwebi.sucursal;
+
+import com.tallerwebi.item.ItemMenuSucursal;
+import com.tallerwebi.local.Local;
+
+import java.util.List;
+
+/**
+ * Contrato del repositorio de Sucursal.
+ * Solo depende de tipos dentro del mismo paquete ({@code sucursal}) o de {@code item}.
+ */
+public interface RepositorioSucursal {
+
+    Sucursal guardar(Sucursal sucursal);
+
+    Sucursal modificar(Sucursal sucursal);
+
+    Sucursal buscarPorId(Long id);
+
+    List<Sucursal> obtenerTodasLasSucursales();
+
+    List<Sucursal> obtenerPorLocal(Local local);
+
+    /**
+     * Recupera el menú completo activo de una sucursal (ítems + precios).
+     * Candidato principal a {@code @Cacheable} en la implementación.
+     */
+    List<ItemMenuSucursal> obtenerMenuPorSucursal(Long idSucursal);
+}

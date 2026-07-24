@@ -15,17 +15,7 @@ spring:
         format_sql: true
   security:
     oauth2:
-      client:
-        registration:
-          cognito:
-            client-id: ${COGNITO_USER_ID}
-            client-secret: ${COGNITO_CLIENT_SECRET}
-            scope:
-              - openid
-              - email
-              - profile
-            client-name: BarFinderWebNuevo
-        provider:
-          cognito:
-            issuer-uri: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_E7u1482kn
-            user-name-attribute: email
+      resourceserver:
+        jwt:
+          issuer-uri: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_E7u1482kn
+          jwk-set-uri: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_E7u1482kn/.well-known/jwks.json
