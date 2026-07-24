@@ -19,3 +19,6 @@ spring:
         jwt:
           issuer-uri: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_E7u1482kn
           jwk-set-uri: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_E7u1482kn/.well-known/jwks.json
+
+cors:
+  allowed-origins: "http://localhost:3000,http://localhost:5173"
