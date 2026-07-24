@@ -1,6 +1,5 @@
-package com.tallerwebi.infraestructura;
+package com.tallerwebi.item;
 
-import com.tallerwebi.item.*;
 import com.tallerwebi.local.*;
 import com.tallerwebi.usuario.*;
 import com.tallerwebi.shared.*;
@@ -15,7 +14,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DataJpaTest // Configura el EntityManager y la BD en memoria automáticamente
+@DataJpaTest
 @Import({RepositorioItemImpl.class, RepositorioUsuarioImpl.class, RepositorioLocalImpl.class})
 public class RepositorioItemTest {
 
@@ -36,7 +35,7 @@ public class RepositorioItemTest {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -67,7 +66,7 @@ public class RepositorioItemTest {
         UsuarioDueno usuario2 = new UsuarioDueno();
         usuario2.setUsername("cliente2");
         usuario2.setEmail("usuarioPrueba2@hotmail.com");
-        usuario2.setRol(RolUsuario.DUENIO);
+        usuario2.setRol(RolUsuario.DUENO);
         usuario2.setCognitoId("id-simulado-cognito-123452");
         usuario2.setNombre("Nombre-cliente-2");
 
@@ -90,7 +89,7 @@ public class RepositorioItemTest {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -121,7 +120,7 @@ public class RepositorioItemTest {
         UsuarioDueno usuario2 = new UsuarioDueno();
         usuario2.setUsername("cliente2");
         usuario2.setEmail("usuarioPrueba2@hotmail.com");
-        usuario2.setRol(RolUsuario.DUENIO);
+        usuario2.setRol(RolUsuario.DUENO);
         usuario2.setCognitoId("id-simulado-cognito-123452");
         usuario2.setNombre("Nombre-cliente-2");
 
@@ -141,7 +140,7 @@ public class RepositorioItemTest {
         item3.setLocal(localAlmacenado2);
         item3.setDescripcion("Item de prueba 3");
 
-        Item item4= new Item();
+        Item item4 = new Item();
         item4.setNombre("Item de prueba 4");
         item4.setClasificacionItem(ClasificacionItem.CELIACO);
         item4.setTipoItem(TipoItem.BEBIDA);
@@ -149,7 +148,7 @@ public class RepositorioItemTest {
         item4.setLocal(localAlmacenado2);
         item4.setDescripcion("Item de prueba 4");
 
-        Item item31= new Item();
+        Item item31 = new Item();
         item31.setNombre("Item de prueba 3");
         item31.setClasificacionItem(ClasificacionItem.CELIACO);
         item31.setTipoItem(TipoItem.BEBIDA);
@@ -157,7 +156,7 @@ public class RepositorioItemTest {
         item31.setLocal(localAlmacenado2);
         item31.setDescripcion("Item de prueba 3");
 
-        Item item41= new Item();
+        Item item41 = new Item();
         item41.setNombre("Item de prueba 4");
         item41.setClasificacionItem(ClasificacionItem.CELIACO);
         item41.setTipoItem(TipoItem.BEBIDA);
@@ -186,7 +185,7 @@ public class RepositorioItemTest {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -227,11 +226,11 @@ public class RepositorioItemTest {
     }
 
     @Test
-    public void testQueNoMePermitaAlmacenarUnItemSinNombre(){
+    public void testQueNoMePermitaAlmacenarUnItemSinNombre() {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -257,11 +256,11 @@ public class RepositorioItemTest {
     }
 
     @Test
-    public void testQueNoMePermitaAlmacenarUnItemSinDescripcion(){
+    public void testQueNoMePermitaAlmacenarUnItemSinDescripcion() {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -287,11 +286,11 @@ public class RepositorioItemTest {
     }
 
     @Test
-    public void testQueNoMePermitaAlmacenarUnItemSinNombreGeneral(){
+    public void testQueNoMePermitaAlmacenarUnItemSinNombreGeneral() {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -317,11 +316,11 @@ public class RepositorioItemTest {
     }
 
     @Test
-    public void testQueNoMePermitaAlmacenarUnItemSinClasificacionItem(){
+    public void testQueNoMePermitaAlmacenarUnItemSinClasificacionItem() {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -347,11 +346,11 @@ public class RepositorioItemTest {
     }
 
     @Test
-    public void testQueNoMePermitaAlmacenarUnItemSinTipoItem(){
+    public void testQueNoMePermitaAlmacenarUnItemSinTipoItem() {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -377,7 +376,7 @@ public class RepositorioItemTest {
     }
 
     @Test
-    public void testQueNoMePermitaAlmacenarUnItemSinLocal(){
+    public void testQueNoMePermitaAlmacenarUnItemSinLocal() {
         Item item = new Item();
         item.setNombre("Item de prueba");
         item.setClasificacionItem(ClasificacionItem.CELIACO);
@@ -396,7 +395,7 @@ public class RepositorioItemTest {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -431,11 +430,11 @@ public class RepositorioItemTest {
     }
 
     @Test
-    public void testQueAlAlmacenarUnItemSeAlmaceneCorrectamente(){
+    public void testQueAlAlmacenarUnItemSeAlmaceneCorrectamente() {
         UsuarioDueno usuario = new UsuarioDueno();
         usuario.setUsername("cliente1");
         usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENIO);
+        usuario.setRol(RolUsuario.DUENO);
         usuario.setCognitoId("id-simulado-cognito-12345");
         usuario.setNombre("Nombre-cliente-1");
 
@@ -462,6 +461,5 @@ public class RepositorioItemTest {
         assertEquals(localAlmacenado.getId(), itemPersistido.getLocal().getId());
         assertEquals("Item de prueba", itemPersistido.getDescripcion());
         assertEquals(local, itemPersistido.getLocal());
-
     }
 }

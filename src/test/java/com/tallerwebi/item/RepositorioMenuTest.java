@@ -1,6 +1,5 @@
-package com.tallerwebi.infraestructura;
+package com.tallerwebi.item;
 
-import com.tallerwebi.item.*;
 import com.tallerwebi.sucursal.*;
 import com.tallerwebi.local.*;
 import com.tallerwebi.usuario.*;
@@ -43,8 +42,6 @@ public class RepositorioMenuTest {
     @Autowired
     private RepositorioItemImpl repositorioItem;
 
-    // Usamos @BeforeEach para armar el escenario base una sola vez por test
-    // y no repetir 30 líneas de código en cada prueba.
     @BeforeEach
     public void prepararDatosBase() {
         // 1. Creamos al dueño y su local
@@ -52,7 +49,7 @@ public class RepositorioMenuTest {
         dueno.setNombre("dueno");
         dueno.setUsername("duenoTest");
         dueno.setEmail("dueno@test.com");
-        dueno.setRol(RolUsuario.DUENIO);
+        dueno.setRol(RolUsuario.DUENO);
         dueno.setCognitoId("cognito-dueno-1");
         repositorioUsuario.guardar(dueno);
 
@@ -88,7 +85,7 @@ public class RepositorioMenuTest {
         itemBase.setLocal(local);
         repositorioItem.guardar(itemBase);
 
-        entityManager.flush(); // Aseguramos que todo baje a la BD en memoria
+        entityManager.flush();
     }
 
     @Test
@@ -107,7 +104,6 @@ public class RepositorioMenuTest {
 
     @Test
     public void testQuePermitaActualizarElPrecioDeUnItemMenuSucursalExistente() {
-        // Guardamos uno inicial
         ItemMenuSucursal itemMenu = new ItemMenuSucursal();
         itemMenu.setSucursal(sucursalBase);
         itemMenu.setItem(itemBase);
@@ -117,11 +113,9 @@ public class RepositorioMenuTest {
         repositorioMenu.guardarOActualizar(itemMenu);
         Long idGenerado = itemMenu.getId();
 
-        // Le cambiamos el precio y actualizamos
         itemMenu.setPrecio(3000.0);
         repositorioMenu.guardarOActualizar(itemMenu);
 
-        // Lo buscamos directo con EntityManager para verificar que el cambio persistió
         ItemMenuSucursal itemActualizado = entityManager.find(ItemMenuSucursal.class, idGenerado);
         assertEquals(3000.0, itemActualizado.getPrecio(), "El precio debería haberse actualizado");
     }
@@ -144,7 +138,6 @@ public class RepositorioMenuTest {
 
     @Test
     public void testQueAlBuscarPorSucursalYItemInexistenteDevuelvaNull() {
-        // No guardamos el cruce (ItemMenuSucursal), por lo que no existe en la BD
         ItemMenuSucursal encontrado = repositorioMenu.buscarPorSucursalYItem(sucursalBase.getId(), itemBase.getId());
 
         assertNull(encontrado, "Debería devolver null si el ítem no fue activado en esa sucursal");
@@ -152,7 +145,6 @@ public class RepositorioMenuTest {
 
     @Test
     public void testQueAlBuscarPorSucursalDevuelvaLaListaDeItemsActivosEnEsaSucursal() {
-        // Agregamos un segundo ítem al catálogo maestro
         Item itemBase2 = new Item();
         itemBase2.setNombre("Papas Fritas");
         itemBase2.setDescripcion("Papas clásicas");
@@ -162,7 +154,6 @@ public class RepositorioMenuTest {
         itemBase2.setLocal(sucursalBase.getLocal());
         entityManager.persist(itemBase2);
 
-        // Activamos los dos ítems en la sucursal
         ItemMenuSucursal menu1 = new ItemMenuSucursal();
         menu1.setSucursal(sucursalBase);
         menu1.setItem(itemBase);
@@ -179,10 +170,8 @@ public class RepositorioMenuTest {
         menu2.setPromedio(0.0);
         entityManager.persist(menu2);
 
-        // Ejecución
         List<ItemMenuSucursal> itemsSucursal = repositorioMenu.buscarPorSucursal(sucursalBase.getId());
 
-        // Validación
         assertNotNull(itemsSucursal);
         assertEquals(2, itemsSucursal.size(), "Debería encontrar los 2 ítems que agregamos a la sucursal");
     }
