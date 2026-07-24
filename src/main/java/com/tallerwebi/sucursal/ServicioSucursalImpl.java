@@ -241,7 +241,9 @@ public class ServicioSucursalImpl implements ServicioSucursal {
 
         for (MenuEdicionRequestDTO.MenuItemEdicionDTO fila : request.getItems()) {
             // Si está inactivo y sin precio, lo ignoramos para no saturar la BD
-            if (!fila.isActivo() && fila.getPrecio() <= 0) continue;
+            if (!fila.isActivo() && fila.getPrecio() <= 0) {
+                continue;
+            }
 
             ItemMenuSucursal itemMenu = repositorioMenu.buscarPorSucursalYItem(
                     sucursal.getId(), fila.getItemId());

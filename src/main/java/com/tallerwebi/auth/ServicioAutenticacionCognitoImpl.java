@@ -62,12 +62,12 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
     }
 
     private String calcularSecretHash(String userName) {
-        String HMAC_SHA256_ALGORITHM = "HmacSHA256";
+        String hmacSha256Algorithm = "HmacSHA256";
         SecretKeySpec signingKey = new SecretKeySpec(
                 clientSecret.getBytes(StandardCharsets.UTF_8),
-                HMAC_SHA256_ALGORITHM);
+                hmacSha256Algorithm);
         try {
-            Mac mac = Mac.getInstance(HMAC_SHA256_ALGORITHM);
+            Mac mac = Mac.getInstance(hmacSha256Algorithm);
             mac.init(signingKey);
             byte[] rawHmac = mac.doFinal((userName + clientId).getBytes(StandardCharsets.UTF_8));
             return Base64.getEncoder().encodeToString(rawHmac);
