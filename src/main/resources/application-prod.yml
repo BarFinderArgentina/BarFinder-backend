@@ -1,20 +1,15 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Perfil PROD — Supabase via Transaction Mode Pooler (puerto 6543)
+# Perfil PROD — Supabase Transaction Pooler (puerto 6543)
+# String oficial obtenido desde Supabase Dashboard:
+# host: aws-1-us-west-2.pooler.supabase.com:6543
+# user: postgres.ohdibyuaqvzpyrwidcvf
 #
-# Hallazgos del Dashboard de Supabase:
-# - SSL enforcement: OFF → no forzar SSL
-# - Connection pooling: habilitado (pool size 15)
-# - Network restrictions: ninguna (todas las IPs permitidas)
-#
-# Variables de entorno requeridas en Render → Environment:
-#   SUPABASE_DB_PASSWORD  → contraseña de la base de datos en Supabase
-#   SPRING_PROFILES_ACTIVE=prod
+# prepareThreshold=0 es obligatorio para el Transaction Pooler (Supavisor/PgBouncer)
+# ya que no soporta Prepared Statements persistentes entre transacciones.
 # ─────────────────────────────────────────────────────────────────────────────
 spring:
   datasource:
-    # Transaction Mode Pooler — sin SSL (enforcement OFF en este proyecto)
-    # prepareThreshold=0: requerido para Transaction Mode (stateless, no prepared statements)
-    url: jdbc:postgresql://aws-0-us-west-2.pooler.supabase.com:6543/postgres?prepareThreshold=0&sslmode=disable
+    url: jdbc:postgresql://aws-1-us-west-2.pooler.supabase.com:6543/postgres?prepareThreshold=0
     username: postgres.ohdibyuaqvzpyrwidcvf
     password: ${SUPABASE_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver

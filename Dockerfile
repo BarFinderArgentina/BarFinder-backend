@@ -32,4 +32,4 @@ EXPOSE 8080
 # Activar perfil de producción (Supabase como DB)
 ENV SPRING_PROFILES_ACTIVE=prod
 
-ENTRYPOINT ["java", "-Djava.net.preferIPv4Stack=true", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-jar", "app.jar"]
