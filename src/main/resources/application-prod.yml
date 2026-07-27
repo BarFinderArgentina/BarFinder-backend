@@ -1,14 +1,14 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # Perfil PROD — apunta a Supabase como base de datos gestionada
-# IMPORTANTE: Este archivo NO se commitea al repositorio (.gitignore)
 #
-# Variables de entorno requeridas en el servidor de deploy:
+# Variables de entorno requeridas en el servidor de deploy (Render → Environment):
 #   SUPABASE_DB_PASSWORD  → contraseña de la base de datos en Supabase
 #   SPRING_PROFILES_ACTIVE=prod
 # ─────────────────────────────────────────────────────────────────────────────
 spring:
   datasource:
-    url: jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres
+    # sslmode=require es obligatorio para Supabase — rechaza conexiones sin SSL
+    url: jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres?sslmode=require
     username: postgres
     password: ${SUPABASE_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
