@@ -1,0 +1,25 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# render.yaml — Configuración de infraestructura para Render
+# Render lo detecta automáticamente al conectar el repositorio de GitHub
+# Docs: https://render.com/docs/blueprint-spec
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  - type: web
+    name: barfinder-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: oregon  # Cambiar a "frankfurt" si preferís Europa
+
+    # ── Variables de entorno ────────────────────────────────────────────────
+    # IMPORTANTE: SUPABASE_DB_PASSWORD debe configurarse manualmente en
+    # Render Dashboard → Environment (nunca hardcodear aquí)
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SUPABASE_DB_PASSWORD
+        sync: false  # Render pedirá el valor en el dashboard (campo secreto)
+
+    # ── Health check ────────────────────────────────────────────────────────
+    healthCheckPath: /actuator/health
