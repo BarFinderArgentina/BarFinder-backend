@@ -1,5 +1,10 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Perfil PROD — Supabase conexión directa con logging de debug
+# Perfil PROD — Supabase via Transaction Mode Pooler (puerto 6543)
+#
+# Hallazgos del Dashboard de Supabase:
+# - SSL enforcement: OFF → no forzar SSL
+# - Connection pooling: habilitado (pool size 15)
+# - Network restrictions: ninguna (todas las IPs permitidas)
 #
 # Variables de entorno requeridas en Render → Environment:
 #   SUPABASE_DB_PASSWORD  → contraseña de la base de datos en Supabase
@@ -7,8 +12,10 @@
 # ─────────────────────────────────────────────────────────────────────────────
 spring:
   datasource:
-    url: jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres
-    username: postgres
+    # Transaction Mode Pooler — sin SSL (enforcement OFF en este proyecto)
+    # prepareThreshold=0: requerido para Transaction Mode (stateless, no prepared statements)
+    url: jdbc:postgresql://aws-0-us-west-2.pooler.supabase.com:6543/postgres?prepareThreshold=0&sslmode=disable
+    username: postgres.ohdibyuaqvzpyrwidcvf
     password: ${SUPABASE_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
@@ -16,10 +23,6 @@ spring:
       idle-timeout: 600000
       max-lifetime: 1800000
       maximum-pool-size: 5
-      # Configuración explícita de SSL para Supabase
-      data-source-properties:
-        ssl: true
-        sslfactory: org.postgresql.ssl.NonValidatingFactory
   jpa:
     hibernate:
       ddl-auto: update
@@ -27,10 +30,3 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-
-# Logging extra para diagnosticar la conexión
-logging:
-  level:
-    com.zaxxer.hikari: DEBUG
-    org.postgresql: DEBUG
-    org.hibernate.engine.jdbc.env: DEBUG
