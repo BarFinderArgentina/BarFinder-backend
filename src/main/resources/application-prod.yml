@@ -1,16 +1,21 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Perfil PROD — apunta a Supabase como base de datos gestionada
+# Perfil PROD — apunta a Supabase usando Session Mode Pooler
 #
-# Variables de entorno requeridas en el servidor de deploy (Render → Environment):
+# Se usa el Connection Pooler (Session mode) en lugar de la conexión directa
+# porque es más estable para HikariCP desde servidores externos como Render.
+#
+# Variables de entorno requeridas en Render → Environment:
 #   SUPABASE_DB_PASSWORD  → contraseña de la base de datos en Supabase
 #   SPRING_PROFILES_ACTIVE=prod
 # ─────────────────────────────────────────────────────────────────────────────
 spring:
   datasource:
-    # sslmode=require + sslrootcert=system: Supabase requiere SSL y verifica con
-    # los certificados del sistema operativo (incluidos en la imagen Alpine)
-    url: jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres?sslmode=require&sslrootcert=system
-    username: postgres
+    # Session Mode Pooler — recomendado por Supabase para Spring Boot / HikariCP
+    # Host: aws-0-us-west-2.pooler.supabase.com (región us-west-2 = Oregon)
+    # Puerto 5432 = Session mode (soporta transacciones completas)
+    # Username incluye el project ref: postgres.ohdibyuaqvzpyrwidcvf
+    url: jdbc:postgresql://aws-0-us-west-2.pooler.supabase.com:5432/postgres?sslmode=require
+    username: postgres.ohdibyuaqvzpyrwidcvf
     password: ${SUPABASE_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
@@ -18,14 +23,9 @@ spring:
       idle-timeout: 600000
       max-lifetime: 1800000
       maximum-pool-size: 5
-      # Propiedades SSL explícitas para HikariCP + PostgreSQL JDBC
-      data-source-properties:
-        sslmode: require
-        sslrootcert: system
   jpa:
     hibernate:
-      # "update" crea las tablas si no existen (la DB de Supabase está vacía)
-      # Cambiar a "validate" una vez que el schema esté estable
+      # "update" crea las tablas si no existen en Supabase
       ddl-auto: update
     show-sql: false
     properties:
