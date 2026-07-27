@@ -1,10 +1,5 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Perfil PROD — Supabase via Transaction Mode Pooler (puerto 6543)
-#
-# El pooler es accesible desde Render (TCP OK, confirmado por error previo).
-# Transaction Mode (6543) soporta múltiples clientes concurrentes.
-# prepareThreshold=0 es OBLIGATORIO: Transaction Mode no soporta prepared
-# statements a nivel de servidor (Supavisor los maneja stateless).
+# Perfil PROD — Supabase conexión directa con logging de debug
 #
 # Variables de entorno requeridas en Render → Environment:
 #   SUPABASE_DB_PASSWORD  → contraseña de la base de datos en Supabase
@@ -12,10 +7,8 @@
 # ─────────────────────────────────────────────────────────────────────────────
 spring:
   datasource:
-    # Transaction Mode Pooler — puerto 6543
-    # Username incluye el project ref (requerido por Supavisor)
-    url: jdbc:postgresql://aws-0-us-west-2.pooler.supabase.com:6543/postgres?prepareThreshold=0
-    username: postgres.ohdibyuaqvzpyrwidcvf
+    url: jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres
+    username: postgres
     password: ${SUPABASE_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
@@ -23,6 +16,10 @@ spring:
       idle-timeout: 600000
       max-lifetime: 1800000
       maximum-pool-size: 5
+      # Configuración explícita de SSL para Supabase
+      data-source-properties:
+        ssl: true
+        sslfactory: org.postgresql.ssl.NonValidatingFactory
   jpa:
     hibernate:
       ddl-auto: update
@@ -30,8 +27,10 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-        # Deshabilitar prepared statements del lado del servidor
-        # (requerido para Transaction Mode Pooler / Supavisor)
-        jdbc:
-          use_get_generated_keys: true
-          batch_versioned_data: true
+
+# Logging extra para diagnosticar la conexión
+logging:
+  level:
+    com.zaxxer.hikari: DEBUG
+    org.postgresql: DEBUG
+    org.hibernate.engine.jdbc.env: DEBUG
