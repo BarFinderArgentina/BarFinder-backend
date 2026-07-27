@@ -1,5 +1,10 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Perfil PROD — conexión directa a Supabase (sin pooler)
+# Perfil PROD — conexión directa a Supabase
+#
+# URL basada exactamente en el JDBC string provisto por Supabase Dashboard:
+# jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres
+# (sin sslmode explícito: el driver JDBC usa sslmode=prefer por defecto,
+# que negocia SSL automáticamente con Supabase)
 #
 # Variables de entorno requeridas en Render → Environment:
 #   SUPABASE_DB_PASSWORD  → contraseña de la base de datos en Supabase
@@ -7,9 +12,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 spring:
   datasource:
-    # Conexión directa al servidor PostgreSQL de Supabase
-    # sslmode=require: obligatorio para Supabase
-    url: jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres?sslmode=require
+    url: jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres
     username: postgres
     password: ${SUPABASE_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
