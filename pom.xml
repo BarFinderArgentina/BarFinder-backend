@@ -48,9 +48,9 @@
         </dependency>
 
         <dependency>
-            <groupId>mysql</groupId>
-            <artifactId>mysql-connector-java</artifactId>
-            <version>8.0.33</version>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <!-- La versión la gestiona Spring Boot BOM automáticamente -->
         </dependency>
 
         <!-- ═══════════════════════════════════════════════ -->
