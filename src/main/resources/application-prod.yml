@@ -1,10 +1,10 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Perfil PROD — conexión directa a Supabase
+# Perfil PROD — Supabase via Transaction Mode Pooler (puerto 6543)
 #
-# URL basada exactamente en el JDBC string provisto por Supabase Dashboard:
-# jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres
-# (sin sslmode explícito: el driver JDBC usa sslmode=prefer por defecto,
-# que negocia SSL automáticamente con Supabase)
+# El pooler es accesible desde Render (TCP OK, confirmado por error previo).
+# Transaction Mode (6543) soporta múltiples clientes concurrentes.
+# prepareThreshold=0 es OBLIGATORIO: Transaction Mode no soporta prepared
+# statements a nivel de servidor (Supavisor los maneja stateless).
 #
 # Variables de entorno requeridas en Render → Environment:
 #   SUPABASE_DB_PASSWORD  → contraseña de la base de datos en Supabase
@@ -12,8 +12,10 @@
 # ─────────────────────────────────────────────────────────────────────────────
 spring:
   datasource:
-    url: jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres
-    username: postgres
+    # Transaction Mode Pooler — puerto 6543
+    # Username incluye el project ref (requerido por Supavisor)
+    url: jdbc:postgresql://aws-0-us-west-2.pooler.supabase.com:6543/postgres?prepareThreshold=0
+    username: postgres.ohdibyuaqvzpyrwidcvf
     password: ${SUPABASE_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
@@ -28,3 +30,8 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        # Deshabilitar prepared statements del lado del servidor
+        # (requerido para Transaction Mode Pooler / Supavisor)
+        jdbc:
+          use_get_generated_keys: true
+          batch_versioned_data: true
