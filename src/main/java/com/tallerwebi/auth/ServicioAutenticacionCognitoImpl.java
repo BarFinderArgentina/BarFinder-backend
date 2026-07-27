@@ -1,7 +1,9 @@
 package com.tallerwebi.auth;
 
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.*;
 
@@ -13,19 +15,25 @@ import java.util.Base64;
 @Service("servicioAutenticacion")
 public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
 
-    @Value("${COGNITO_USER_ID}")
+    @Value("${COGNITO_USER_ID:placeholder_client_id}")
     private String clientId;
 
-    @Value("${COGNITO_CLIENT_SECRET}")
+    @Value("${COGNITO_CLIENT_SECRET:placeholder_secret}")
     private String clientSecret;
 
-    @Value("${COGNITO_USER_POOL_ID}")
+    @Value("${COGNITO_USER_POOL_ID:placeholder_pool_id}")
     private String userPoolId;
 
-    private final CognitoIdentityProviderClient cognitoClient;
+    @Value("${aws.region:us-east-2}")
+    private String awsRegion;
 
-    public ServicioAutenticacionCognitoImpl() {
-        this.cognitoClient = CognitoIdentityProviderClient.create();
+    private CognitoIdentityProviderClient cognitoClient;
+
+    @PostConstruct
+    public void init() {
+        this.cognitoClient = CognitoIdentityProviderClient.builder()
+                .region(Region.of(awsRegion))
+                .build();
     }
 
     @Override

@@ -18,6 +18,8 @@ services:
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
+      - key: AWS_REGION
+        value: us-east-2
       - key: SUPABASE_DB_PASSWORD
         sync: false  # Render pedirá el valor en el dashboard (campo secreto)
 
