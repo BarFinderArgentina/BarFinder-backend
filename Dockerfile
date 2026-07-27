@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Dockerfile de producción — usado por Render (y cualquier plataforma de deploy)
+# Dockerfile de producción — usado por Render
 # Multi-stage: Stage 1 compila con Maven, Stage 2 ejecuta solo el JAR
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -9,7 +9,6 @@ FROM maven:3.9.6-eclipse-temurin-17 AS builder
 WORKDIR /app
 
 # Copiar pom.xml primero para aprovechar el cache de capas de Docker
-# (si solo cambia código fuente, Maven no re-descarga dependencias)
 COPY pom.xml .
 RUN mvn dependency:go-offline -q
 
@@ -18,10 +17,9 @@ COPY src ./src
 RUN mvn clean package -DskipTests -q
 
 # ── Stage 2: Runtime ─────────────────────────────────────────────────────────
-FROM eclipse-temurin:17-jre-alpine
-
-# ca-certificates es necesario para que sslrootcert=system funcione con Supabase
-RUN apk add --no-cache ca-certificates
+# Usamos Debian (jammy) en lugar de Alpine: mejor compatibilidad SSL con Java
+# y los certificados CA del sistema están disponibles para el driver PostgreSQL
+FROM eclipse-temurin:17-jre-jammy
 
 WORKDIR /app
 
@@ -32,7 +30,6 @@ COPY --from=builder /app/target/barfinder-1.0.0.jar app.jar
 EXPOSE 8080
 
 # Activar perfil de producción (Supabase como DB)
-# La variable SUPABASE_DB_PASSWORD debe configurarse en Render → Environment
 ENV SPRING_PROFILES_ACTIVE=prod
 
 ENTRYPOINT ["java", "-jar", "app.jar"]

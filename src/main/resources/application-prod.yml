@@ -1,8 +1,5 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Perfil PROD — apunta a Supabase usando Session Mode Pooler
-#
-# Se usa el Connection Pooler (Session mode) en lugar de la conexión directa
-# porque es más estable para HikariCP desde servidores externos como Render.
+# Perfil PROD — conexión directa a Supabase (sin pooler)
 #
 # Variables de entorno requeridas en Render → Environment:
 #   SUPABASE_DB_PASSWORD  → contraseña de la base de datos en Supabase
@@ -10,12 +7,10 @@
 # ─────────────────────────────────────────────────────────────────────────────
 spring:
   datasource:
-    # Session Mode Pooler — recomendado por Supabase para Spring Boot / HikariCP
-    # Host: aws-0-us-west-2.pooler.supabase.com (región us-west-2 = Oregon)
-    # Puerto 5432 = Session mode (soporta transacciones completas)
-    # Username incluye el project ref: postgres.ohdibyuaqvzpyrwidcvf
-    url: jdbc:postgresql://aws-0-us-west-2.pooler.supabase.com:5432/postgres?sslmode=require
-    username: postgres.ohdibyuaqvzpyrwidcvf
+    # Conexión directa al servidor PostgreSQL de Supabase
+    # sslmode=require: obligatorio para Supabase
+    url: jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres?sslmode=require
+    username: postgres
     password: ${SUPABASE_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
@@ -25,7 +20,6 @@ spring:
       maximum-pool-size: 5
   jpa:
     hibernate:
-      # "update" crea las tablas si no existen en Supabase
       ddl-auto: update
     show-sql: false
     properties:
