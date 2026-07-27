@@ -7,21 +7,26 @@
 # ─────────────────────────────────────────────────────────────────────────────
 spring:
   datasource:
-    # sslmode=require es obligatorio para Supabase — rechaza conexiones sin SSL
-    url: jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres?sslmode=require
+    # sslmode=require + sslrootcert=system: Supabase requiere SSL y verifica con
+    # los certificados del sistema operativo (incluidos en la imagen Alpine)
+    url: jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres?sslmode=require&sslrootcert=system
     username: postgres
     password: ${SUPABASE_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
-      # Supabase cierra conexiones inactivas tras ~5 min; esta config lo previene
       connection-timeout: 30000
       idle-timeout: 600000
       max-lifetime: 1800000
       maximum-pool-size: 5
+      # Propiedades SSL explícitas para HikariCP + PostgreSQL JDBC
+      data-source-properties:
+        sslmode: require
+        sslrootcert: system
   jpa:
     hibernate:
-      # "validate" solo verifica que el schema coincida con las entidades, sin alterarlo
-      ddl-auto: validate
+      # "update" crea las tablas si no existen (la DB de Supabase está vacía)
+      # Cambiar a "validate" una vez que el schema esté estable
+      ddl-auto: update
     show-sql: false
     properties:
       hibernate:

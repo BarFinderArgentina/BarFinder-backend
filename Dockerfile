@@ -20,6 +20,9 @@ RUN mvn clean package -DskipTests -q
 # ── Stage 2: Runtime ─────────────────────────────────────────────────────────
 FROM eclipse-temurin:17-jre-alpine
 
+# ca-certificates es necesario para que sslrootcert=system funcione con Supabase
+RUN apk add --no-cache ca-certificates
+
 WORKDIR /app
 
 # Copiar solo el JAR generado desde el stage de build
