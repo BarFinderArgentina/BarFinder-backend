@@ -1,0 +1,28 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Perfil PROD — apunta a Supabase como base de datos gestionada
+# IMPORTANTE: Este archivo NO se commitea al repositorio (.gitignore)
+#
+# Variables de entorno requeridas en el servidor de deploy:
+#   SUPABASE_DB_PASSWORD  → contraseña de la base de datos en Supabase
+#   SPRING_PROFILES_ACTIVE=prod
+# ─────────────────────────────────────────────────────────────────────────────
+spring:
+  datasource:
+    url: jdbc:postgresql://db.ohdibyuaqvzpyrwidcvf.supabase.co:5432/postgres
+    username: postgres
+    password: ${SUPABASE_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      # Supabase cierra conexiones inactivas tras ~5 min; esta config lo previene
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      maximum-pool-size: 5
+  jpa:
+    hibernate:
+      # "validate" solo verifica que el schema coincida con las entidades, sin alterarlo
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
