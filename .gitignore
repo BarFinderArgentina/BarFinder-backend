@@ -25,6 +25,6 @@ hs_err_pid*
 .env
 *.env
 
-# ── Spring profiles con credenciales — NO commitear ──────────────────────────
-src/main/resources/application-prod.yml
+# ── Solo el perfil local se ignora (credenciales de Docker local)
+# application-prod.yml SÍ se commitea: la password es ${SUPABASE_DB_PASSWORD}
 src/main/resources/application-local.yml
