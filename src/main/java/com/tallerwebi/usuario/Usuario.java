@@ -1,91 +1,51 @@
 package com.tallerwebi.usuario;
 
-import com.tallerwebi.shared.AuditableEntity;
-import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.Where;
-
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
-/**
- * Entidad raíz del dominio Usuario.
- * Usa JOINED inheritance para que UsuarioDueno y UsuarioEncargado
- * tengan sus propias tablas manteniendo la FK al padre.
- */
+import java.time.LocalDate;
+import java.util.UUID;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@SuperBuilder
 @Entity
 @Table(name = "usuario")
-@SQLDelete(sql = "UPDATE usuario SET activo = false WHERE id=?")
-@Where(clause = "activo = true")
 @Inheritance(strategy = InheritanceType.JOINED)
-public class Usuario extends AuditableEntity {
+public abstract class Usuario {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", updatable = false, nullable = false)
+    private UUID id;
 
-    @Column(name = "cognito_id", nullable = false, unique = true)
+    @Column(name = "cognito_id", unique = true, nullable = false)
     private String cognitoId;
 
-    @Column(nullable = false)
-    private String nombre;
-
-    @Column(unique = true, nullable = false)
-    private String username;
-
-    @Column(unique = true, nullable = false)
+    @Column(name = "email", unique = true, nullable = false)
     private String email;
 
-    @Enumerated(EnumType.STRING)
-    private RolUsuario rol;
+    @Column(name = "nombre_completo")
+    private String nombreCompleto;
 
-    // ──────────────────────────────────────────────────────────
-    // Getters & Setters
-    // ──────────────────────────────────────────────────────────
+    @Column(name = "fecha_registro")
+    private LocalDate fechaRegistro;
 
-    public Long getId() {
-        return id;
-    }
+    @Column(name = "activo")
+    private Boolean activo;
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getCognitoId() {
-        return cognitoId;
-    }
-
-    public void setCognitoId(String cognitoId) {
-        this.cognitoId = cognitoId;
+    public RolUsuario getRol() {
+        if (this instanceof Dueno) return RolUsuario.DUENO;
+        if (this instanceof Encargado) return RolUsuario.ENCARGADO;
+        if (this instanceof Cliente) return RolUsuario.CLIENTE;
+        return null;
     }
 
     public String getNombre() {
-        return nombre;
-    }
-
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
-    }
-
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public RolUsuario getRol() {
-        return rol;
-    }
-
-    public void setRol(RolUsuario rol) {
-        this.rol = rol;
+        return nombreCompleto;
     }
 }

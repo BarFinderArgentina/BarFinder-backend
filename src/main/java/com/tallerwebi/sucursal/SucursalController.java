@@ -12,6 +12,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Controlador REST del dominio Sucursal.
@@ -97,7 +98,7 @@ public class SucursalController {
      */
     @PutMapping("/{id}")
     public ResponseEntity<?> editarSucursal(
-            @PathVariable Long id,
+            @PathVariable UUID id,
             @RequestBody SucursalRequestDTO request,
             @AuthenticationPrincipal Jwt jwt) {
 
@@ -123,7 +124,7 @@ public class SucursalController {
      */
     @GetMapping("/{id}/menu")
     public ResponseEntity<List<MenuItemResponseDTO>> obtenerMenu(
-            @PathVariable Long id,
+            @PathVariable UUID id,
             @AuthenticationPrincipal Jwt jwt) {
 
         String emailDueno = extraerEmail(jwt);
@@ -142,7 +143,7 @@ public class SucursalController {
      */
     @PutMapping("/{id}/menu")
     public ResponseEntity<?> guardarMenu(
-            @PathVariable Long id,
+            @PathVariable UUID id,
             @RequestBody MenuEdicionRequestDTO request,
             @AuthenticationPrincipal Jwt jwt) {
 

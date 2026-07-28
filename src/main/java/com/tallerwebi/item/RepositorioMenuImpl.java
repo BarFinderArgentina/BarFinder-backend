@@ -6,6 +6,7 @@ import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Implementación JPA del repositorio que gestiona el menú de cada sucursal.
@@ -17,7 +18,7 @@ public class RepositorioMenuImpl implements RepositorioMenu {
     private EntityManager entityManager;
 
     @Override
-    public ItemMenuSucursal buscarPorSucursalYItem(Long sucursalId, Long itemId) {
+    public ItemMenuSucursal buscarPorSucursalYItem(UUID sucursalId, UUID itemId) {
         try {
             return entityManager.createQuery(
                             "FROM ItemMenuSucursal WHERE sucursal.id = :sucursalId AND item.id = :itemId",
@@ -40,7 +41,7 @@ public class RepositorioMenuImpl implements RepositorioMenu {
     }
 
     @Override
-    public List<ItemMenuSucursal> buscarPorSucursal(Long sucursalId) {
+    public List<ItemMenuSucursal> buscarPorSucursal(UUID sucursalId) {
         return entityManager.createQuery(
                         "FROM ItemMenuSucursal WHERE sucursal.id = :sucursalId",
                         ItemMenuSucursal.class)

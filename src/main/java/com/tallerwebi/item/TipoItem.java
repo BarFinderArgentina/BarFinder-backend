@@ -1,6 +1,8 @@
 package com.tallerwebi.item;
 
 public enum TipoItem {
-    COMIDA,
-    BEBIDA
+    INDIVIDUAL,
+    PARA_COMPARTIR,
+    COMBO,
+    PROMO
 }

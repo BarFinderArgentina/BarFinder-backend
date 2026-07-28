@@ -1,5 +1,7 @@
 package com.tallerwebi.sucursal.dto;
 
+import java.util.UUID;
+
 /**
  * DTO de salida para representar un ítem del menú de una Sucursal.
  * <p>
@@ -8,7 +10,7 @@ package com.tallerwebi.sucursal.dto;
  */
 public class MenuItemResponseDTO {
 
-    private Long itemMenuId;
+    private UUID itemMenuId;
     private String nombre;
     private String categoria;    // Ej: "COMIDA - HAMBURGUESA"
     private double precio;
@@ -22,8 +24,8 @@ public class MenuItemResponseDTO {
     // Getters & Setters
     // ──────────────────────────────────────────────────────────
 
-    public Long getItemMenuId() { return itemMenuId; }
-    public void setItemMenuId(Long itemMenuId) { this.itemMenuId = itemMenuId; }
+    public UUID getItemMenuId() { return itemMenuId; }
+    public void setItemMenuId(UUID itemMenuId) { this.itemMenuId = itemMenuId; }
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }

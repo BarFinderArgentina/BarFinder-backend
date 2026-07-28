@@ -4,5 +4,6 @@ public enum EstadoReserva {
     PENDIENTE,
     CONFIRMADA,
     CANCELADA,
-    FINALIZADA
+    COMPLETADA,
+    AUSENTE
 }

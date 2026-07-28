@@ -6,6 +6,7 @@ import com.tallerwebi.sucursal.dto.SucursalRequestDTO;
 import com.tallerwebi.sucursal.dto.SucursalResponseDTO;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Contrato del servicio de dominio de Sucursal.
@@ -42,7 +43,7 @@ public interface ServicioSucursal {
      * @param request    DTO con los nuevos datos
      * @param emailDueno email extraído del JWT
      */
-    SucursalResponseDTO editarSucursal(Long id, SucursalRequestDTO request, String emailDueno);
+    SucursalResponseDTO editarSucursal(UUID id, SucursalRequestDTO request, String emailDueno);
 
     /**
      * Obtiene el menú completo de una sucursal para edición.
@@ -51,7 +52,7 @@ public interface ServicioSucursal {
      * @param sucursalId ID de la sucursal
      * @param emailDueno email extraído del JWT
      */
-    List<MenuItemResponseDTO> obtenerMenuParaEdicion(Long sucursalId, String emailDueno);
+    List<MenuItemResponseDTO> obtenerMenuParaEdicion(UUID sucursalId, String emailDueno);
 
     /**
      * Guarda la configuración del menú (precios + activaciones) de una sucursal.
@@ -60,5 +61,5 @@ public interface ServicioSucursal {
      * @param request    DTO con las filas del menú
      * @param emailDueno email extraído del JWT
      */
-    void guardarMenuSucursal(Long sucursalId, MenuEdicionRequestDTO request, String emailDueno);
+    void guardarMenuSucursal(UUID sucursalId, MenuEdicionRequestDTO request, String emailDueno);
 }

@@ -1,58 +1,42 @@
 package com.tallerwebi.visita;
 
 import com.tallerwebi.item.ItemMenuSucursal;
-import com.tallerwebi.shared.AuditableEntity;
-import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.Where;
-
 import jakarta.persistence.*;
-import java.time.LocalDate;
+import lombok.*;
 
+import java.util.UUID;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 @Entity
 @Table(name = "puntuacion")
-@SQLDelete(sql = "UPDATE puntuacion SET activo = false WHERE id=?")
-@Where(clause = "activo = true")
-public class Puntuacion extends AuditableEntity {
+public class Puntuacion {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", updatable = false, nullable = false)
+    private UUID id;
 
-    @ManyToOne
-    @JoinColumn(name = "visita_id")
-    private Visita visita;
+    @Column(name = "puntaje")
+    private Integer puntaje;
 
-    @ManyToOne
-    @JoinColumn(name = "itemMenuSucursal_id")
-    private ItemMenuSucursal itemMenuSucursal;
-
-    @Column(nullable = false)
-    private LocalDate fecha;
-
-    @Column(nullable = false)
-    private int puntaje;
-
-    @Column(nullable = true)
+    @Column(name = "comentario")
     private String comentario;
 
-    public Puntuacion() {
-    }
+    @Column(name = "foto_url")
+    private String fotoUrl;
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_visita")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Visita visita;
 
-    public Visita getVisita() { return visita; }
-    public void setVisita(Visita visita) { this.visita = visita; }
-
-    public ItemMenuSucursal getItemMenuSucursal() { return itemMenuSucursal; }
-    public void setItemMenuSucursal(ItemMenuSucursal itemMenuSucursal) { this.itemMenuSucursal = itemMenuSucursal; }
-
-    public LocalDate getFecha() { return fecha; }
-    public void setFecha(LocalDate fecha) { this.fecha = fecha; }
-
-    public int getPuntaje() { return puntaje; }
-    public void setPuntaje(int puntaje) { this.puntaje = puntaje; }
-
-    public String getComentario() { return comentario; }
-    public void setComentario(String comentario) { this.comentario = comentario; }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_item_menu_sucursal")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private ItemMenuSucursal itemMenuSucursal;
 }

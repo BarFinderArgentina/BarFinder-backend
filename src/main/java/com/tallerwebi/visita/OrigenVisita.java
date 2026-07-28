@@ -1,6 +1,8 @@
 package com.tallerwebi.visita;
 
 public enum OrigenVisita {
-    PRESENCIAL,
-    RESERVA
+    QR_MESA,
+    QR_BARRA,
+    RESERVA,
+    MANUAL
 }

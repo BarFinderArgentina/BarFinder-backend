@@ -7,6 +7,7 @@ import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Implementación JPA del repositorio de Sucursal.
@@ -30,7 +31,7 @@ public class RepositorioSucursalImpl implements RepositorioSucursal {
     }
 
     @Override
-    public Sucursal buscarPorId(Long id) {
+    public Sucursal buscarPorId(UUID id) {
         return entityManager.find(Sucursal.class, id);
     }
 
@@ -49,7 +50,7 @@ public class RepositorioSucursalImpl implements RepositorioSucursal {
     }
 
     @Override
-    public List<ItemMenuSucursal> obtenerMenuPorSucursal(Long idSucursal) {
+    public List<ItemMenuSucursal> obtenerMenuPorSucursal(UUID idSucursal) {
         return entityManager.createQuery(
                         "SELECT ims FROM ItemMenuSucursal ims WHERE ims.sucursal.id = :idSucursal",
                         ItemMenuSucursal.class)

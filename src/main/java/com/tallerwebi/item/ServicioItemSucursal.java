@@ -1,7 +1,8 @@
 package com.tallerwebi.item;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface ServicioItemSucursal {
-    List<ItemMenuSucursal> obtenerMenuPorSucursal(Long idSucursal, String emailDueno);
+    List<ItemMenuSucursal> obtenerMenuPorSucursal(UUID idSucursal, String emailDueno);
 }
