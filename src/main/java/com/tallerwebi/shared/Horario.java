@@ -2,17 +2,27 @@ package com.tallerwebi.shared;
 
 import com.tallerwebi.sucursal.Sucursal;
 import jakarta.persistence.*;
-import java.sql.Time;
+import lombok.*;
 
+import java.sql.Time;
+import java.util.UUID;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 @Entity
+@Table(name = "horario")
 public class Horario {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
-    @ManyToOne
-    @JoinColumn(name = "sucursal_id")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_sucursal")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private Sucursal sucursal;
 
     @Enumerated(EnumType.STRING)
@@ -23,22 +33,4 @@ public class Horario {
 
     @Column(name = "hora_cierre", nullable = false)
     private Time horaCierre;
-
-    public Horario() {
-    }
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public Sucursal getSucursal() { return sucursal; }
-    public void setSucursal(Sucursal sucursal) { this.sucursal = sucursal; }
-
-    public DiaSemana getDia() { return dia; }
-    public void setDia(DiaSemana dia) { this.dia = dia; }
-
-    public Time getHoraApertura() { return horaApertura; }
-    public void setHoraApertura(Time horaApertura) { this.horaApertura = horaApertura; }
-
-    public Time getHoraCierre() { return horaCierre; }
-    public void setHoraCierre(Time horaCierre) { this.horaCierre = horaCierre; }
 }

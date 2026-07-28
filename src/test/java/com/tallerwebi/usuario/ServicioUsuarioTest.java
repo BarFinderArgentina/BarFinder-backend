@@ -48,15 +48,15 @@ public class ServicioUsuarioTest {
 
         UsuarioResponseDTO response = servicioUsuario.registrarCliente(datosBase);
 
-        ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
+        ArgumentCaptor<Cliente> captor = ArgumentCaptor.forClass(Cliente.class);
         verify(repositorioUsuarioMock, times(1)).guardar(captor.capture());
 
-        Usuario usuarioGuardado = captor.getValue();
+        Cliente usuarioGuardado = captor.getValue();
         assertEquals("test@test.com", usuarioGuardado.getEmail());
         assertEquals("testuser", usuarioGuardado.getUsername());
         assertEquals(RolUsuario.CLIENTE, usuarioGuardado.getRol());
         assertEquals("cognito-id-simulado", usuarioGuardado.getCognitoId());
-        assertTrue(usuarioGuardado.isActivo());
+        assertTrue(usuarioGuardado.getActivo());
         assertEquals("test@test.com", response.getEmail());
     }
 
@@ -69,10 +69,10 @@ public class ServicioUsuarioTest {
 
         UsuarioResponseDTO response = servicioUsuario.registrarDueno(datosBase);
 
-        ArgumentCaptor<UsuarioDueno> captor = ArgumentCaptor.forClass(UsuarioDueno.class);
+        ArgumentCaptor<Dueno> captor = ArgumentCaptor.forClass(Dueno.class);
         verify(repositorioUsuarioMock, times(1)).guardar(captor.capture());
 
-        UsuarioDueno duenoGuardado = captor.getValue();
+        Dueno duenoGuardado = captor.getValue();
         assertEquals(RolUsuario.DUENO, duenoGuardado.getRol());
         assertEquals("cognito-id-dueno", duenoGuardado.getCognitoId());
         assertEquals("test@test.com", response.getEmail());
@@ -80,7 +80,7 @@ public class ServicioUsuarioTest {
 
     @Test
     public void testQueAlIntentarRegistrarClienteConEmailExistenteLanceExcepcion() {
-        Usuario usuarioExistente = new Usuario();
+        Cliente usuarioExistente = new Cliente();
         when(repositorioUsuarioMock.buscarPorEmail(datosBase.getEmail())).thenReturn(usuarioExistente);
 
         assertThrows(MailYaExistenteException.class, () -> {
@@ -95,7 +95,7 @@ public class ServicioUsuarioTest {
     public void testQueAlIntentarRegistrarEncargadoConUsernameExistenteLanceExcepcion() {
         when(repositorioUsuarioMock.buscarPorEmail(datosBase.getEmail())).thenReturn(null);
 
-        Usuario usuarioExistente = new Usuario();
+        Cliente usuarioExistente = new Cliente();
         when(repositorioUsuarioMock.buscarPorUsername(datosBase.getUsername())).thenReturn(usuarioExistente);
 
         assertThrows(UsernameYaExistenteException.class, () -> {
