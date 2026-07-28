@@ -1,66 +1,49 @@
 package com.tallerwebi.visita;
 
-import com.tallerwebi.shared.AuditableEntity;
 import com.tallerwebi.sucursal.Sucursal;
-import com.tallerwebi.usuario.Usuario;
-import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.Where;
-
+import com.tallerwebi.usuario.Cliente;
 import jakarta.persistence.*;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+import lombok.*;
 
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 @Entity
 @Table(name = "visita")
-@SQLDelete(sql = "UPDATE visita SET activo = false WHERE id=?")
-@Where(clause = "activo = true")
-public class Visita extends AuditableEntity {
+public class Visita {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @ManyToOne
-    @JoinColumn(name = "usuario_id")
-    private Usuario usuario;
-
-    @ManyToOne
-    @JoinColumn(name = "sucursal_id")
-    private Sucursal sucursal;
-
-    @Column(name = "fecha", nullable = false)
-    private LocalDate fecha;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", updatable = false, nullable = false)
+    private UUID id;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "origen")
     private OrigenVisita origen;
 
-    @OneToMany(mappedBy = "visita", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Puntuacion> puntuaciones = new ArrayList<>();
+    @Column(name = "fecha")
+    private LocalDateTime fecha;
 
-    public Visita() {
-    }
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado")
+    private EstadoVisita estado;
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    @Column(name = "penalidad_aplicada")
+    private Boolean penalidadAplicada;
 
-    public Usuario getUsuario() { return usuario; }
-    public void setUsuario(Usuario usuario) { this.usuario = usuario; }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_cliente")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Cliente cliente;
 
-    public Sucursal getSucursal() { return sucursal; }
-    public void setSucursal(Sucursal sucursal) { this.sucursal = sucursal; }
-
-    public LocalDate getFecha() { return fecha; }
-    public void setFecha(LocalDate fecha) { this.fecha = fecha; }
-
-    public OrigenVisita getOrigen() { return origen; }
-    public void setOrigen(OrigenVisita origen) { this.origen = origen; }
-
-    public List<Puntuacion> getPuntuaciones() { return puntuaciones; }
-    public void setPuntuaciones(List<Puntuacion> puntuaciones) { this.puntuaciones = puntuaciones; }
-
-    public void agregarPuntuacion(Puntuacion puntuacion) {
-        puntuaciones.add(puntuacion);
-        puntuacion.setVisita(this);
-    }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_sucursal")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Sucursal sucursal;
 }

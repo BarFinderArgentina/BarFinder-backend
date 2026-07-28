@@ -2,6 +2,7 @@ package com.tallerwebi.sucursal.dto;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * DTO de entrada para guardar la configuración completa del menú de una Sucursal.
@@ -12,7 +13,7 @@ import java.util.List;
  */
 public class MenuEdicionRequestDTO {
 
-    private Long sucursalId;
+    private UUID sucursalId;
 
     /**
      * Lista de ítems con su precio y estado de activación definidos por el Dueño.
@@ -22,8 +23,8 @@ public class MenuEdicionRequestDTO {
     public MenuEdicionRequestDTO() {
     }
 
-    public Long getSucursalId() { return sucursalId; }
-    public void setSucursalId(Long sucursalId) { this.sucursalId = sucursalId; }
+    public UUID getSucursalId() { return sucursalId; }
+    public void setSucursalId(UUID sucursalId) { this.sucursalId = sucursalId; }
 
     public List<MenuItemEdicionDTO> getItems() { return items; }
     public void setItems(List<MenuItemEdicionDTO> items) { this.items = items; }
@@ -31,12 +32,12 @@ public class MenuEdicionRequestDTO {
     // ── Inner DTO para cada fila del formulario ────────────
 
     public static class MenuItemEdicionDTO {
-        private Long itemId;
+        private UUID itemId;
         private double precio;
         private boolean activo;
 
-        public Long getItemId() { return itemId; }
-        public void setItemId(Long itemId) { this.itemId = itemId; }
+        public UUID getItemId() { return itemId; }
+        public void setItemId(UUID itemId) { this.itemId = itemId; }
 
         public double getPrecio() { return precio; }
         public void setPrecio(double precio) { this.precio = precio; }

@@ -6,6 +6,7 @@ import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Implementación JPA del repositorio de ítems del catálogo maestro.
@@ -30,7 +31,7 @@ public class RepositorioItemImpl implements RepositorioItem {
     }
 
     @Override
-    public Item buscarPorId(Long itemId) {
+    public Item buscarPorId(UUID itemId) {
         return entityManager.find(Item.class, itemId);
     }
 

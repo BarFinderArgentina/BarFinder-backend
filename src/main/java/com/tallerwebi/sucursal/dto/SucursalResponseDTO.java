@@ -1,5 +1,7 @@
 package com.tallerwebi.sucursal.dto;
 
+import java.util.UUID;
+
 /**
  * DTO de salida para representar una Sucursal en las respuestas JSON de la API.
  * <p>
@@ -9,7 +11,7 @@ package com.tallerwebi.sucursal.dto;
  */
 public class SucursalResponseDTO {
 
-    private Long id;
+    private UUID id;
     private String nombre;
     private Long capacidad;
     private boolean aceptaReservas;
@@ -31,8 +33,8 @@ public class SucursalResponseDTO {
     // Getters & Setters
     // ──────────────────────────────────────────────────────────
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }

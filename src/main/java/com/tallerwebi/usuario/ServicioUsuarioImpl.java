@@ -9,6 +9,8 @@ import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+
 @Service("servicioUsuario")
 @Transactional
 public class ServicioUsuarioImpl implements ServicioUsuario {
@@ -28,13 +30,14 @@ public class ServicioUsuarioImpl implements ServicioUsuario {
 
         String cognitoId = servicioAutenticacion.registrarUsuario(datos.getEmail(), datos.getPassword(), "ROLE_CLIENTE");
 
-        Usuario nuevoCliente = new Usuario();
-        nuevoCliente.setEmail(datos.getEmail());
-        nuevoCliente.setNombre(datos.getNombre());
-        nuevoCliente.setUsername(datos.getUsername());
-        nuevoCliente.setRol(RolUsuario.CLIENTE);
-        nuevoCliente.setActivo(true);
-        nuevoCliente.setCognitoId(cognitoId);
+        Cliente nuevoCliente = Cliente.builder()
+                .email(datos.getEmail())
+                .nombreCompleto(datos.getNombre())
+                .username(datos.getUsername())
+                .fechaRegistro(LocalDate.now())
+                .activo(true)
+                .cognitoId(cognitoId)
+                .build();
 
         repositorioUsuario.guardar(nuevoCliente);
         return mapearAResponseDTO(nuevoCliente);
@@ -46,13 +49,13 @@ public class ServicioUsuarioImpl implements ServicioUsuario {
 
         String cognitoId = servicioAutenticacion.registrarUsuario(datos.getEmail(), datos.getPassword(), "ROLE_BAR");
 
-        UsuarioDueno nuevoDueno = new UsuarioDueno();
-        nuevoDueno.setEmail(datos.getEmail());
-        nuevoDueno.setCognitoId(cognitoId);
-        nuevoDueno.setNombre(datos.getNombre());
-        nuevoDueno.setUsername(datos.getUsername());
-        nuevoDueno.setRol(RolUsuario.DUENO);
-        nuevoDueno.setActivo(true);
+        Dueno nuevoDueno = Dueno.builder()
+                .email(datos.getEmail())
+                .cognitoId(cognitoId)
+                .nombreCompleto(datos.getNombre())
+                .fechaRegistro(LocalDate.now())
+                .activo(true)
+                .build();
 
         repositorioUsuario.guardar(nuevoDueno);
         return mapearAResponseDTO(nuevoDueno);
@@ -64,13 +67,13 @@ public class ServicioUsuarioImpl implements ServicioUsuario {
 
         String cognitoId = servicioAutenticacion.registrarUsuario(datos.getEmail(), datos.getPassword(), "ROLE_ENCARGADO");
 
-        UsuarioEncargado nuevoEncargado = new UsuarioEncargado();
-        nuevoEncargado.setEmail(datos.getEmail());
-        nuevoEncargado.setCognitoId(cognitoId);
-        nuevoEncargado.setNombre(datos.getNombre());
-        nuevoEncargado.setUsername(datos.getUsername());
-        nuevoEncargado.setRol(RolUsuario.ENCARGADO);
-        nuevoEncargado.setActivo(true);
+        Encargado nuevoEncargado = Encargado.builder()
+                .email(datos.getEmail())
+                .cognitoId(cognitoId)
+                .nombreCompleto(datos.getNombre())
+                .fechaRegistro(LocalDate.now())
+                .activo(true)
+                .build();
 
         repositorioUsuario.guardar(nuevoEncargado);
         return mapearAResponseDTO(nuevoEncargado);
@@ -94,7 +97,7 @@ public class ServicioUsuarioImpl implements ServicioUsuario {
         if (repositorioUsuario.buscarPorEmail(email) != null) {
             throw new MailYaExistenteException();
         }
-        if (repositorioUsuario.buscarPorUsername(username) != null) {
+        if (username != null && repositorioUsuario.buscarPorUsername(username) != null) {
             throw new UsernameYaExistenteException();
         }
     }
@@ -102,14 +105,12 @@ public class ServicioUsuarioImpl implements ServicioUsuario {
     private UsuarioResponseDTO mapearAResponseDTO(Usuario usuario) {
         UsuarioResponseDTO dto = new UsuarioResponseDTO();
         dto.setId(usuario.getId());
-        dto.setNombre(usuario.getNombre());
-        dto.setUsername(usuario.getUsername());
+        dto.setNombre(usuario.getNombreCompleto());
         dto.setEmail(usuario.getEmail());
-        dto.setRol(usuario.getRol());
-
-        if (usuario instanceof UsuarioDueno dueno && dueno.getLocal() != null) {
-            dto.setLocalId(dueno.getLocal().getId());
+        if (usuario instanceof Cliente cliente) {
+            dto.setUsername(cliente.getUsername());
         }
         return dto;
     }
 }
+

@@ -1,24 +1,25 @@
 package com.tallerwebi.usuario.dto;
 
 import com.tallerwebi.usuario.RolUsuario;
+import java.util.UUID;
 
 /**
  * DTO de salida con los datos públicos del perfil del usuario.
  */
 public class UsuarioResponseDTO {
 
-    private Long id;
+    private UUID id;
     private String nombre;
     private String username;
     private String email;
     private RolUsuario rol;
-    private Long localId; // Solo aplica si es Dueño
+    private UUID localId; // Solo aplica si es Dueño
 
     public UsuarioResponseDTO() {
     }
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
@@ -32,6 +33,6 @@ public class UsuarioResponseDTO {
     public RolUsuario getRol() { return rol; }
     public void setRol(RolUsuario rol) { this.rol = rol; }
 
-    public Long getLocalId() { return localId; }
-    public void setLocalId(Long localId) { this.localId = localId; }
+    public UUID getLocalId() { return localId; }
+    public void setLocalId(UUID localId) { this.localId = localId; }
 }

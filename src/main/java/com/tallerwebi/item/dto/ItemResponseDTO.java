@@ -4,9 +4,11 @@ import com.tallerwebi.item.ClasificacionItem;
 import com.tallerwebi.item.NombreGeneral;
 import com.tallerwebi.item.TipoItem;
 
+import java.util.UUID;
+
 public class ItemResponseDTO {
 
-    private Long id;
+    private UUID id;
     private String nombre;
     private String descripcion;
     private NombreGeneral nombreGeneral;
@@ -16,8 +18,8 @@ public class ItemResponseDTO {
     public ItemResponseDTO() {
     }
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }

@@ -1,77 +1,36 @@
 package com.tallerwebi.fidelizacion;
 
+import com.tallerwebi.local.Local;
 import jakarta.persistence.*;
+import lombok.*;
 
 import java.util.UUID;
 
-/**
- * Entidad que representa una Recompensa canjeable con puntos.
- * Puede estar asociada a un Local específico (idLocal nullable) o ser global.
- */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 @Entity
 @Table(name = "recompensa")
 public class Recompensa {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "id_local")
-    private UUID idLocal;
-
-    @Column(nullable = false)
+    @Column(name = "nombre")
     private String nombre;
 
-    @Column(name = "costo_puntos", nullable = false)
+    @Column(name = "costo_puntos")
     private Integer costoPuntos;
 
-    @Column(nullable = false)
+    @Column(name = "estado")
     private Boolean estado;
 
-    public Recompensa() {
-    }
-
-    // ──────────────────────────────────────────────────────────
-    // Getters & Setters
-    // ──────────────────────────────────────────────────────────
-
-    public UUID getId() {
-        return id;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
-    public UUID getIdLocal() {
-        return idLocal;
-    }
-
-    public void setIdLocal(UUID idLocal) {
-        this.idLocal = idLocal;
-    }
-
-    public String getNombre() {
-        return nombre;
-    }
-
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
-    }
-
-    public Integer getCostoPuntos() {
-        return costoPuntos;
-    }
-
-    public void setCostoPuntos(Integer costoPuntos) {
-        this.costoPuntos = costoPuntos;
-    }
-
-    public Boolean getEstado() {
-        return estado;
-    }
-
-    public void setEstado(Boolean estado) {
-        this.estado = estado;
-    }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_local", nullable = true)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Local local;
 }

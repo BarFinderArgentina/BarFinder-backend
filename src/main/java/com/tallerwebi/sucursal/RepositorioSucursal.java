@@ -4,6 +4,7 @@ import com.tallerwebi.item.ItemMenuSucursal;
 import com.tallerwebi.local.Local;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Contrato del repositorio de Sucursal.
@@ -15,7 +16,7 @@ public interface RepositorioSucursal {
 
     Sucursal modificar(Sucursal sucursal);
 
-    Sucursal buscarPorId(Long id);
+    Sucursal buscarPorId(UUID id);
 
     List<Sucursal> obtenerTodasLasSucursales();
 
@@ -25,5 +26,5 @@ public interface RepositorioSucursal {
      * Recupera el menú completo activo de una sucursal (ítems + precios).
      * Candidato principal a {@code @Cacheable} en la implementación.
      */
-    List<ItemMenuSucursal> obtenerMenuPorSucursal(Long idSucursal);
+    List<ItemMenuSucursal> obtenerMenuPorSucursal(UUID idSucursal);
 }

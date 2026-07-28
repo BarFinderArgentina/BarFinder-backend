@@ -1,89 +1,47 @@
 package com.tallerwebi.fidelizacion;
 
+import com.tallerwebi.sucursal.Sucursal;
+import com.tallerwebi.usuario.Cliente;
 import jakarta.persistence.*;
+import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-/**
- * Entidad que registra el canje de una Recompensa por parte de un Cliente en una Sucursal.
- */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 @Entity
 @Table(name = "canje")
 public class Canje {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "id_cliente", nullable = false)
-    private UUID idCliente;
-
-    @Column(name = "id_sucursal", nullable = false)
-    private UUID idSucursal;
-
-    @Column(name = "id_recompensa", nullable = false)
-    private UUID idRecompensa;
-
-    @Column(name = "fecha_canje", nullable = false)
+    @Column(name = "fecha_canje")
     private LocalDateTime fechaCanje;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private EstadoCanje estado;
+    @Column(name = "estado")
+    private String estado;
 
-    public Canje() {
-    }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_cliente")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Cliente cliente;
 
-    // ──────────────────────────────────────────────────────────
-    // Getters & Setters
-    // ──────────────────────────────────────────────────────────
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_sucursal")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Sucursal sucursal;
 
-    public UUID getId() {
-        return id;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
-    public UUID getIdCliente() {
-        return idCliente;
-    }
-
-    public void setIdCliente(UUID idCliente) {
-        this.idCliente = idCliente;
-    }
-
-    public UUID getIdSucursal() {
-        return idSucursal;
-    }
-
-    public void setIdSucursal(UUID idSucursal) {
-        this.idSucursal = idSucursal;
-    }
-
-    public UUID getIdRecompensa() {
-        return idRecompensa;
-    }
-
-    public void setIdRecompensa(UUID idRecompensa) {
-        this.idRecompensa = idRecompensa;
-    }
-
-    public LocalDateTime getFechaCanje() {
-        return fechaCanje;
-    }
-
-    public void setFechaCanje(LocalDateTime fechaCanje) {
-        this.fechaCanje = fechaCanje;
-    }
-
-    public EstadoCanje getEstado() {
-        return estado;
-    }
-
-    public void setEstado(EstadoCanje estado) {
-        this.estado = estado;
-    }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_recompensa")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Recompensa recompensa;
 }

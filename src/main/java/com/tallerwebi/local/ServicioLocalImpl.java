@@ -2,9 +2,9 @@ package com.tallerwebi.local;
 
 import com.tallerwebi.local.dto.LocalRequestDTO;
 import com.tallerwebi.local.dto.LocalResponseDTO;
+import com.tallerwebi.usuario.Dueno;
 import com.tallerwebi.usuario.RepositorioUsuario;
 import com.tallerwebi.usuario.Usuario;
-import com.tallerwebi.usuario.UsuarioDueno;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
@@ -29,17 +29,15 @@ public class ServicioLocalImpl implements ServicioLocal {
     public LocalResponseDTO vincularLocalADueno(LocalRequestDTO request, String emailDueno) {
         Usuario usuario = repositorioUsuario.buscarPorEmail(emailDueno);
 
-        if (!(usuario instanceof UsuarioDueno dueno)) {
+        if (!(usuario instanceof Dueno dueno)) {
             throw new RuntimeException("Acceso Denegado: Esta acción es exclusiva para perfiles de Dueños de Locales.");
         }
 
         Local nuevoLocal = new Local();
         nuevoLocal.setNombre(request.getNombre());
-        nuevoLocal.setDuenio(dueno);
-        nuevoLocal.setActivo(true);
+        nuevoLocal.setDueno(dueno);
 
         repositorioLocal.guardar(nuevoLocal);
-        dueno.setLocal(nuevoLocal);
 
         return mapearAResponseDTO(nuevoLocal);
     }
@@ -49,7 +47,7 @@ public class ServicioLocalImpl implements ServicioLocal {
     public LocalResponseDTO obtenerLocalPorDueno(String emailDueno) {
         Usuario usuario = repositorioUsuario.buscarPorEmail(emailDueno);
 
-        if (!(usuario instanceof UsuarioDueno dueno)) {
+        if (!(usuario instanceof Dueno dueno)) {
             throw new RuntimeException("Acceso Denegado: Esta acción es exclusiva para perfiles de Dueños de Locales.");
         }
 
@@ -65,9 +63,10 @@ public class ServicioLocalImpl implements ServicioLocal {
         LocalResponseDTO dto = new LocalResponseDTO();
         dto.setId(local.getId());
         dto.setNombre(local.getNombre());
-        if (local.getDuenio() != null) {
-            dto.setDuenoEmail(local.getDuenio().getEmail());
+        if (local.getDueno() != null) {
+            dto.setDuenoEmail(local.getDueno().getEmail());
         }
         return dto;
     }
 }
+

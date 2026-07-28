@@ -10,6 +10,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Controlador REST para la gestión del catálogo maestro de Ítems del Local.
@@ -55,7 +56,7 @@ public class ItemController {
      */
     @PutMapping("/{id}")
     public ResponseEntity<?> modificarItem(
-            @PathVariable Long id,
+            @PathVariable UUID id,
             @RequestBody ItemRequestDTO request,
             @AuthenticationPrincipal Jwt jwt) {
         try {
