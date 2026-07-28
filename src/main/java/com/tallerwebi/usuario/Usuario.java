@@ -39,9 +39,15 @@ public abstract class Usuario {
     private Boolean activo;
 
     public RolUsuario getRol() {
-        if (this instanceof Dueno) return RolUsuario.DUENO;
-        if (this instanceof Encargado) return RolUsuario.ENCARGADO;
-        if (this instanceof Cliente) return RolUsuario.CLIENTE;
+        if (this instanceof Dueno) {
+            return RolUsuario.DUENO;
+        }
+        if (this instanceof Encargado) {
+            return RolUsuario.ENCARGADO;
+        }
+        if (this instanceof Cliente) {
+            return RolUsuario.CLIENTE;
+        }
         return null;
     }
 
