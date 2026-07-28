@@ -18,7 +18,6 @@ El sistema cuenta con una arquitectura stateless robusta respaldada por **AWS Co
 - [Stack Tecnológico](#-stack-tecnológico)
 - [Arquitectura de Módulos](#-arquitectura-de-módulos)
 - [Integraciones](#-integraciones)
-- [Variables de Entorno](#-variables-de-entorno)
 - [Instrucciones de Instalación y Ejecución](#-instrucciones-de-instalación-y-ejecución)
   - [Requisitos Previos](#requisitos-previos)
   - [Opción 1: Despliegue Local con Docker Compose (Recomendado)](#opción-1-despliegue-local-con-docker-compose-recomendado)
@@ -90,23 +89,6 @@ Utilizado como proveedor de identidad de usuarios (IdP).
 
 ### 3. Render (Cloud Hosting)
 Despliegue automatizado mediante Render Blueprints (`render.yaml`) utilizando compilación Multi-stage Docker para optimizar el tamaño de la imagen final.
-
----
-
-## 🔑 Variables de Entorno
-
-El proyecto se configura dinámicamente mediante variables de entorno en los archivos `application.yml`, `application-local.yml` y `application-prod.yml`.
-
-> ⚠️ **Nota de Seguridad**: Nunca exponga ni comparta claves secretas en repositorios públicos.
-
-| Variable | Descripción | Valor por Defecto / Ejemplo | Perfil Requerido |
-| :--- | :--- | :--- | :--- |
-| `SPRING_PROFILES_ACTIVE` | Perfil de configuración de Spring activa | `local` (o `prod`) | Todos |
-| `AWS_REGION` | Región AWS donde reside el User Pool | `us-east-2` | Todos |
-| `AWS_COGNITO_USER_POOL_ID` | Identificador del User Pool de AWS Cognito | `<tu_user_pool_id>` | Todos |
-| `AWS_COGNITO_CLIENT_ID` | Client ID de la App registrada en Cognito | `<tu_client_id>` | Todos |
-| `AWS_COGNITO_CLIENT_SECRET` | Client Secret de la App en Cognito | `<tu_client_secret>` | Todos |
-| `SUPABASE_DB_PASSWORD` | Contraseña del usuario `postgres` en Supabase | N/A (Secreto) | `prod` |
 
 ---
 
