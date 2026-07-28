@@ -3,6 +3,9 @@ package com.tallerwebi.auth;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.auth.credentials.AnonymousCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.*;
@@ -29,6 +32,12 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
     @Value("${aws.region:us-east-2}")
     private String awsRegion;
 
+    @Value("${aws.access-key-id:}")
+    private String accessKeyId;
+
+    @Value("${aws.secret-access-key:}")
+    private String secretAccessKey;
+
     private CognitoIdentityProviderClient cognitoClient;
 
     public ServicioAutenticacionCognitoImpl() {
@@ -50,9 +59,18 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
     @PostConstruct
     public void init() {
         if (this.cognitoClient == null) {
-            this.cognitoClient = CognitoIdentityProviderClient.builder()
-                    .region(Region.of(awsRegion))
-                    .build();
+            var builder = CognitoIdentityProviderClient.builder()
+                    .region(Region.of(awsRegion));
+
+            if (accessKeyId != null && !accessKeyId.isBlank() && secretAccessKey != null && !secretAccessKey.isBlank()) {
+                builder.credentialsProvider(StaticCredentialsProvider.create(
+                        AwsBasicCredentials.create(accessKeyId, secretAccessKey)
+                ));
+            } else {
+                builder.credentialsProvider(AnonymousCredentialsProvider.create());
+            }
+
+            this.cognitoClient = builder.build();
         }
     }
 
@@ -83,16 +101,20 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
     @Override
     public String signUp(String username, String email, String name, String password, String rol) {
         try {
-            String secretHash = calculateSecretHash(username, clientId, clientSecret);
+            String cognitoUsername = (username != null && !username.isBlank() && !username.contains("@"))
+                    ? username
+                    : (email != null && email.contains("@") ? email.replace("@", "_at_") : email);
+
+            String secretHash = calculateSecretHash(cognitoUsername, clientId, clientSecret);
 
             SignUpRequest signUpRequest = SignUpRequest.builder()
                     .clientId(clientId)
-                    .username(username)
+                    .username(cognitoUsername)
                     .password(password)
                     .secretHash(secretHash)
                     .userAttributes(
                             AttributeType.builder().name("email").value(email).build(),
-                            AttributeType.builder().name("name").value(name != null && !name.isBlank() ? name : username).build()
+                            AttributeType.builder().name("name").value(name != null && !name.isBlank() ? name : email).build()
                     )
                     .build();
 
@@ -103,12 +125,12 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
                 try {
                     AdminAddUserToGroupRequest groupRequest = AdminAddUserToGroupRequest.builder()
                             .userPoolId(userPoolId)
-                            .username(username)
+                            .username(cognitoUsername)
                             .groupName(rol)
                             .build();
                     cognitoClient.adminAddUserToGroup(groupRequest);
-                } catch (CognitoIdentityProviderException e) {
-                    // En caso de que falle la asignación de grupo por permisos IAM de backend, se registra o ignora si ya fue registrado
+                } catch (Exception e) {
+                    // En caso de que falle la asignación de grupo por falta de credenciales IAM o permisos del backend, se ignora para no bloquear el registro del usuario
                 }
             }
 
@@ -125,7 +147,36 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
 
     @Override
     public String registrarUsuario(String email, String password, String rol) {
-        return signUp(email, email, email, password, rol);
+        String cognitoUsername = (email != null && email.contains("@")) ? email.replace("@", "_at_") : email;
+        return signUp(cognitoUsername, email, email, password, rol);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.tallerwebi.usuario.RepositorioUsuario repositorioUsuario;
+
+    private String resolverCognitoUsername(String emailOrUsername) {
+        if (emailOrUsername == null || emailOrUsername.isBlank()) {
+            return emailOrUsername;
+        }
+        if (repositorioUsuario != null) {
+            try {
+                com.tallerwebi.usuario.Usuario u = repositorioUsuario.buscarPorEmail(emailOrUsername);
+                if (u == null) {
+                    u = repositorioUsuario.buscarPorUsername(emailOrUsername);
+                }
+                if (u != null) {
+                    if (u instanceof com.tallerwebi.usuario.Cliente c && c.getUsername() != null && !c.getUsername().isBlank()) {
+                        return c.getUsername();
+                    }
+                    if (u.getEmail() != null && u.getEmail().contains("@")) {
+                        return u.getEmail().replace("@", "_at_");
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return emailOrUsername.contains("@") ? emailOrUsername.replace("@", "_at_") : emailOrUsername;
     }
 
     /**
@@ -135,10 +186,11 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
     @Override
     public AuthenticationResultType initiateAuth(String username, String password) {
         try {
-            String secretHash = calculateSecretHash(username, clientId, clientSecret);
+            String cognitoUsername = resolverCognitoUsername(username);
+            String secretHash = calculateSecretHash(cognitoUsername, clientId, clientSecret);
 
             Map<String, String> authParameters = new HashMap<>();
-            authParameters.put("USERNAME", username);
+            authParameters.put("USERNAME", cognitoUsername);
             authParameters.put("PASSWORD", password);
             authParameters.put("SECRET_HASH", secretHash);
 
@@ -148,8 +200,27 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
                     .authParameters(authParameters)
                     .build();
 
-            InitiateAuthResponse authResponse = cognitoClient.initiateAuth(authRequest);
-            return authResponse.authenticationResult();
+            try {
+                InitiateAuthResponse authResponse = cognitoClient.initiateAuth(authRequest);
+                return authResponse.authenticationResult();
+            } catch (CognitoIdentityProviderException e) {
+                if (e.awsErrorDetails() != null && e.awsErrorDetails().errorMessage() != null
+                        && e.awsErrorDetails().errorMessage().contains("USER_PASSWORD_AUTH flow not enabled")) {
+                    try {
+                        AdminInitiateAuthRequest adminAuthRequest = AdminInitiateAuthRequest.builder()
+                                .userPoolId(userPoolId)
+                                .clientId(clientId)
+                                .authFlow(AuthFlowType.ADMIN_USER_PASSWORD_AUTH)
+                                .authParameters(authParameters)
+                                .build();
+                        AdminInitiateAuthResponse adminResponse = cognitoClient.adminInitiateAuth(adminAuthRequest);
+                        return adminResponse.authenticationResult();
+                    } catch (Exception adminEx) {
+                        throw e;
+                    }
+                }
+                throw e;
+            }
         } catch (CognitoIdentityProviderException e) {
             throw new RuntimeException("Error en la autenticación con Cognito (InitiateAuth): " + e.awsErrorDetails().errorMessage(), e);
         }
@@ -158,11 +229,12 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
     @Override
     public void confirmarCuenta(String email, String codigoValidacion) {
         try {
-            String secretHash = calculateSecretHash(email, clientId, clientSecret);
+            String cognitoUsername = resolverCognitoUsername(email);
+            String secretHash = calculateSecretHash(cognitoUsername, clientId, clientSecret);
 
             ConfirmSignUpRequest confirmRequest = ConfirmSignUpRequest.builder()
                     .clientId(clientId)
-                    .username(email)
+                    .username(cognitoUsername)
                     .confirmationCode(codigoValidacion)
                     .secretHash(secretHash)
                     .build();
@@ -176,11 +248,12 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
     @Override
     public void reenviarCodigoValidacion(String email) {
         try {
-            String secretHash = calculateSecretHash(email, clientId, clientSecret);
+            String cognitoUsername = resolverCognitoUsername(email);
+            String secretHash = calculateSecretHash(cognitoUsername, clientId, clientSecret);
 
             ResendConfirmationCodeRequest resendRequest = ResendConfirmationCodeRequest.builder()
                     .clientId(clientId)
-                    .username(email)
+                    .username(cognitoUsername)
                     .secretHash(secretHash)
                     .build();
 

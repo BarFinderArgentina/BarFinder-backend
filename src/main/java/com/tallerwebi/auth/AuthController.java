@@ -1,10 +1,13 @@
 package com.tallerwebi.auth;
 
 import com.tallerwebi.auth.dto.ConfirmacionCuentaRequestDTO;
+import com.tallerwebi.auth.dto.LoginRequestDTO;
+import com.tallerwebi.auth.dto.LoginResponseDTO;
 import com.tallerwebi.auth.dto.ReenvioCodigoRequestDTO;
 import com.tallerwebi.auth.dto.RegistroUsuarioRequestDTO;
 import com.tallerwebi.usuario.ServicioUsuario;
 import com.tallerwebi.usuario.dto.UsuarioResponseDTO;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +29,16 @@ public class AuthController {
     public AuthController(ServicioUsuario servicioUsuario, ServicioAutenticacion servicioAutenticacion) {
         this.servicioUsuario = servicioUsuario;
         this.servicioAutenticacion = servicioAutenticacion;
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequestDTO request) {
+        try {
+            LoginResponseDTO respuesta = servicioUsuario.login(request);
+            return ResponseEntity.ok(respuesta);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponseDTO(e.getMessage()));
+        }
     }
 
     @PostMapping("/registrar/cliente")

@@ -18,6 +18,8 @@ cors:
 
 aws:
   region: ${AWS_REGION:us-east-2}
+  access-key-id: ${AWS_ACCESS_KEY_ID:}
+  secret-access-key: ${AWS_SECRET_ACCESS_KEY:}
   cognito:
     user-pool-id: ${AWS_COGNITO_USER_POOL_ID:us-east-2_VC8Y8bmH6}
     client-id: ${AWS_COGNITO_CLIENT_ID:2khbg32qg25k008sjd0lavj9dc}

@@ -3,11 +3,20 @@ package com.tallerwebi.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
+import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Configuración de seguridad de BarFinder API.
@@ -69,15 +78,16 @@ public class ConfiguracionSeguridad {
                             "/swagger-ui.html"
                     ).permitAll()
 
-                    // Endpoints públicos de registro / verificación
-                    .requestMatchers(
-                            "/api/v1/auth/registrar",
-                            "/api/v1/auth/verificar",
-                            "/api/v1/auth/reenviar"
-                    ).permitAll()
+                    // Endpoints públicos de autenticación, registro y verificación
+                    .requestMatchers("/api/v1/auth/**").permitAll()
 
                     // Assets estáticos
                     .requestMatchers("/css/**", "/js/**", "/img/**").permitAll()
+
+                    // Endpoints específicos por rol
+                    .requestMatchers("/api/v1/cliente/**").hasRole("CLIENTE")
+                    .requestMatchers("/api/v1/dueno/**", "/api/v1/bar/**").hasAnyRole("BAR", "DUENO")
+                    .requestMatchers("/api/v1/encargado/**").hasRole("ENCARGADO")
 
                     // Todo lo demás requiere un JWT válido
                     .anyRequest().authenticated()
@@ -85,12 +95,35 @@ public class ConfiguracionSeguridad {
 
             // ── 4. RESOURCE SERVER: valida JWTs emitidos por AWS Cognito ──────
             // Spring descarga las claves públicas del endpoint JWKS de Cognito
-            // (derivado del issuer-uri) y valida la firma de cada token entrante.
-            // NO se necesita gestionar claves manualmente.
+            // y mapea las autoridades basándose en la claim "cognito:groups"
             .oauth2ResourceServer(oauth2 -> oauth2
-                    .jwt(jwt -> {}) // Configuración inyectada desde application.yml
+                    .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
             );
 
         return http.build();
+    }
+
+    /**
+     * Mapea la claim "cognito:groups" contenida en los JWT emitidos por AWS Cognito
+     * a autoridades de Spring Security (GrantedAuthority).
+     */
+    @Bean
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
+        Converter<Jwt, Collection<GrantedAuthority>> cognitoAuthoritiesConverter = jwt -> {
+            List<String> groups = jwt.getClaimAsStringList("cognito:groups");
+            if (groups == null || groups.isEmpty()) {
+                return Collections.emptyList();
+            }
+            return groups.stream()
+                    .map(group -> {
+                        String authority = group.startsWith("ROLE_") ? group : "ROLE_" + group;
+                        return new SimpleGrantedAuthority(authority);
+                    })
+                    .collect(Collectors.toList());
+        };
+
+        JwtAuthenticationConverter jwtAuthenticationConverter = new JwtAuthenticationConverter();
+        jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(cognitoAuthoritiesConverter);
+        return jwtAuthenticationConverter;
     }
 }
