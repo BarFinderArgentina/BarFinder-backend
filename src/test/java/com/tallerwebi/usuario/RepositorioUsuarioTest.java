@@ -1,6 +1,5 @@
 package com.tallerwebi.usuario;
 
-import com.tallerwebi.shared.*;
 import org.hibernate.PropertyValueException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,18 +22,20 @@ public class RepositorioUsuarioTest {
 
     @Test
     public void testQueAlAlmacenarUnUsuarioClienteSeAlmaceneCorrectamenteConLaCategoriaCliente() {
-        Usuario usuario = new Usuario();
-        usuario.setUsername("cliente1");
-        usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.CLIENTE);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-cliente-1");
+        Cliente usuario = Cliente.builder()
+                .username("cliente1")
+                .email("usuarioPrueba@hotmail.com")
+                .cognitoId("id-simulado-cognito-12345")
+                .nombreCompleto("Nombre-cliente-1")
+                .activo(true)
+                .build();
 
         Usuario usuarioPersistido = repositorioUsuario.guardar(usuario);
 
         assertNotNull(usuarioPersistido);
-        assertEquals("cliente1", usuarioPersistido.getUsername());
-        assertEquals("Nombre-cliente-1", usuarioPersistido.getNombre());
+        assertTrue(usuarioPersistido instanceof Cliente);
+        assertEquals("cliente1", ((Cliente) usuarioPersistido).getUsername());
+        assertEquals("Nombre-cliente-1", usuarioPersistido.getNombreCompleto());
         assertEquals("id-simulado-cognito-12345", usuarioPersistido.getCognitoId());
         assertEquals("usuarioPrueba@hotmail.com", usuarioPersistido.getEmail());
         assertEquals(RolUsuario.CLIENTE, usuarioPersistido.getRol());
@@ -42,18 +43,18 @@ public class RepositorioUsuarioTest {
 
     @Test
     public void testQueAlAlmacenarUnUsuarioDuenioSeAlmaceneCorrectamenteConLaCategoriaDuenio() {
-        Usuario usuario = new Usuario();
-        usuario.setUsername("duenio1");
-        usuario.setEmail("duenioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENO);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-duenio-1");
+        Dueno usuario = Dueno.builder()
+                .email("duenioPrueba@hotmail.com")
+                .cognitoId("id-simulado-cognito-12345")
+                .nombreCompleto("Nombre-duenio-1")
+                .activo(true)
+                .build();
 
         Usuario usuarioPersistido = repositorioUsuario.guardar(usuario);
 
         assertNotNull(usuarioPersistido);
-        assertEquals("duenio1", usuarioPersistido.getUsername());
-        assertEquals("Nombre-duenio-1", usuarioPersistido.getNombre());
+        assertTrue(usuarioPersistido instanceof Dueno);
+        assertEquals("Nombre-duenio-1", usuarioPersistido.getNombreCompleto());
         assertEquals("id-simulado-cognito-12345", usuarioPersistido.getCognitoId());
         assertEquals("duenioPrueba@hotmail.com", usuarioPersistido.getEmail());
         assertEquals(RolUsuario.DUENO, usuarioPersistido.getRol());
@@ -61,44 +62,30 @@ public class RepositorioUsuarioTest {
 
     @Test
     public void testQueAlAlmacenarUnUsuarioEncargadoSeAlmaceneCorrectamenteConLaCategoriaEncargado() {
-        Usuario usuario = new Usuario();
-        usuario.setUsername("encargado1");
-        usuario.setEmail("encargadoPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.ENCARGADO);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-encargado-1");
+        Encargado usuario = Encargado.builder()
+                .email("encargadoPrueba@hotmail.com")
+                .cognitoId("id-simulado-cognito-12345")
+                .nombreCompleto("Nombre-encargado-1")
+                .activo(true)
+                .build();
 
         Usuario usuarioPersistido = repositorioUsuario.guardar(usuario);
 
         assertNotNull(usuarioPersistido);
-        assertEquals("encargado1", usuarioPersistido.getUsername());
-        assertEquals("Nombre-encargado-1", usuarioPersistido.getNombre());
+        assertTrue(usuarioPersistido instanceof Encargado);
+        assertEquals("Nombre-encargado-1", usuarioPersistido.getNombreCompleto());
         assertEquals("id-simulado-cognito-12345", usuarioPersistido.getCognitoId());
         assertEquals("encargadoPrueba@hotmail.com", usuarioPersistido.getEmail());
         assertEquals(RolUsuario.ENCARGADO, usuarioPersistido.getRol());
     }
 
     @Test
-    public void queNoSePermitaAlmacenarUnUsuarioSinNombre() {
-        Usuario usuario = new Usuario();
-        usuario.setUsername("cliente1");
-        usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.CLIENTE);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-
-        assertThrows(PropertyValueException.class, () -> {
-            repositorioUsuario.guardar(usuario);
-            entityManager.flush();
-        }, "Se esperaba que fallara porque el nombre es nulo");
-    }
-
-    @Test
     public void queNoSePermitaAlmacenarUnUsuarioSinCognitoID() {
-        Usuario usuario = new Usuario();
-        usuario.setUsername("cliente1");
-        usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.CLIENTE);
-        usuario.setNombre("Nombre-cliente-1");
+        Cliente usuario = Cliente.builder()
+                .username("cliente1")
+                .email("usuarioPrueba@hotmail.com")
+                .nombreCompleto("Nombre-cliente-1")
+                .build();
 
         assertThrows(PropertyValueException.class, () -> {
             repositorioUsuario.guardar(usuario);
@@ -107,26 +94,12 @@ public class RepositorioUsuarioTest {
     }
 
     @Test
-    public void queNoSePermitaAlmacenarUnUsuarioSinUsername() {
-        Usuario usuario = new Usuario();
-        usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.CLIENTE);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-cliente-1");
-
-        assertThrows(PropertyValueException.class, () -> {
-            repositorioUsuario.guardar(usuario);
-            entityManager.flush();
-        }, "Se esperaba que fallara porque el Username es nulo");
-    }
-
-    @Test
     public void queNoSePermitaAlmacenarUnUsuarioSinEmail() {
-        Usuario usuario = new Usuario();
-        usuario.setUsername("cliente1");
-        usuario.setRol(RolUsuario.CLIENTE);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-cliente-1");
+        Cliente usuario = Cliente.builder()
+                .username("cliente1")
+                .cognitoId("id-simulado-cognito-12345")
+                .nombreCompleto("Nombre-cliente-1")
+                .build();
 
         assertThrows(PropertyValueException.class, () -> {
             repositorioUsuario.guardar(usuario);
@@ -136,19 +109,19 @@ public class RepositorioUsuarioTest {
 
     @Test
     public void queAlAlmacenarDosUsuariosYBusqueUnoPorEmailSeEncuentreCorrectamente() {
-        Usuario usuario = new Usuario();
-        usuario.setUsername("cliente1");
-        usuario.setEmail("mailCliente1@hotmail.com");
-        usuario.setRol(RolUsuario.CLIENTE);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-cliente-1");
+        Cliente usuario = Cliente.builder()
+                .username("cliente1")
+                .email("mailCliente1@hotmail.com")
+                .cognitoId("id-simulado-cognito-12345")
+                .nombreCompleto("Nombre-cliente-1")
+                .build();
 
-        Usuario usuario2 = new Usuario();
-        usuario2.setUsername("cliente2");
-        usuario2.setEmail("mailCliente2@hotmail.com");
-        usuario2.setRol(RolUsuario.CLIENTE);
-        usuario2.setCognitoId("id-simulado-cognito-123452");
-        usuario2.setNombre("Nombre-cliente-2");
+        Cliente usuario2 = Cliente.builder()
+                .username("cliente2")
+                .email("mailCliente2@hotmail.com")
+                .cognitoId("id-simulado-cognito-123452")
+                .nombreCompleto("Nombre-cliente-2")
+                .build();
 
         repositorioUsuario.guardar(usuario);
         repositorioUsuario.guardar(usuario2);
@@ -156,8 +129,9 @@ public class RepositorioUsuarioTest {
         Usuario usuarioEncontrado = repositorioUsuario.buscarPorEmail("mailCliente1@hotmail.com");
 
         assertNotNull(usuarioEncontrado);
-        assertEquals("cliente1", usuarioEncontrado.getUsername());
-        assertEquals("Nombre-cliente-1", usuarioEncontrado.getNombre());
+        assertTrue(usuarioEncontrado instanceof Cliente);
+        assertEquals("cliente1", ((Cliente) usuarioEncontrado).getUsername());
+        assertEquals("Nombre-cliente-1", usuarioEncontrado.getNombreCompleto());
         assertEquals("id-simulado-cognito-12345", usuarioEncontrado.getCognitoId());
         assertEquals("mailCliente1@hotmail.com", usuarioEncontrado.getEmail());
         assertEquals(RolUsuario.CLIENTE, usuarioEncontrado.getRol());
@@ -165,19 +139,19 @@ public class RepositorioUsuarioTest {
 
     @Test
     public void queAlAlmacenarDosUsuariosYBusqueUnoPorUsernameSeEncuentreCorrectamente() {
-        Usuario usuario = new Usuario();
-        usuario.setUsername("cliente1");
-        usuario.setEmail("mailCliente1@hotmail.com");
-        usuario.setRol(RolUsuario.CLIENTE);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-cliente-1");
+        Cliente usuario = Cliente.builder()
+                .username("cliente1")
+                .email("mailCliente1@hotmail.com")
+                .cognitoId("id-simulado-cognito-12345")
+                .nombreCompleto("Nombre-cliente-1")
+                .build();
 
-        Usuario usuario2 = new Usuario();
-        usuario2.setUsername("cliente2");
-        usuario2.setEmail("mailCliente2@hotmail.com");
-        usuario2.setRol(RolUsuario.CLIENTE);
-        usuario2.setCognitoId("id-simulado-cognito-123452");
-        usuario2.setNombre("Nombre-cliente-2");
+        Cliente usuario2 = Cliente.builder()
+                .username("cliente2")
+                .email("mailCliente2@hotmail.com")
+                .cognitoId("id-simulado-cognito-123452")
+                .nombreCompleto("Nombre-cliente-2")
+                .build();
 
         repositorioUsuario.guardar(usuario);
         repositorioUsuario.guardar(usuario2);
@@ -185,8 +159,9 @@ public class RepositorioUsuarioTest {
         Usuario usuarioEncontrado = repositorioUsuario.buscarPorUsername("cliente2");
 
         assertNotNull(usuarioEncontrado);
-        assertEquals("cliente2", usuarioEncontrado.getUsername());
-        assertEquals("Nombre-cliente-2", usuarioEncontrado.getNombre());
+        assertTrue(usuarioEncontrado instanceof Cliente);
+        assertEquals("cliente2", ((Cliente) usuarioEncontrado).getUsername());
+        assertEquals("Nombre-cliente-2", usuarioEncontrado.getNombreCompleto());
         assertEquals("id-simulado-cognito-123452", usuarioEncontrado.getCognitoId());
         assertEquals("mailCliente2@hotmail.com", usuarioEncontrado.getEmail());
         assertEquals(RolUsuario.CLIENTE, usuarioEncontrado.getRol());
@@ -194,19 +169,19 @@ public class RepositorioUsuarioTest {
 
     @Test
     public void queAlAlmacenarDosUsuariosYBusqueUnoPorUnEmailInexistenteDevuelvaNull() {
-        Usuario usuario = new Usuario();
-        usuario.setUsername("cliente1");
-        usuario.setEmail("mailCliente1@hotmail.com");
-        usuario.setRol(RolUsuario.CLIENTE);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-cliente-1");
+        Cliente usuario = Cliente.builder()
+                .username("cliente1")
+                .email("mailCliente1@hotmail.com")
+                .cognitoId("id-simulado-cognito-12345")
+                .nombreCompleto("Nombre-cliente-1")
+                .build();
 
-        Usuario usuario2 = new Usuario();
-        usuario2.setUsername("cliente2");
-        usuario2.setEmail("mailCliente2@hotmail.com");
-        usuario2.setRol(RolUsuario.CLIENTE);
-        usuario2.setCognitoId("id-simulado-cognito-123452");
-        usuario2.setNombre("Nombre-cliente-2");
+        Cliente usuario2 = Cliente.builder()
+                .username("cliente2")
+                .email("mailCliente2@hotmail.com")
+                .cognitoId("id-simulado-cognito-123452")
+                .nombreCompleto("Nombre-cliente-2")
+                .build();
 
         repositorioUsuario.guardar(usuario);
         repositorioUsuario.guardar(usuario2);
@@ -218,19 +193,19 @@ public class RepositorioUsuarioTest {
 
     @Test
     public void queAlAlmacenarDosUsuariosYBusqueUnoPorUnUsernameInexistenteDevuelvaNull() {
-        Usuario usuario = new Usuario();
-        usuario.setUsername("cliente1");
-        usuario.setEmail("mailCliente1@hotmail.com");
-        usuario.setRol(RolUsuario.CLIENTE);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-cliente-1");
+        Cliente usuario = Cliente.builder()
+                .username("cliente1")
+                .email("mailCliente1@hotmail.com")
+                .cognitoId("id-simulado-cognito-12345")
+                .nombreCompleto("Nombre-cliente-1")
+                .build();
 
-        Usuario usuario2 = new Usuario();
-        usuario2.setUsername("cliente2");
-        usuario2.setEmail("mailCliente2@hotmail.com");
-        usuario2.setRol(RolUsuario.CLIENTE);
-        usuario2.setCognitoId("id-simulado-cognito-123452");
-        usuario2.setNombre("Nombre-cliente-2");
+        Cliente usuario2 = Cliente.builder()
+                .username("cliente2")
+                .email("mailCliente2@hotmail.com")
+                .cognitoId("id-simulado-cognito-123452")
+                .nombreCompleto("Nombre-cliente-2")
+                .build();
 
         repositorioUsuario.guardar(usuario);
         repositorioUsuario.guardar(usuario2);

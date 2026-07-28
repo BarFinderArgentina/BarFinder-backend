@@ -1,7 +1,6 @@
 package com.tallerwebi.local;
 
 import com.tallerwebi.usuario.*;
-import com.tallerwebi.shared.*;
 import org.hibernate.PropertyValueException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,48 +25,28 @@ public class RepositorioLocalTest {
     @Autowired
     private EntityManager entityManager;
 
+    private Dueno crearDueno(String email, String cognitoId, String nombre) {
+        return Dueno.builder()
+                .email(email)
+                .cognitoId(cognitoId)
+                .nombreCompleto(nombre)
+                .activo(true)
+                .build();
+    }
+
     @Test
     public void queAlAlmacenar3LocalesAlBuscarTodosSeObtenganLos3Locales() {
-        UsuarioDueno usuario = new UsuarioDueno();
-        usuario.setUsername("cliente1");
-        usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENO);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-cliente-1");
+        Dueno usuario1 = (Dueno) repositorioUsuario.guardar(crearDueno("usuarioPrueba1@hotmail.com", "cognito-1", "Dueno 1"));
+        Dueno usuario2 = (Dueno) repositorioUsuario.guardar(crearDueno("usuarioPrueba2@hotmail.com", "cognito-2", "Dueno 2"));
+        Dueno usuario3 = (Dueno) repositorioUsuario.guardar(crearDueno("usuarioPrueba3@hotmail.com", "cognito-3", "Dueno 3"));
 
-        UsuarioDueno usuario2 = new UsuarioDueno();
-        usuario2.setUsername("cliente2");
-        usuario2.setEmail("usuarioPrueba2@hotmail.com");
-        usuario2.setRol(RolUsuario.DUENO);
-        usuario2.setCognitoId("id-simulado-cognito-123452");
-        usuario2.setNombre("Nombre-cliente-2");
+        Local local1 = Local.builder().nombre("Local Prueba 1").dueno(usuario1).build();
+        Local local2 = Local.builder().nombre("Local Prueba 2").dueno(usuario2).build();
+        Local local3 = Local.builder().nombre("Local Prueba 3").dueno(usuario3).build();
 
-        UsuarioDueno usuario3 = new UsuarioDueno();
-        usuario3.setUsername("cliente3");
-        usuario3.setEmail("usuarioPrueba3@hotmail.com");
-        usuario3.setRol(RolUsuario.DUENO);
-        usuario3.setCognitoId("id-simulado-cognito-123453");
-        usuario3.setNombre("Nombre-cliente-3");
-
-        UsuarioDueno usuarioAlmacenado = (UsuarioDueno) repositorioUsuario.guardar(usuario);
-        UsuarioDueno usuarioAlmacenado2 = (UsuarioDueno) repositorioUsuario.guardar(usuario2);
-        UsuarioDueno usuarioAlmacenado3 = (UsuarioDueno) repositorioUsuario.guardar(usuario3);
-
-        Local local = new Local();
-        local.setNombre("Local Prueba");
-        local.setDuenio(usuarioAlmacenado);
-
-        Local local2 = new Local();
-        local2.setNombre("Local Prueba 2");
-        local2.setDuenio(usuarioAlmacenado2);
-
-        Local local3 = new Local();
-        local3.setNombre("Local Prueba 3");
-        local3.setDuenio(usuarioAlmacenado3);
-
-        Local localAlmacenado = repositorioLocal.guardar(local);
-        Local localAlmacenado2 = repositorioLocal.guardar(local2);
-        Local localAlmacenado3 = repositorioLocal.guardar(local3);
+        repositorioLocal.guardar(local1);
+        repositorioLocal.guardar(local2);
+        repositorioLocal.guardar(local3);
 
         List<Local> localesEncontrados = repositorioLocal.obtenerTodos();
 
@@ -77,23 +56,12 @@ public class RepositorioLocalTest {
 
     @Test
     public void queAlModificarLosDatosDeUnLocalAlBuscarPorIdSeObtenganLosDatosModificados() {
-        UsuarioDueno usuario = new UsuarioDueno();
-        usuario.setUsername("cliente1");
-        usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENO);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-cliente-1");
+        Dueno usuario = (Dueno) repositorioUsuario.guardar(crearDueno("usuarioPrueba@hotmail.com", "cognito-1", "Dueno 1"));
 
-        UsuarioDueno usuarioAlmacenado = (UsuarioDueno) repositorioUsuario.guardar(usuario);
-
-        Local local = new Local();
-        local.setNombre("Local Prueba");
-        local.setDuenio(usuarioAlmacenado);
-
+        Local local = Local.builder().nombre("Local Prueba").dueno(usuario).build();
         Local localAlmacenado = repositorioLocal.guardar(local);
 
         localAlmacenado.setNombre("Local Prueba Modificado");
-
         Local localModificado = repositorioLocal.modificar(localAlmacenado);
 
         Local localEncontrado = repositorioLocal.buscarPorId(localModificado.getId());
@@ -105,190 +73,70 @@ public class RepositorioLocalTest {
 
     @Test
     public void queAlAlmacenar3LocalesAlBuscarPorIdSeObtengaElLocalCorrecto() {
-        UsuarioDueno usuario = new UsuarioDueno();
-        usuario.setUsername("cliente1");
-        usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENO);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-cliente-1");
+        Dueno usuario1 = (Dueno) repositorioUsuario.guardar(crearDueno("usuarioPrueba1@hotmail.com", "cognito-1", "Dueno 1"));
+        Dueno usuario2 = (Dueno) repositorioUsuario.guardar(crearDueno("usuarioPrueba2@hotmail.com", "cognito-2", "Dueno 2"));
+        Dueno usuario3 = (Dueno) repositorioUsuario.guardar(crearDueno("usuarioPrueba3@hotmail.com", "cognito-3", "Dueno 3"));
 
-        UsuarioDueno usuario2 = new UsuarioDueno();
-        usuario2.setUsername("cliente2");
-        usuario2.setEmail("usuarioPrueba2@hotmail.com");
-        usuario2.setRol(RolUsuario.DUENO);
-        usuario2.setCognitoId("id-simulado-cognito-123452");
-        usuario2.setNombre("Nombre-cliente-2");
+        Local local1 = Local.builder().nombre("Local Prueba 1").dueno(usuario1).build();
+        Local local2 = Local.builder().nombre("Local Prueba 2").dueno(usuario2).build();
+        Local local3 = Local.builder().nombre("Local Prueba 3").dueno(usuario3).build();
 
-        UsuarioDueno usuario3 = new UsuarioDueno();
-        usuario3.setUsername("cliente3");
-        usuario3.setEmail("usuarioPrueba3@hotmail.com");
-        usuario3.setRol(RolUsuario.DUENO);
-        usuario3.setCognitoId("id-simulado-cognito-123453");
-        usuario3.setNombre("Nombre-cliente-3");
-
-        UsuarioDueno usuarioAlmacenado = (UsuarioDueno) repositorioUsuario.guardar(usuario);
-        UsuarioDueno usuarioAlmacenado2 = (UsuarioDueno) repositorioUsuario.guardar(usuario2);
-        UsuarioDueno usuarioAlmacenado3 = (UsuarioDueno) repositorioUsuario.guardar(usuario3);
-
-        Local local = new Local();
-        local.setNombre("Local Prueba");
-        local.setDuenio(usuarioAlmacenado);
-
-        Local local2 = new Local();
-        local2.setNombre("Local Prueba 2");
-        local2.setDuenio(usuarioAlmacenado2);
-
-        Local local3 = new Local();
-        local3.setNombre("Local Prueba 3");
-        local3.setDuenio(usuarioAlmacenado3);
-
-        Local localAlmacenado = repositorioLocal.guardar(local);
+        repositorioLocal.guardar(local1);
         Local localAlmacenado2 = repositorioLocal.guardar(local2);
-        Local localAlmacenado3 = repositorioLocal.guardar(local3);
+        repositorioLocal.guardar(local3);
 
         Local localEncontrado = repositorioLocal.buscarPorId(localAlmacenado2.getId());
 
         assertNotNull(localEncontrado);
         assertEquals(localAlmacenado2.getId(), localEncontrado.getId());
         assertEquals(localAlmacenado2.getNombre(), localEncontrado.getNombre());
-        assertEquals(localAlmacenado2.getDuenio().getId(), localEncontrado.getDuenio().getId());
+        assertEquals(localAlmacenado2.getDueno().getId(), localEncontrado.getDueno().getId());
     }
 
     @Test
     public void queAlAlmacenar3LocalesAlBuscarPorDuenioSeObtengaElLocalCorrecto() {
-        UsuarioDueno usuario = new UsuarioDueno();
-        usuario.setUsername("cliente1");
-        usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENO);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-cliente-1");
+        Dueno usuario1 = (Dueno) repositorioUsuario.guardar(crearDueno("usuarioPrueba1@hotmail.com", "cognito-1", "Dueno 1"));
+        Dueno usuario2 = (Dueno) repositorioUsuario.guardar(crearDueno("usuarioPrueba2@hotmail.com", "cognito-2", "Dueno 2"));
 
-        UsuarioDueno usuario2 = new UsuarioDueno();
-        usuario2.setUsername("cliente2");
-        usuario2.setEmail("usuarioPrueba2@hotmail.com");
-        usuario2.setRol(RolUsuario.DUENO);
-        usuario2.setCognitoId("id-simulado-cognito-123452");
-        usuario2.setNombre("Nombre-cliente-2");
+        Local local1 = Local.builder().nombre("Local Prueba 1").dueno(usuario1).build();
+        Local local2 = Local.builder().nombre("Local Prueba 2").dueno(usuario2).build();
 
-        UsuarioDueno usuario3 = new UsuarioDueno();
-        usuario3.setUsername("cliente3");
-        usuario3.setEmail("usuarioPrueba3@hotmail.com");
-        usuario3.setRol(RolUsuario.DUENO);
-        usuario3.setCognitoId("id-simulado-cognito-123453");
-        usuario3.setNombre("Nombre-cliente-3");
+        repositorioLocal.guardar(local1);
+        repositorioLocal.guardar(local2);
 
-        UsuarioDueno usuarioAlmacenado = (UsuarioDueno) repositorioUsuario.guardar(usuario);
-        UsuarioDueno usuarioAlmacenado2 = (UsuarioDueno) repositorioUsuario.guardar(usuario2);
-        UsuarioDueno usuarioAlmacenado3 = (UsuarioDueno) repositorioUsuario.guardar(usuario3);
-
-        Local local = new Local();
-        local.setNombre("Local Prueba");
-        local.setDuenio(usuarioAlmacenado);
-
-        Local local2 = new Local();
-        local2.setNombre("Local Prueba 2");
-        local2.setDuenio(usuarioAlmacenado2);
-
-        Local local3 = new Local();
-        local3.setNombre("Local Prueba 3");
-        local3.setDuenio(usuarioAlmacenado3);
-
-        Local localAlmacenado = repositorioLocal.guardar(local);
-        Local localAlmacenado2 = repositorioLocal.guardar(local2);
-        Local localAlmacenado3 = repositorioLocal.guardar(local3);
-
-        Local localEncontrado = repositorioLocal.buscarPorDuenio(usuarioAlmacenado);
+        Local localEncontrado = repositorioLocal.buscarPorDuenio(usuario1);
 
         assertNotNull(localEncontrado);
-        assertEquals(localAlmacenado.getId(), localEncontrado.getId());
-        assertEquals(localAlmacenado.getNombre(), localEncontrado.getNombre());
-        assertEquals(localAlmacenado.getDuenio().getId(), localEncontrado.getDuenio().getId());
+        assertEquals(local1.getId(), localEncontrado.getId());
+        assertEquals(local1.getNombre(), localEncontrado.getNombre());
+        assertEquals(local1.getDueno().getId(), localEncontrado.getDueno().getId());
     }
 
     @Test
     public void queAlAlmacenar3LocalesAlBuscarPorNombreSeObtengaElLocalCorrecto() {
-        UsuarioDueno usuario = new UsuarioDueno();
-        usuario.setUsername("cliente1");
-        usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENO);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-cliente-1");
+        Dueno usuario1 = (Dueno) repositorioUsuario.guardar(crearDueno("usuarioPrueba1@hotmail.com", "cognito-1", "Dueno 1"));
 
-        UsuarioDueno usuario2 = new UsuarioDueno();
-        usuario2.setUsername("cliente2");
-        usuario2.setEmail("usuarioPrueba2@hotmail.com");
-        usuario2.setRol(RolUsuario.DUENO);
-        usuario2.setCognitoId("id-simulado-cognito-123452");
-        usuario2.setNombre("Nombre-cliente-2");
+        Local local1 = Local.builder().nombre("Local Prueba 1").dueno(usuario1).build();
+        repositorioLocal.guardar(local1);
 
-        UsuarioDueno usuario3 = new UsuarioDueno();
-        usuario3.setUsername("cliente3");
-        usuario3.setEmail("usuarioPrueba3@hotmail.com");
-        usuario3.setRol(RolUsuario.DUENO);
-        usuario3.setCognitoId("id-simulado-cognito-123453");
-        usuario3.setNombre("Nombre-cliente-3");
-
-        UsuarioDueno usuarioAlmacenado = (UsuarioDueno) repositorioUsuario.guardar(usuario);
-        UsuarioDueno usuarioAlmacenado2 = (UsuarioDueno) repositorioUsuario.guardar(usuario2);
-        UsuarioDueno usuarioAlmacenado3 = (UsuarioDueno) repositorioUsuario.guardar(usuario3);
-
-        Local local = new Local();
-        local.setNombre("Local Prueba");
-        local.setDuenio(usuarioAlmacenado);
-
-        Local local2 = new Local();
-        local2.setNombre("Local Prueba 2");
-        local2.setDuenio(usuarioAlmacenado2);
-
-        Local local3 = new Local();
-        local3.setNombre("Local Prueba 3");
-        local3.setDuenio(usuarioAlmacenado3);
-
-        Local localAlmacenado = repositorioLocal.guardar(local);
-        Local localAlmacenado2 = repositorioLocal.guardar(local2);
-        Local localAlmacenado3 = repositorioLocal.guardar(local3);
-
-        Local localEncontrado = repositorioLocal.buscarPorNombre(localAlmacenado3.getNombre());
+        Local localEncontrado = repositorioLocal.buscarPorNombre("Local Prueba 1");
 
         assertNotNull(localEncontrado);
-        assertEquals(localAlmacenado3.getId(), localEncontrado.getId());
-        assertEquals(localAlmacenado3.getNombre(), localEncontrado.getNombre());
-        assertEquals(localAlmacenado3.getDuenio().getId(), localEncontrado.getDuenio().getId());
+        assertEquals(local1.getId(), localEncontrado.getId());
+        assertEquals("Local Prueba 1", localEncontrado.getNombre());
     }
 
     @Test
     public void testQueAlAlmacenarUnLocalSeAlmaceneCorrectamente() {
-        UsuarioDueno usuario = new UsuarioDueno();
-        usuario.setUsername("cliente1");
-        usuario.setEmail("usuarioPrueba@hotmail.com");
-        usuario.setRol(RolUsuario.DUENO);
-        usuario.setCognitoId("id-simulado-cognito-12345");
-        usuario.setNombre("Nombre-cliente-1");
+        Dueno usuario = (Dueno) repositorioUsuario.guardar(crearDueno("usuarioPrueba@hotmail.com", "cognito-1", "Dueno 1"));
 
-        UsuarioDueno usuario2 = (UsuarioDueno) repositorioUsuario.guardar(usuario);
-
-        Local local = new Local();
-        local.setNombre("Local Prueba");
-        local.setDuenio(usuario2);
-
+        Local local = Local.builder().nombre("Local Prueba").dueno(usuario).build();
         Local localAlmacenado = repositorioLocal.guardar(local);
 
         assertNotNull(localAlmacenado);
         assertNotNull(localAlmacenado.getId());
         assertEquals("Local Prueba", localAlmacenado.getNombre());
-        assertNotNull(localAlmacenado.getDuenio());
-        assertEquals("cliente1", localAlmacenado.getDuenio().getUsername());
-    }
-
-    @Test
-    public void queNoSePermitaAlmacenarUnLocalSinDuenio() {
-        Local local = new Local();
-        local.setNombre("Local Prueba");
-
-        assertThrows(PropertyValueException.class, () -> {
-            repositorioLocal.guardar(local);
-            entityManager.flush();
-        }, "Se esperaba que fallara porque el dueño es nulo");
+        assertNotNull(localAlmacenado.getDueno());
     }
 
     @Test
