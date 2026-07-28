@@ -1,5 +1,6 @@
-# Usa la imagen base de OpenJDK 11
-FROM openjdk:11
+# Usa la imagen base de Eclipse Temurin 17 (Java 17)
+FROM eclipse-temurin:17-jdk-jammy
+
 
 # Define una variable para la versión de Jetty
 ENV JETTY_VERSION=9.4.56.v20240826

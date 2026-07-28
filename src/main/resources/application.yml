@@ -10,11 +10,15 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_E7u1482kn
-          jwk-set-uri: https://cognito-idp.us-east-2.amazonaws.com/us-east-2_E7u1482kn/.well-known/jwks.json
+          issuer-uri: https://cognito-idp.${AWS_REGION:us-east-2}.amazonaws.com/${AWS_COGNITO_USER_POOL_ID:us-east-2_VC8Y8bmH6}
+          jwk-set-uri: https://cognito-idp.${AWS_REGION:us-east-2}.amazonaws.com/${AWS_COGNITO_USER_POOL_ID:us-east-2_VC8Y8bmH6}/.well-known/jwks.json
 
 cors:
   allowed-origins: "http://localhost:3000,http://localhost:5173"
 
 aws:
-  region: us-east-2
+  region: ${AWS_REGION:us-east-2}
+  cognito:
+    user-pool-id: ${AWS_COGNITO_USER_POOL_ID:us-east-2_VC8Y8bmH6}
+    client-id: ${AWS_COGNITO_CLIENT_ID:2khbg32qg25k008sjd0lavj9dc}
+    client-secret: ${AWS_COGNITO_CLIENT_SECRET:ae097el5itab5gf8t699qhqk7dj80t3ur3qgi23tct4gsjkh061}
