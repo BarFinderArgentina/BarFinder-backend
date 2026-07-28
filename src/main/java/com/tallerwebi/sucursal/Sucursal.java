@@ -35,8 +35,8 @@ public class Sucursal {
     @Column(name = "qr_token", unique = true)
     private String qrToken;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_local")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_local", nullable = false)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Local local;
