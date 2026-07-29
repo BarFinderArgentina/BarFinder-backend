@@ -9,5 +9,6 @@ public interface ServicioAutenticacion {
     AuthenticationResultType initiateAuth(String username, String password);
     void confirmarCuenta(String email, String codigoValidacion);
     void reenviarCodigoValidacion(String email);
+    void cambiarPassword(String accessToken, String passwordActual, String nuevaPassword);
 }
 

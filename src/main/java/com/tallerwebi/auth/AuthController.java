@@ -1,5 +1,6 @@
 package com.tallerwebi.auth;
 
+import com.tallerwebi.auth.dto.CambiarPasswordRequestDTO;
 import com.tallerwebi.auth.dto.ConfirmacionCuentaRequestDTO;
 import com.tallerwebi.auth.dto.LoginRequestDTO;
 import com.tallerwebi.auth.dto.LoginResponseDTO;
@@ -86,6 +87,21 @@ public class AuthController {
         try {
             servicioAutenticacion.reenviarCodigoValidacion(request.getEmail());
             return ResponseEntity.ok(new MensajeResponseDTO("Código de verificación reenviado exitosamente."));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(new ErrorResponseDTO(e.getMessage()));
+        }
+    }
+
+    @PostMapping("/cambiar-password")
+    public ResponseEntity<?> cambiarPassword(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @Valid @RequestBody CambiarPasswordRequestDTO request) {
+        try {
+            String accessToken = authHeader != null && authHeader.startsWith("Bearer ")
+                    ? authHeader.substring(7)
+                    : null;
+            servicioAutenticacion.cambiarPassword(accessToken, request.getPasswordActual(), request.getNuevaPassword());
+            return ResponseEntity.ok(new MensajeResponseDTO("Contraseña actualizada exitosamente."));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(new ErrorResponseDTO(e.getMessage()));
         }

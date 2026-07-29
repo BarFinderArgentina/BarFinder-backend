@@ -32,6 +32,12 @@ public abstract class Usuario {
     @Column(name = "nombre_completo")
     private String nombreCompleto;
 
+    @Column(name = "telefono")
+    private String telefono;
+
+    @Column(name = "foto_perfil_url")
+    private String fotoPerfilUrl;
+
     @Column(name = "fecha_registro")
     private LocalDate fechaRegistro;
 

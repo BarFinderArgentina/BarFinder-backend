@@ -221,8 +221,14 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
                 }
                 throw e;
             }
+        } catch (NotAuthorizedException | UserNotFoundException e) {
+            throw new RuntimeException("El usuario o contraseña son incorrectos", e);
         } catch (CognitoIdentityProviderException e) {
-            throw new RuntimeException("Error en la autenticación con Cognito (InitiateAuth): " + e.awsErrorDetails().errorMessage(), e);
+            String errorMsg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
+            if (errorMsg != null && (errorMsg.contains("Incorrect username or password") || errorMsg.contains("User does not exist") || errorMsg.contains("NotAuthorized"))) {
+                throw new RuntimeException("El usuario o contraseña son incorrectos", e);
+            }
+            throw new RuntimeException("Error en la autenticación con Cognito (InitiateAuth): " + errorMsg, e);
         }
     }
 
@@ -260,6 +266,32 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
             cognitoClient.resendConfirmationCode(resendRequest);
         } catch (CognitoIdentityProviderException e) {
             throw new RuntimeException("Error al reenviar el código de verificación: " + e.awsErrorDetails().errorMessage(), e);
+        }
+    }
+
+    @Override
+    public void cambiarPassword(String accessToken, String passwordActual, String nuevaPassword) {
+        if (accessToken == null || accessToken.isBlank()) {
+            throw new RuntimeException("Se requiere el token de acceso del usuario para cambiar la contraseña.");
+        }
+        try {
+            ChangePasswordRequest request = ChangePasswordRequest.builder()
+                    .previousPassword(passwordActual)
+                    .proposedPassword(nuevaPassword)
+                    .accessToken(accessToken)
+                    .build();
+
+            cognitoClient.changePassword(request);
+        } catch (NotAuthorizedException e) {
+            throw new RuntimeException("La contraseña actual ingresada es incorrecta.");
+        } catch (InvalidPasswordException e) {
+            throw new RuntimeException("La nueva contraseña no cumple con las políticas de seguridad requeridas.");
+        } catch (CognitoIdentityProviderException e) {
+            String msg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
+            if (msg != null && (msg.toLowerCase().contains("incorrect") || msg.toLowerCase().contains("password"))) {
+                throw new RuntimeException("La contraseña actual ingresada es incorrecta.");
+            }
+            throw new RuntimeException("Error al cambiar la contraseña: " + msg, e);
         }
     }
 }
