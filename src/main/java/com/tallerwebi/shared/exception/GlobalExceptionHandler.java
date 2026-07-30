@@ -1,6 +1,8 @@
 package com.tallerwebi.shared.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -12,6 +14,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
      * Captura de excepciones de conflicto por email o username duplicado (409 Conflict).
@@ -29,14 +33,14 @@ public class GlobalExceptionHandler {
 
     /**
      * Captura genérica de excepciones no controladas (500 Internal Server Error).
-     * Mantiene la seguridad de la API al no exponer el stacktrace de error al cliente.
      */
     @ExceptionHandler({Exception.class, RuntimeException.class})
     public ResponseEntity<ApiErrorResponse> handleGenericException(Exception ex, HttpServletRequest request) {
+        LOGGER.error("Excepción no capturada en endpoint " + request.getRequestURI(), ex);
         ApiErrorResponse errorResponse = new ApiErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                 HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
-                "Ha ocurrido un error interno en el servidor.",
+                ex.getMessage() != null ? ex.getMessage() : "Ha ocurrido un error interno en el servidor.",
                 request.getRequestURI()
         );
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
