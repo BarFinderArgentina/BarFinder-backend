@@ -43,4 +43,16 @@ public class RepositorioPuntuacionImpl implements RepositorioPuntuacion {
             entityManager.remove(puntuacion);
         }
     }
+
+    @Override
+    public Double calcularPromedioPorItemMenuSucursal(java.util.UUID idItemMenuSucursal) {
+        if (idItemMenuSucursal == null) {
+            return 0.0;
+        }
+        Double promedio = entityManager.createQuery(
+                "SELECT AVG(p.puntaje) FROM Puntuacion p WHERE p.itemMenuSucursal.id = :idItemMenuSucursal", Double.class)
+                .setParameter("idItemMenuSucursal", idItemMenuSucursal)
+                .getSingleResult();
+        return promedio != null ? promedio : 0.0;
+    }
 }

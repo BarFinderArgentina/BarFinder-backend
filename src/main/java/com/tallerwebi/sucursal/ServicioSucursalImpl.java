@@ -214,6 +214,44 @@ public class ServicioSucursalImpl implements ServicioSucursal {
         }
     }
 
+    @Override
+    public List<ResultadoBusquedaItemDTO> buscarPorItemOrdenadoPorCalificacion(String query) {
+        if (query == null || query.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<ItemMenuSucursal> lista = repositorioSucursal.buscarPorItemOrdenadoPorCalificacion(query.trim());
+        List<ResultadoBusquedaItemDTO> resultados = new ArrayList<>();
+
+        for (ItemMenuSucursal ims : lista) {
+            String direccionTexto = "";
+            String localidad = "";
+            if (ims.getSucursal() != null && ims.getSucursal().getDireccion() != null) {
+                if (ims.getSucursal().getDireccion().getDireccionTexto() != null) {
+                    direccionTexto = ims.getSucursal().getDireccion().getDireccionTexto();
+                }
+                if (ims.getSucursal().getDireccion().getLocalidad() != null) {
+                    localidad = ims.getSucursal().getDireccion().getLocalidad();
+                }
+            }
+
+            resultados.add(ResultadoBusquedaItemDTO.builder()
+                    .idSucursal(ims.getSucursal() != null ? ims.getSucursal().getId() : null)
+                    .nombreSucursal(ims.getSucursal() != null ? ims.getSucursal().getNombre() : "")
+                    .direccion(direccionTexto)
+                    .localidad(localidad)
+                    .imagenUrl("")
+                    .idItem(ims.getItem() != null ? ims.getItem().getId() : null)
+                    .nombreItem(ims.getItem() != null ? ims.getItem().getNombre() : "")
+                    .descripcionItem(ims.getItem() != null ? ims.getItem().getDescripcion() : "")
+                    .precioItem(ims.getPrecio() != null ? ims.getPrecio() : 0.0)
+                    .promedioItem(ims.getPromedio() != null ? ims.getPromedio() : 0.0)
+                    .promedioSucursal(0.0)
+                    .build());
+        }
+
+        return resultados;
+    }
+
     private Dueno validarYObtenerDueno(String emailDueno) {
         Usuario usuario = repositorioUsuario.buscarPorEmail(emailDueno);
         if (!(usuario instanceof Dueno dueno)) {

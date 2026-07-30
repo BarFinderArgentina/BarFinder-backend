@@ -22,7 +22,13 @@ public class ServicioPuntuacionImpl implements ServicioPuntuacion {
 
     @Override
     public Puntuacion registrarPuntuacion(Puntuacion puntuacion) {
-        return repositorioPuntuacion.guardar(puntuacion);
+        Puntuacion guardada = repositorioPuntuacion.guardar(puntuacion);
+        if (guardada != null && guardada.getItemMenuSucursal() != null) {
+            Double nuevoPromedio = repositorioPuntuacion.calcularPromedioPorItemMenuSucursal(
+                    guardada.getItemMenuSucursal().getId());
+            guardada.getItemMenuSucursal().setPromedio(nuevoPromedio);
+        }
+        return guardada;
     }
 
     @Override

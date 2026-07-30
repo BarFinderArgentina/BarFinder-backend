@@ -2,6 +2,7 @@ package com.tallerwebi.sucursal;
 
 import com.tallerwebi.sucursal.dto.MenuEdicionRequestDTO;
 import com.tallerwebi.sucursal.dto.MenuItemResponseDTO;
+import com.tallerwebi.sucursal.dto.ResultadoBusquedaItemDTO;
 import com.tallerwebi.sucursal.dto.SucursalRequestDTO;
 import com.tallerwebi.sucursal.dto.SucursalResponseDTO;
 
@@ -62,4 +63,11 @@ public interface ServicioSucursal {
      * @param emailDueno email extraído del JWT
      */
     void guardarMenuSucursal(UUID sucursalId, MenuEdicionRequestDTO request, String emailDueno);
+
+    /**
+     * Busca sucursales por coincidencia de trago o comida, ordenadas descendentemente por calificación del ítem.
+     *
+     * @param query término de búsqueda (ej. "IPA", "Hamburguesa")
+     */
+    List<ResultadoBusquedaItemDTO> buscarPorItemOrdenadoPorCalificacion(String query);
 }
