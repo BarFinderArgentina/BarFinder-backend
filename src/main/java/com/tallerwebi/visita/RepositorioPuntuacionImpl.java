@@ -46,7 +46,9 @@ public class RepositorioPuntuacionImpl implements RepositorioPuntuacion {
 
     @Override
     public Double calcularPromedioPorItemMenuSucursal(java.util.UUID idItemMenuSucursal) {
-        if (idItemMenuSucursal == null) return 0.0;
+        if (idItemMenuSucursal == null) {
+            return 0.0;
+        }
         Double promedio = entityManager.createQuery(
                 "SELECT AVG(p.puntaje) FROM Puntuacion p WHERE p.itemMenuSucursal.id = :idItemMenuSucursal", Double.class)
                 .setParameter("idItemMenuSucursal", idItemMenuSucursal)
