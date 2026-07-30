@@ -57,4 +57,19 @@ public class RepositorioSucursalImpl implements RepositorioSucursal {
                 .setParameter("idSucursal", idSucursal)
                 .getResultList();
     }
+
+    @Override
+    public List<ItemMenuSucursal> buscarPorItemOrdenadoPorCalificacion(String query) {
+        String patron = "%" + query.toLowerCase() + "%";
+        return entityManager.createQuery(
+                "SELECT ims FROM ItemMenuSucursal ims " +
+                "JOIN FETCH ims.item i " +
+                "JOIN FETCH ims.sucursal s " +
+                "WHERE (LOWER(i.nombre) LIKE :patron OR LOWER(i.descripcion) LIKE :patron) " +
+                "AND ims.activo = true AND ims.disponibilidad = true " +
+                "ORDER BY COALESCE(ims.promedio, 0.0) DESC, s.nombre ASC",
+                ItemMenuSucursal.class)
+                .setParameter("patron", patron)
+                .getResultList();
+    }
 }

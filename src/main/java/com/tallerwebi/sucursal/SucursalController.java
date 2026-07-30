@@ -186,6 +186,17 @@ public class SucursalController {
         }
     }
 
+    /**
+     * GET /api/v1/sucursales/buscar-por-item?query={termino}
+     * Búsqueda pública de sucursales por trago o comida, ordenadas por calificación promedio del ítem desc.
+     */
+    @GetMapping("/buscar-por-item")
+    public ResponseEntity<List<ResultadoBusquedaItemDTO>> buscarPorItem(
+            @RequestParam(value = "query", required = false, defaultValue = "") String query) {
+        List<ResultadoBusquedaItemDTO> resultados = servicioSucursal.buscarPorItemOrdenadoPorCalificacion(query);
+        return ResponseEntity.ok(resultados);
+    }
+
     // ══════════════════════════════════════════════════════════
     // HELPERS PRIVADOS
     // ══════════════════════════════════════════════════════════

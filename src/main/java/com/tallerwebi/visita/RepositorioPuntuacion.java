@@ -16,4 +16,6 @@ public interface RepositorioPuntuacion {
     Puntuacion modificar(Puntuacion puntuacion);
 
     void eliminar(Long id);
+
+    Double calcularPromedioPorItemMenuSucursal(java.util.UUID idItemMenuSucursal);
 }

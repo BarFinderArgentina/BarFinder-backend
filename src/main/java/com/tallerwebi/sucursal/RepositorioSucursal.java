@@ -27,4 +27,10 @@ public interface RepositorioSucursal {
      * Candidato principal a {@code @Cacheable} en la implementación.
      */
     List<ItemMenuSucursal> obtenerMenuPorSucursal(UUID idSucursal);
+
+    /**
+     * Busca ítems de menú de sucursales por coincidencia de nombre o descripción,
+     * ordenados descendentemente por la calificación promedio del ítem.
+     */
+    List<ItemMenuSucursal> buscarPorItemOrdenadoPorCalificacion(String query);
 }
