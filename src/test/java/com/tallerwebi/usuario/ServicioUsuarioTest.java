@@ -47,7 +47,7 @@ public class ServicioUsuarioTest {
     public void testQuePermitaRegistrarUnClienteExitosamente() {
         when(repositorioUsuarioMock.buscarPorEmail(datosBase.getEmail())).thenReturn(null);
         when(repositorioUsuarioMock.buscarPorUsername(datosBase.getUsername())).thenReturn(null);
-        when(servicioAutenticacionMock.registrarUsuario(datosBase.getEmail(), datosBase.getPassword(), "ROLE_CLIENTE"))
+        when(servicioAutenticacionMock.signUp(datosBase.getUsername(), datosBase.getEmail(), datosBase.getNombre(), datosBase.getPassword(), "ROLE_CLIENTE"))
                 .thenReturn("cognito-id-simulado");
 
         UsuarioResponseDTO response = servicioUsuario.registrarCliente(datosBase);
@@ -68,7 +68,7 @@ public class ServicioUsuarioTest {
     public void testQuePermitaRegistrarUnDuenoExitosamente() {
         when(repositorioUsuarioMock.buscarPorEmail(datosBase.getEmail())).thenReturn(null);
         when(repositorioUsuarioMock.buscarPorUsername(datosBase.getUsername())).thenReturn(null);
-        when(servicioAutenticacionMock.registrarUsuario(datosBase.getEmail(), datosBase.getPassword(), "ROLE_BAR"))
+        when(servicioAutenticacionMock.signUp(datosBase.getUsername(), datosBase.getEmail(), datosBase.getNombre(), datosBase.getPassword(), "ROLE_BAR"))
                 .thenReturn("cognito-id-dueno");
 
         UsuarioResponseDTO response = servicioUsuario.registrarDueno(datosBase);
@@ -91,7 +91,7 @@ public class ServicioUsuarioTest {
             servicioUsuario.registrarCliente(datosBase);
         });
 
-        verify(servicioAutenticacionMock, never()).registrarUsuario(anyString(), anyString(), anyString());
+        verify(servicioAutenticacionMock, never()).signUp(anyString(), anyString(), anyString(), anyString(), anyString());
         verify(repositorioUsuarioMock, never()).guardar(any(Usuario.class));
     }
 
@@ -106,7 +106,7 @@ public class ServicioUsuarioTest {
             servicioUsuario.registrarEncargado(datosBase);
         });
 
-        verify(servicioAutenticacionMock, never()).registrarUsuario(anyString(), anyString(), anyString());
+        verify(servicioAutenticacionMock, never()).signUp(anyString(), anyString(), anyString(), anyString(), anyString());
         verify(repositorioUsuarioMock, never()).guardar(any(Usuario.class));
     }
 
