@@ -1,5 +1,7 @@
 package com.tallerwebi.sucursal.dto;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -15,6 +17,7 @@ public class SucursalResponseDTO {
     private String nombre;
     private Long capacidad;
     private boolean aceptaReservas;
+    private List<String> vibeTags = new ArrayList<>();
 
     // ── Encargado ──────────────────────────────────────────
     private String emailEncargado;
@@ -44,6 +47,9 @@ public class SucursalResponseDTO {
 
     public boolean isAceptaReservas() { return aceptaReservas; }
     public void setAceptaReservas(boolean aceptaReservas) { this.aceptaReservas = aceptaReservas; }
+
+    public List<String> getVibeTags() { return vibeTags; }
+    public void setVibeTags(List<String> vibeTags) { this.vibeTags = vibeTags; }
 
     public String getEmailEncargado() { return emailEncargado; }
     public void setEmailEncargado(String emailEncargado) { this.emailEncargado = emailEncargado; }

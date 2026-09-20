@@ -46,6 +46,7 @@ public class ServicioItemImpl implements ServicioItem {
         Item item = new Item();
         item.setNombre(request.getNombre());
         item.setDescripcion(request.getDescripcion());
+        item.setUrlImagen(request.getUrlImagen());
         item.setLocal(local);
 
         Item persistido = repositorioItem.guardar(item);
@@ -82,6 +83,7 @@ public class ServicioItemImpl implements ServicioItem {
 
         itemOriginal.setNombre(request.getNombre());
         itemOriginal.setDescripcion(request.getDescripcion());
+        itemOriginal.setUrlImagen(request.getUrlImagen());
 
         Item modificado = repositorioItem.modificar(itemOriginal);
         return mapearAResponseDTO(modificado);
@@ -92,6 +94,7 @@ public class ServicioItemImpl implements ServicioItem {
         dto.setId(item.getId());
         dto.setNombre(item.getNombre());
         dto.setDescripcion(item.getDescripcion());
+        dto.setUrlImagen(item.getUrlImagen());
         return dto;
     }
 }

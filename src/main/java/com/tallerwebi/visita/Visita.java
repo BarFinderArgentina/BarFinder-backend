@@ -1,5 +1,6 @@
 package com.tallerwebi.visita;
 
+import com.tallerwebi.reserva.Reserva;
 import com.tallerwebi.sucursal.Sucursal;
 import com.tallerwebi.usuario.Cliente;
 import jakarta.persistence.*;
@@ -46,4 +47,8 @@ public class Visita {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Sucursal sucursal;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_reserva", nullable = true)
+    private Reserva reserva;
 }

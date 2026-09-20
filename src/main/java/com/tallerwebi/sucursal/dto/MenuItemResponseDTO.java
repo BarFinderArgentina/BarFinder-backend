@@ -15,6 +15,8 @@ public class MenuItemResponseDTO {
     private String categoria;    // Ej: "COMIDA - HAMBURGUESA"
     private double precio;
     private boolean activo;
+    private boolean agotado;
+    private String urlImagen;
     private double promedio;     // Puntuación promedio de ratings
 
     public MenuItemResponseDTO() {
@@ -38,6 +40,12 @@ public class MenuItemResponseDTO {
 
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
+
+    public boolean isAgotado() { return agotado; }
+    public void setAgotado(boolean agotado) { this.agotado = agotado; }
+
+    public String getUrlImagen() { return urlImagen; }
+    public void setUrlImagen(String urlImagen) { this.urlImagen = urlImagen; }
 
     public double getPromedio() { return promedio; }
     public void setPromedio(double promedio) { this.promedio = promedio; }

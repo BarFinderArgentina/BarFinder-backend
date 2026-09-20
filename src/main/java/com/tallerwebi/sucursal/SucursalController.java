@@ -198,6 +198,25 @@ public class SucursalController {
     }
 
     // ══════════════════════════════════════════════════════════
+    // PATCH /api/v1/sucursales/menu/items/{itemMenuId}/agotado
+    // Permite al Encargado o Dueño pausar o reactivar la venta de un ítem.
+    // ══════════════════════════════════════════════════════════
+
+    @PatchMapping("/menu/items/{itemMenuId}/agotado")
+    public ResponseEntity<?> actualizarAgotado(
+            @PathVariable UUID itemMenuId,
+            @RequestBody ActualizarAgotadoRequestDTO request,
+            @AuthenticationPrincipal Jwt jwt) {
+        try {
+            String emailUsuario = extraerEmail(jwt);
+            MenuItemResponseDTO actualizado = servicioSucursal.actualizarEstadoAgotado(itemMenuId, request.isAgotado(), emailUsuario);
+            return ResponseEntity.ok(actualizado);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(new ErrorResponseDTO(e.getMessage()));
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════
     // HELPERS PRIVADOS
     // ══════════════════════════════════════════════════════════
 

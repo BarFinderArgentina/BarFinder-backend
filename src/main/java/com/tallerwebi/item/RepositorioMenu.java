@@ -8,6 +8,7 @@ import java.util.UUID;
  * de cada ítem en cada sucursal (ItemMenuSucursal).
  */
 public interface RepositorioMenu {
+    ItemMenuSucursal buscarPorId(UUID id);
     ItemMenuSucursal buscarPorSucursalYItem(UUID sucursalId, UUID itemId);
     void guardarOActualizar(ItemMenuSucursal itemMenu);
     List<ItemMenuSucursal> buscarPorSucursal(UUID sucursalId);

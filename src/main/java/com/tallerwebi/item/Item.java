@@ -25,6 +25,9 @@ public class Item {
     @Column(name = "descripcion")
     private String descripcion;
 
+    @Column(name = "url_imagen")
+    private String urlImagen;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "clasificacion")
     private ClasificacionItem clasificacion;

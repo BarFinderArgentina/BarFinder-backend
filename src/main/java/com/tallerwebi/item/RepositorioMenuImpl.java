@@ -18,6 +18,11 @@ public class RepositorioMenuImpl implements RepositorioMenu {
     private EntityManager entityManager;
 
     @Override
+    public ItemMenuSucursal buscarPorId(UUID id) {
+        return entityManager.find(ItemMenuSucursal.class, id);
+    }
+
+    @Override
     public ItemMenuSucursal buscarPorSucursalYItem(UUID sucursalId, UUID itemId) {
         try {
             return entityManager.createQuery(

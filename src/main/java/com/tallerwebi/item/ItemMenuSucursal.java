@@ -28,6 +28,10 @@ public class ItemMenuSucursal {
     @Column(name = "activo")
     private Boolean activo;
 
+    @Column(name = "agotado", nullable = false)
+    @Builder.Default
+    private Boolean agotado = false;
+
     @Column(name = "promedio")
     private Double promedio;
 
@@ -45,5 +49,9 @@ public class ItemMenuSucursal {
 
     public Boolean isActivo() {
         return activo != null && activo;
+    }
+
+    public Boolean isAgotado() {
+        return agotado != null && agotado;
     }
 }

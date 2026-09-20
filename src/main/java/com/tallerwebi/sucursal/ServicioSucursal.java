@@ -70,4 +70,13 @@ public interface ServicioSucursal {
      * @param query término de búsqueda (ej. "IPA", "Hamburguesa")
      */
     List<ResultadoBusquedaItemDTO> buscarPorItemOrdenadoPorCalificacion(String query);
+
+    /**
+     * Permite al Encargado (o Dueño) pausar/despausar la venta de un ítem de menú (marcarlo como agotado).
+     *
+     * @param itemMenuId   ID de la relación ItemMenuSucursal
+     * @param agotado      nuevo estado de agotado
+     * @param emailUsuario email del usuario autenticado (Encargado o Dueño)
+     */
+    MenuItemResponseDTO actualizarEstadoAgotado(UUID itemMenuId, boolean agotado, String emailUsuario);
 }

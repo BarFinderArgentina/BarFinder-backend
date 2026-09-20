@@ -57,6 +57,9 @@ public class ServicioSucursalImpl implements ServicioSucursal {
         nuevaSucursal.setNombre(request.getNombre());
         nuevaSucursal.setCapacidad(request.getCapacidad());
         nuevaSucursal.setAceptaReservas(request.isAceptaReservas());
+        if (request.getVibeTags() != null) {
+            nuevaSucursal.setVibeTags(new ArrayList<>(request.getVibeTags()));
+        }
 
         DireccionSucursal direccion = new DireccionSucursal();
         direccion.setDireccionTexto(request.getDireccionTexto());
@@ -118,6 +121,7 @@ public class ServicioSucursalImpl implements ServicioSucursal {
             MenuItemResponseDTO fila = new MenuItemResponseDTO();
             fila.setNombre(itemMaestro.getNombre());
             fila.setCategoria(itemMaestro.getTipo() != null ? itemMaestro.getTipo().toString() : "");
+            fila.setUrlImagen(itemMaestro.getUrlImagen());
 
             ItemMenuSucursal itemExistente = repositorioMenu.buscarPorSucursalYItem(sucursalId, itemMaestro.getId());
 
@@ -125,10 +129,12 @@ public class ServicioSucursalImpl implements ServicioSucursal {
                 fila.setItemMenuId(itemExistente.getId());
                 fila.setPrecio(itemExistente.getPrecio() != null ? itemExistente.getPrecio() : 0.0);
                 fila.setActivo(itemExistente.isActivo());
+                fila.setAgotado(itemExistente.isAgotado());
                 fila.setPromedio(itemExistente.getPromedio() != null ? itemExistente.getPromedio() : 0.0);
             } else {
                 fila.setPrecio(0.0);
                 fila.setActivo(false);
+                fila.setAgotado(false);
                 fila.setPromedio(0.0);
             }
 
@@ -155,6 +161,9 @@ public class ServicioSucursalImpl implements ServicioSucursal {
         sucursalOriginal.setNombre(request.getNombre());
         sucursalOriginal.setCapacidad(request.getCapacidad());
         sucursalOriginal.setAceptaReservas(request.isAceptaReservas());
+        if (request.getVibeTags() != null) {
+            sucursalOriginal.setVibeTags(new ArrayList<>(request.getVibeTags()));
+        }
 
         DireccionSucursal direccion = sucursalOriginal.getDireccion();
         if (direccion == null) {
@@ -234,12 +243,16 @@ public class ServicioSucursalImpl implements ServicioSucursal {
                 }
             }
 
+            String urlImagen = ims.getItem() != null && ims.getItem().getUrlImagen() != null
+                    ? ims.getItem().getUrlImagen()
+                    : "";
+
             resultados.add(ResultadoBusquedaItemDTO.builder()
                     .idSucursal(ims.getSucursal() != null ? ims.getSucursal().getId() : null)
                     .nombreSucursal(ims.getSucursal() != null ? ims.getSucursal().getNombre() : "")
                     .direccion(direccionTexto)
                     .localidad(localidad)
-                    .imagenUrl("")
+                    .imagenUrl(urlImagen)
                     .idItem(ims.getItem() != null ? ims.getItem().getId() : null)
                     .nombreItem(ims.getItem() != null ? ims.getItem().getNombre() : "")
                     .descripcionItem(ims.getItem() != null ? ims.getItem().getDescripcion() : "")
@@ -250,6 +263,48 @@ public class ServicioSucursalImpl implements ServicioSucursal {
         }
 
         return resultados;
+    }
+
+    @Override
+    @CacheEvict(value = "menus", allEntries = true)
+    public MenuItemResponseDTO actualizarEstadoAgotado(UUID itemMenuId, boolean agotado, String emailUsuario) {
+        Usuario usuario = repositorioUsuario.buscarPorEmail(emailUsuario);
+        if (usuario == null) {
+            throw new RuntimeException("Usuario no encontrado.");
+        }
+
+        ItemMenuSucursal itemMenu = repositorioMenu.buscarPorId(itemMenuId);
+        if (itemMenu == null) {
+            throw new RuntimeException("El ítem de menú especificado no existe.");
+        }
+
+        Sucursal sucursal = itemMenu.getSucursal();
+        if (sucursal == null) {
+            throw new RuntimeException("El ítem de menú no pertenece a ninguna sucursal válida.");
+        }
+
+        // Validar permisos: debe ser el Encargado asignado a la sucursal o el Dueño del local matriz
+        boolean esEncargadoAsignado = sucursal.getEncargado() != null && sucursal.getEncargado().getEmail().equals(emailUsuario);
+        boolean esDuenoDelLocal = sucursal.getLocal() != null && sucursal.getLocal().getDueno() != null && sucursal.getLocal().getDueno().getEmail().equals(emailUsuario);
+
+        if (!esEncargadoAsignado && !esDuenoDelLocal) {
+            throw new RuntimeException("Acceso denegado: No tenés autorización para modificar la disponibilidad en esta sucursal.");
+        }
+
+        itemMenu.setAgotado(agotado);
+        repositorioMenu.guardarOActualizar(itemMenu);
+
+        MenuItemResponseDTO response = new MenuItemResponseDTO();
+        response.setItemMenuId(itemMenu.getId());
+        response.setNombre(itemMenu.getItem() != null ? itemMenu.getItem().getNombre() : "");
+        response.setCategoria(itemMenu.getItem() != null && itemMenu.getItem().getTipo() != null ? itemMenu.getItem().getTipo().toString() : "");
+        response.setPrecio(itemMenu.getPrecio() != null ? itemMenu.getPrecio() : 0.0);
+        response.setActivo(itemMenu.isActivo());
+        response.setAgotado(itemMenu.isAgotado());
+        response.setUrlImagen(itemMenu.getItem() != null ? itemMenu.getItem().getUrlImagen() : "");
+        response.setPromedio(itemMenu.getPromedio() != null ? itemMenu.getPromedio() : 0.0);
+
+        return response;
     }
 
     private Dueno validarYObtenerDueno(String emailDueno) {
@@ -278,6 +333,9 @@ public class ServicioSucursalImpl implements ServicioSucursal {
         dto.setCapacidad(s.getCapacidad());
         if (s.getAceptaReservas() != null) {
             dto.setAceptaReservas(s.getAceptaReservas());
+        }
+        if (s.getVibeTags() != null) {
+            dto.setVibeTags(new ArrayList<>(s.getVibeTags()));
         }
 
         if (s.getDireccion() != null) {

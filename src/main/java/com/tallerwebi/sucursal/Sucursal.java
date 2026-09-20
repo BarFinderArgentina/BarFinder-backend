@@ -5,6 +5,8 @@ import com.tallerwebi.usuario.Encargado;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -34,6 +36,12 @@ public class Sucursal {
 
     @Column(name = "qr_token", unique = true)
     private String qrToken;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "sucursal_vibe_tag", joinColumns = @JoinColumn(name = "id_sucursal"))
+    @Column(name = "vibe_tag")
+    @Builder.Default
+    private List<String> vibeTags = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_local", nullable = false)
