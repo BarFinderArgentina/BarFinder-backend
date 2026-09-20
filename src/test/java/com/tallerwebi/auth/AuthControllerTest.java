@@ -2,9 +2,9 @@ package com.tallerwebi.auth;
 
 import com.tallerwebi.auth.dto.LoginRequestDTO;
 import com.tallerwebi.auth.dto.LoginResponseDTO;
-import com.tallerwebi.usuario.RolUsuario;
-import com.tallerwebi.usuario.ServicioUsuario;
-import com.tallerwebi.usuario.dto.UsuarioResponseDTO;
+import com.tallerwebi.user.UserRole;
+import com.tallerwebi.user.UserService;
+import com.tallerwebi.user.dto.UserResponseDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,7 +24,7 @@ import static org.mockito.Mockito.*;
 public class AuthControllerTest {
 
     @Mock
-    private ServicioUsuario servicioUsuarioMock;
+    private UserService userServiceMock;
 
     @Mock
     private ServicioAutenticacion servicioAutenticacionMock;
@@ -41,11 +41,11 @@ public class AuthControllerTest {
 
     @Test
     public void testLoginExitosoDevuelve200OKConLoginResponseDTO() {
-        UsuarioResponseDTO usuarioDTO = new UsuarioResponseDTO();
-        usuarioDTO.setId(UUID.randomUUID());
-        usuarioDTO.setEmail("usuario@barfinder.com");
-        usuarioDTO.setNombre("Juan Perez");
-        usuarioDTO.setRol(RolUsuario.CLIENTE);
+        UserResponseDTO userDTO = new UserResponseDTO();
+        userDTO.setId(UUID.randomUUID());
+        userDTO.setEmail("usuario@barfinder.com");
+        userDTO.setName("Juan Perez");
+        userDTO.setRole(UserRole.CUSTOMER);
 
         LoginResponseDTO responseDTO = new LoginResponseDTO(
                 "mock-access-token",
@@ -53,10 +53,10 @@ public class AuthControllerTest {
                 "mock-refresh-token",
                 3600,
                 "Bearer",
-                usuarioDTO
+                userDTO
         );
 
-        when(servicioUsuarioMock.login(any(LoginRequestDTO.class))).thenReturn(responseDTO);
+        when(userServiceMock.login(any(LoginRequestDTO.class))).thenReturn(responseDTO);
 
         ResponseEntity<?> responseEntity = authController.login(loginRequestDTO);
 
@@ -66,13 +66,13 @@ public class AuthControllerTest {
         LoginResponseDTO body = (LoginResponseDTO) responseEntity.getBody();
         assertEquals("mock-access-token", body.getAccessToken());
         assertEquals("mock-id-token", body.getIdToken());
-        assertEquals(RolUsuario.CLIENTE, body.getUsuario().getRol());
-        verify(servicioUsuarioMock, times(1)).login(loginRequestDTO);
+        assertEquals(UserRole.CUSTOMER, body.getUser().getRole());
+        verify(userServiceMock, times(1)).login(loginRequestDTO);
     }
 
     @Test
     public void testLoginFallidoDevuelve401Unauthorized() {
-        when(servicioUsuarioMock.login(any(LoginRequestDTO.class)))
+        when(userServiceMock.login(any(LoginRequestDTO.class)))
                 .thenThrow(new RuntimeException("Credenciales inválidas"));
 
         ResponseEntity<?> responseEntity = authController.login(loginRequestDTO);

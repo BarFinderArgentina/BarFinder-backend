@@ -153,20 +153,20 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     @org.springframework.context.annotation.Lazy
-    private com.tallerwebi.usuario.RepositorioUsuario repositorioUsuario;
+    private com.tallerwebi.user.UserRepository userRepository;
 
     private String resolverCognitoUsername(String emailOrUsername) {
         if (emailOrUsername == null || emailOrUsername.isBlank()) {
             return emailOrUsername;
         }
-        if (repositorioUsuario != null) {
+        if (userRepository != null) {
             try {
-                com.tallerwebi.usuario.Usuario u = repositorioUsuario.buscarPorEmail(emailOrUsername);
+                com.tallerwebi.user.User u = userRepository.findByEmail(emailOrUsername);
                 if (u == null) {
-                    u = repositorioUsuario.buscarPorUsername(emailOrUsername);
+                    u = userRepository.findByUsername(emailOrUsername);
                 }
                 if (u != null) {
-                    if (u instanceof com.tallerwebi.usuario.Cliente c && c.getUsername() != null && !c.getUsername().isBlank()) {
+                    if (u instanceof com.tallerwebi.user.Customer c && c.getUsername() != null && !c.getUsername().isBlank()) {
                         return c.getUsername();
                     }
                     if (u.getEmail() != null && u.getEmail().contains("@")) {

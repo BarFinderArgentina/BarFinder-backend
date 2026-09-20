@@ -1,0 +1,57 @@
+package com.tallerwebi.product;
+
+import com.tallerwebi.brand.Brand;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.util.UUID;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+@Entity
+@Table(name = "product")
+public class Product {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", updatable = false, nullable = false)
+    private UUID id;
+
+    @Column(name = "name", nullable = false)
+    private String name;
+
+    @Column(name = "description")
+    private String description;
+
+    @Column(name = "image_url")
+    private String imageUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "category")
+    private ProductCategory category;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type")
+    private ProductType type;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "brand_id")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Brand brand;
+
+    // Backward compatibility helpers
+    public String getNombre() { return name; }
+    public void setNombre(String name) { this.name = name; }
+
+    public String getDescripcion() { return description; }
+    public void setDescripcion(String description) { this.description = description; }
+
+    public String getUrlImagen() { return imageUrl; }
+    public void setUrlImagen(String imageUrl) { this.imageUrl = imageUrl; }
+
+    public Brand getLocal() { return brand; }
+    public void setLocal(Brand brand) { this.brand = brand; }
+}

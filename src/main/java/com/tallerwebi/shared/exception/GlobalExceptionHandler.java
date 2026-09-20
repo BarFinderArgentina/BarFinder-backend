@@ -9,8 +9,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * Manejador global de excepciones para traducir excepciones lanzadas por los controladores
- * a respuestas JSON estandarizadas (ApiErrorResponse).
+ * Global exception handler translating controller exceptions into standardized JSON responses (ApiErrorResponse).
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -18,9 +17,12 @@ public class GlobalExceptionHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
-     * Captura de excepciones de conflicto por email o username duplicado (409 Conflict).
+     * Handles conflict exceptions for duplicate email or username (409 Conflict).
      */
-    @ExceptionHandler({MailYaExistenteException.class, UsernameYaExistenteException.class})
+    @ExceptionHandler({
+            EmailAlreadyExistsException.class,
+            UsernameAlreadyExistsException.class
+    })
     public ResponseEntity<ApiErrorResponse> handleConflictExceptions(RuntimeException ex, HttpServletRequest request) {
         ApiErrorResponse errorResponse = new ApiErrorResponse(
                 HttpStatus.CONFLICT.value(),
@@ -32,15 +34,15 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Captura genérica de excepciones no controladas (500 Internal Server Error).
+     * Generic handler for unhandled exceptions (500 Internal Server Error).
      */
     @ExceptionHandler({Exception.class, RuntimeException.class})
     public ResponseEntity<ApiErrorResponse> handleGenericException(Exception ex, HttpServletRequest request) {
-        LOGGER.error("Excepción no capturada en endpoint " + request.getRequestURI(), ex);
+        LOGGER.error("Unhandled exception at endpoint " + request.getRequestURI(), ex);
         ApiErrorResponse errorResponse = new ApiErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                 HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
-                ex.getMessage() != null ? ex.getMessage() : "Ha ocurrido un error interno en el servidor.",
+                ex.getMessage() != null ? ex.getMessage() : "An internal server error occurred.",
                 request.getRequestURI()
         );
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);

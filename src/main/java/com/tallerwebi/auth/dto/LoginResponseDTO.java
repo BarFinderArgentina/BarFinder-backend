@@ -1,10 +1,9 @@
 package com.tallerwebi.auth.dto;
 
-import com.tallerwebi.usuario.dto.UsuarioResponseDTO;
+import com.tallerwebi.user.dto.UserResponseDTO;
 
 /**
- * DTO de salida tras un inicio de sesión exitoso.
- * Contiene los tokens emitidos por AWS Cognito y el perfil del usuario autenticado.
+ * Login response DTO containing AWS Cognito tokens and authenticated user profile.
  */
 public class LoginResponseDTO {
 
@@ -13,18 +12,18 @@ public class LoginResponseDTO {
     private String refreshToken;
     private Integer expiresIn;
     private String tokenType;
-    private UsuarioResponseDTO usuario;
+    private UserResponseDTO user;
 
     public LoginResponseDTO() {
     }
 
-    public LoginResponseDTO(String accessToken, String idToken, String refreshToken, Integer expiresIn, String tokenType, UsuarioResponseDTO usuario) {
+    public LoginResponseDTO(String accessToken, String idToken, String refreshToken, Integer expiresIn, String tokenType, UserResponseDTO user) {
         this.accessToken = accessToken;
         this.idToken = idToken;
         this.refreshToken = refreshToken;
         this.expiresIn = expiresIn;
         this.tokenType = tokenType;
-        this.usuario = usuario;
+        this.user = user;
     }
 
     public String getAccessToken() {
@@ -67,11 +66,19 @@ public class LoginResponseDTO {
         this.tokenType = tokenType;
     }
 
-    public UsuarioResponseDTO getUsuario() {
-        return usuario;
+    public UserResponseDTO getUser() {
+        return user;
     }
 
-    public void setUsuario(UsuarioResponseDTO usuario) {
-        this.usuario = usuario;
+    public void setUser(UserResponseDTO user) {
+        this.user = user;
+    }
+
+    public UserResponseDTO getUsuario() {
+        return user;
+    }
+
+    public void setUsuario(UserResponseDTO user) {
+        this.user = user;
     }
 }

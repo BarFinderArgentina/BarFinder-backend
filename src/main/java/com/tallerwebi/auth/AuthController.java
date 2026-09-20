@@ -6,8 +6,8 @@ import com.tallerwebi.auth.dto.LoginRequestDTO;
 import com.tallerwebi.auth.dto.LoginResponseDTO;
 import com.tallerwebi.auth.dto.ReenvioCodigoRequestDTO;
 import com.tallerwebi.auth.dto.RegistroUsuarioRequestDTO;
-import com.tallerwebi.usuario.ServicioUsuario;
-import com.tallerwebi.usuario.dto.UsuarioResponseDTO;
+import com.tallerwebi.user.UserService;
+import com.tallerwebi.user.dto.UserResponseDTO;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -15,85 +15,83 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * Controlador REST para flujos de Autenticación y Registro público.
- *
- * <p>Reemplaza los antiguos {@code ControladorRegistro} y {@code ControladorVerificacion} MVC.
+ * REST controller for Authentication and Registration endpoints.
  */
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
-    private final ServicioUsuario servicioUsuario;
+    private final UserService userService;
     private final ServicioAutenticacion servicioAutenticacion;
 
     @Autowired
-    public AuthController(ServicioUsuario servicioUsuario, ServicioAutenticacion servicioAutenticacion) {
-        this.servicioUsuario = servicioUsuario;
+    public AuthController(UserService userService, ServicioAutenticacion servicioAutenticacion) {
+        this.userService = userService;
         this.servicioAutenticacion = servicioAutenticacion;
     }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequestDTO request) {
         try {
-            LoginResponseDTO respuesta = servicioUsuario.login(request);
-            return ResponseEntity.ok(respuesta);
+            LoginResponseDTO response = userService.login(request);
+            return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponseDTO(e.getMessage()));
         }
     }
 
     @PostMapping("/registrar/cliente")
-    public ResponseEntity<?> registrarCliente(@RequestBody RegistroUsuarioRequestDTO request) {
+    public ResponseEntity<?> registerCustomer(@RequestBody RegistroUsuarioRequestDTO request) {
         try {
-            UsuarioResponseDTO creado = servicioUsuario.registrarCliente(request);
-            return ResponseEntity.status(HttpStatus.CREATED).body(creado);
+            UserResponseDTO created = userService.registerCustomer(request);
+            return ResponseEntity.status(HttpStatus.CREATED).body(created);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(new ErrorResponseDTO(e.getMessage()));
         }
     }
 
     @PostMapping("/registrar/bar")
-    public ResponseEntity<?> registrarDuenoBar(@RequestBody RegistroUsuarioRequestDTO request) {
+    public ResponseEntity<?> registerOwner(@RequestBody RegistroUsuarioRequestDTO request) {
         try {
-            UsuarioResponseDTO creado = servicioUsuario.registrarDueno(request);
-            return ResponseEntity.status(HttpStatus.CREATED).body(creado);
+            UserResponseDTO created = userService.registerOwner(request);
+            return ResponseEntity.status(HttpStatus.CREATED).body(created);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(new ErrorResponseDTO(e.getMessage()));
         }
     }
 
     @PostMapping("/registrar/encargado")
-    public ResponseEntity<?> registrarEncargado(@RequestBody RegistroUsuarioRequestDTO request) {
+    public ResponseEntity<?> registerManager(@RequestBody RegistroUsuarioRequestDTO request) {
         try {
-            UsuarioResponseDTO creado = servicioUsuario.registrarEncargado(request);
-            return ResponseEntity.status(HttpStatus.CREATED).body(creado);
+            UserResponseDTO created = userService.registerManager(request);
+            return ResponseEntity.status(HttpStatus.CREATED).body(created);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(new ErrorResponseDTO(e.getMessage()));
         }
     }
 
     @PostMapping("/verificar")
-    public ResponseEntity<?> confirmarCuenta(@RequestBody ConfirmacionCuentaRequestDTO request) {
+    public ResponseEntity<?> confirmAccount(@RequestBody ConfirmacionCuentaRequestDTO request) {
         try {
             servicioAutenticacion.confirmarCuenta(request.getEmail(), request.getCodigo());
-            return ResponseEntity.ok(new MensajeResponseDTO("Cuenta verificada exitosamente."));
+            return ResponseEntity.ok(new MessageResponseDTO("Account verified successfully."));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(new ErrorResponseDTO(e.getMessage()));
         }
     }
 
     @PostMapping("/reenviar-codigo")
-    public ResponseEntity<?> reenviarCodigo(@RequestBody ReenvioCodigoRequestDTO request) {
+    public ResponseEntity<?> resendCode(@RequestBody ReenvioCodigoRequestDTO request) {
         try {
             servicioAutenticacion.reenviarCodigoValidacion(request.getEmail());
-            return ResponseEntity.ok(new MensajeResponseDTO("Código de verificación reenviado exitosamente."));
+            return ResponseEntity.ok(new MessageResponseDTO("Verification code resent successfully."));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(new ErrorResponseDTO(e.getMessage()));
         }
     }
 
     @PostMapping("/cambiar-password")
-    public ResponseEntity<?> cambiarPassword(
+    public ResponseEntity<?> changePassword(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
             @Valid @RequestBody CambiarPasswordRequestDTO request) {
         try {
@@ -101,12 +99,12 @@ public class AuthController {
                     ? authHeader.substring(7)
                     : null;
             servicioAutenticacion.cambiarPassword(accessToken, request.getPasswordActual(), request.getNuevaPassword());
-            return ResponseEntity.ok(new MensajeResponseDTO("Contraseña actualizada exitosamente."));
+            return ResponseEntity.ok(new MessageResponseDTO("Password updated successfully."));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(new ErrorResponseDTO(e.getMessage()));
         }
     }
 
-    private record ErrorResponseDTO(String mensaje) {}
-    private record MensajeResponseDTO(String mensaje) {}
+    private record ErrorResponseDTO(String message) {}
+    private record MessageResponseDTO(String message) {}
 }
