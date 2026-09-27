@@ -26,8 +26,6 @@ public class BranchResponseDTO {
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
-    public String getNombre() { return name; }
-    public void setNombre(String name) { this.name = name; }
 
     public Long getCapacity() { return capacity; }
     public void setCapacity(Long capacity) { this.capacity = capacity; }
@@ -46,16 +44,12 @@ public class BranchResponseDTO {
 
     public UUID getBrandId() { return brandId; }
     public void setBrandId(UUID brandId) { this.brandId = brandId; }
-    public UUID getLocalId() { return brandId; }
-    public void setLocalId(UUID brandId) { this.brandId = brandId; }
 
     public String getBrandName() { return brandName; }
     public void setBrandName(String brandName) { this.brandName = brandName; }
 
     public String getManagerEmail() { return managerEmail; }
     public void setManagerEmail(String managerEmail) { this.managerEmail = managerEmail; }
-    public String getEncargadoEmail() { return managerEmail; }
-    public void setEncargadoEmail(String managerEmail) { this.managerEmail = managerEmail; }
 
     public String getAddressText() { return addressText; }
     public void setAddressText(String addressText) { this.addressText = addressText; }

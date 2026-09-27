@@ -1,0 +1,286 @@
+package com.tallerwebi.auth;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
+import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.*;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+public class AuthServiceCognitoTest {
+
+    @Mock
+    private CognitoIdentityProviderClient cognitoClientMock;
+
+    private AuthServiceCognitoImpl authService;
+
+    private final String userPoolId = "us-east-2_VC8Y8bmH6";
+    private final String clientId = "2khbg32qg25k008sjd0lavj9dc";
+    private final String clientSecret = "ae097el5itab5gf8t699qhqk7dj80t3ur3qgi23tct4gsjkh061";
+    private final String awsRegion = "us-east-2";
+
+    @BeforeEach
+    public void setUp() {
+        authService = new AuthServiceCognitoImpl(
+                cognitoClientMock,
+                userPoolId,
+                clientId,
+                clientSecret,
+                awsRegion
+        );
+    }
+
+    @Test
+    public void testInitWithoutClientDoesNotFail() {
+        AuthServiceCognitoImpl defaultService = new AuthServiceCognitoImpl();
+        org.springframework.test.util.ReflectionTestUtils.setField(defaultService, "awsRegion", "us-east-2");
+        assertDoesNotThrow(defaultService::init);
+    }
+
+    @Test
+    public void testSignUpCalculatesSecretHashAndSendsMandatoryAttributes() {
+        SignUpResponse mockResponse = SignUpResponse.builder().userSub("user-sub-uuid-1234").build();
+        when(cognitoClientMock.signUp(any(SignUpRequest.class))).thenReturn(mockResponse);
+
+        String username = "usuarioTest";
+        String email = "test@barfinder.com";
+        String name = "Juan Perez";
+        String password = "Password123!";
+
+        String cognitoId = authService.signUp(username, email, name, password, "ROLE_CLIENTE");
+
+        assertEquals("user-sub-uuid-1234", cognitoId);
+
+        ArgumentCaptor<SignUpRequest> captor = ArgumentCaptor.forClass(SignUpRequest.class);
+        verify(cognitoClientMock, times(1)).signUp(captor.capture());
+
+        SignUpRequest sentRequest = captor.getValue();
+        assertEquals(clientId, sentRequest.clientId());
+        assertEquals(username, sentRequest.username());
+
+        String expectedHash = calculateExpectedSecretHash(username, clientId, clientSecret);
+        assertEquals(expectedHash, sentRequest.secretHash());
+
+        boolean hasEmail = sentRequest.userAttributes().stream()
+                .anyMatch(attr -> "email".equals(attr.name()) && email.equals(attr.value()));
+        boolean hasName = sentRequest.userAttributes().stream()
+                .anyMatch(attr -> "name".equals(attr.name()) && name.equals(attr.value()));
+
+        assertTrue(hasEmail, "Must contain email attribute");
+        assertTrue(hasName, "Must contain mandatory name attribute");
+    }
+
+    @Test
+    public void testSignUpWithEmailAsUsernameFallbackAndNoRole() {
+        SignUpResponse mockResponse = SignUpResponse.builder().userSub("user-sub-5678").build();
+        when(cognitoClientMock.signUp(any(SignUpRequest.class))).thenReturn(mockResponse);
+
+        String email = "test@barfinder.com";
+        String password = "Password123!";
+
+        String cognitoId = authService.signUp(null, email, null, password);
+
+        assertEquals("user-sub-5678", cognitoId);
+        verify(cognitoClientMock, never()).adminAddUserToGroup(any(AdminAddUserToGroupRequest.class));
+    }
+
+    @Test
+    public void testSignUpWithRegisterUser() {
+        SignUpResponse mockResponse = SignUpResponse.builder().userSub("user-sub-9999").build();
+        when(cognitoClientMock.signUp(any(SignUpRequest.class))).thenReturn(mockResponse);
+
+        String cognitoId = authService.registerUser("test@barfinder.com", "Password123!", "CLIENTE");
+
+        assertEquals("user-sub-9999", cognitoId);
+    }
+
+    @Test
+    public void testSignUpGroupAssignmentFailureIgnored() {
+        SignUpResponse mockResponse = SignUpResponse.builder().userSub("user-sub-uuid-1234").build();
+        when(cognitoClientMock.signUp(any(SignUpRequest.class))).thenReturn(mockResponse);
+        doThrow(RuntimeException.class).when(cognitoClientMock).adminAddUserToGroup(any(AdminAddUserToGroupRequest.class));
+
+        assertDoesNotThrow(() -> authService.signUp("user1", "test@barfinder.com", "Name", "Pass123!", "ADMIN"));
+    }
+
+    @Test
+    public void testSignUpThrowsCognitoException() {
+        CognitoIdentityProviderException ex = (CognitoIdentityProviderException) CognitoIdentityProviderException.builder()
+                .awsErrorDetails(AwsErrorDetails.builder().errorMessage("User exists").build())
+                .build();
+        when(cognitoClientMock.signUp(any(SignUpRequest.class))).thenThrow(ex);
+
+        RuntimeException thrown = assertThrows(RuntimeException.class, () ->
+                authService.signUp("user1", "test@barfinder.com", "Name", "Pass123!", "ROLE"));
+        assertTrue(thrown.getMessage().contains("Identity provider error"));
+    }
+
+    @Test
+    public void testInitiateAuthExecutesUserPasswordAuthWithSecretHash() {
+        AuthenticationResultType resultType = AuthenticationResultType.builder()
+                .accessToken("mock-access-token")
+                .idToken("mock-id-token")
+                .refreshToken("mock-refresh-token")
+                .build();
+        InitiateAuthResponse mockAuthResponse = InitiateAuthResponse.builder()
+                .authenticationResult(resultType)
+                .build();
+
+        when(cognitoClientMock.initiateAuth(any(InitiateAuthRequest.class))).thenReturn(mockAuthResponse);
+
+        String username = "usuarioTest";
+        String password = "Password123!";
+
+        AuthenticationResultType result = authService.initiateAuth(username, password);
+
+        assertNotNull(result);
+        assertEquals("mock-access-token", result.accessToken());
+
+        ArgumentCaptor<InitiateAuthRequest> captor = ArgumentCaptor.forClass(InitiateAuthRequest.class);
+        verify(cognitoClientMock, times(1)).initiateAuth(captor.capture());
+
+        InitiateAuthRequest sentRequest = captor.getValue();
+        assertEquals(AuthFlowType.USER_PASSWORD_AUTH, sentRequest.authFlow());
+        assertEquals(clientId, sentRequest.clientId());
+        assertEquals(username, sentRequest.authParameters().get("USERNAME"));
+        assertEquals(password, sentRequest.authParameters().get("PASSWORD"));
+    }
+
+    @Test
+    public void testInitiateAuthFallsBackToAdminInitiateAuth() {
+        CognitoIdentityProviderException flowDisabledEx = (CognitoIdentityProviderException) CognitoIdentityProviderException.builder()
+                .awsErrorDetails(AwsErrorDetails.builder().errorMessage("USER_PASSWORD_AUTH flow not enabled for client").build())
+                .build();
+        when(cognitoClientMock.initiateAuth(any(InitiateAuthRequest.class))).thenThrow(flowDisabledEx);
+
+        AuthenticationResultType resultType = AuthenticationResultType.builder().accessToken("admin-token").build();
+        AdminInitiateAuthResponse adminResponse = AdminInitiateAuthResponse.builder().authenticationResult(resultType).build();
+        when(cognitoClientMock.adminInitiateAuth(any(AdminInitiateAuthRequest.class))).thenReturn(adminResponse);
+
+        AuthenticationResultType result = authService.initiateAuth("user1@test.com", "Pass123!");
+        assertNotNull(result);
+        assertEquals("admin-token", result.accessToken());
+    }
+
+    @Test
+    public void testInitiateAuthInvalidCredentialsThrowsRuntimeException() {
+        when(cognitoClientMock.initiateAuth(any(InitiateAuthRequest.class)))
+                .thenThrow(NotAuthorizedException.builder().message("Invalid").build());
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.initiateAuth("user1", "badpass"));
+        assertEquals("Invalid username or password.", ex.getMessage());
+    }
+
+    @Test
+    public void testInitiateAuthGenericCognitoException() {
+        CognitoIdentityProviderException ex = (CognitoIdentityProviderException) CognitoIdentityProviderException.builder()
+                .awsErrorDetails(AwsErrorDetails.builder().errorMessage("Internal Server Error").build())
+                .build();
+        when(cognitoClientMock.initiateAuth(any(InitiateAuthRequest.class))).thenThrow(ex);
+
+        RuntimeException thrown = assertThrows(RuntimeException.class, () -> authService.initiateAuth("user1", "pass"));
+        assertTrue(thrown.getMessage().contains("Cognito authentication error"));
+    }
+
+    @Test
+    public void testConfirmAccountSuccess() {
+        doReturn(ConfirmSignUpResponse.builder().build()).when(cognitoClientMock).confirmSignUp(any(ConfirmSignUpRequest.class));
+        assertDoesNotThrow(() -> authService.confirmAccount("user@test.com", "123456"));
+    }
+
+    @Test
+    public void testConfirmAccountFailureThrowsException() {
+        CognitoIdentityProviderException ex = (CognitoIdentityProviderException) CognitoIdentityProviderException.builder()
+                .awsErrorDetails(AwsErrorDetails.builder().errorMessage("Invalid code").build())
+                .build();
+        doThrow(ex).when(cognitoClientMock).confirmSignUp(any(ConfirmSignUpRequest.class));
+
+        RuntimeException thrown = assertThrows(RuntimeException.class, () -> authService.confirmAccount("user@test.com", "000000"));
+        assertTrue(thrown.getMessage().contains("Error verifying account in Cognito"));
+    }
+
+    @Test
+    public void testResendVerificationCodeSuccess() {
+        doReturn(ResendConfirmationCodeResponse.builder().build()).when(cognitoClientMock).resendConfirmationCode(any(ResendConfirmationCodeRequest.class));
+        assertDoesNotThrow(() -> authService.resendVerificationCode("user@test.com"));
+    }
+
+    @Test
+    public void testResendVerificationCodeFailureThrowsException() {
+        CognitoIdentityProviderException ex = (CognitoIdentityProviderException) CognitoIdentityProviderException.builder()
+                .awsErrorDetails(AwsErrorDetails.builder().errorMessage("Limit exceeded").build())
+                .build();
+        doThrow(ex).when(cognitoClientMock).resendConfirmationCode(any(ResendConfirmationCodeRequest.class));
+
+        RuntimeException thrown = assertThrows(RuntimeException.class, () -> authService.resendVerificationCode("user@test.com"));
+        assertTrue(thrown.getMessage().contains("Error resending verification code"));
+    }
+
+    @Test
+    public void testChangePasswordSuccess() {
+        doReturn(ChangePasswordResponse.builder().build()).when(cognitoClientMock).changePassword(any(ChangePasswordRequest.class));
+        assertDoesNotThrow(() -> authService.changePassword("valid-token", "oldPass", "newPass123!"));
+    }
+
+    @Test
+    public void testChangePasswordNullTokenThrows() {
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.changePassword(null, "oldPass", "newPass"));
+        assertEquals("Access token is required to change password.", ex.getMessage());
+    }
+
+    @Test
+    public void testChangePasswordNotAuthorizedThrows() {
+        doThrow(NotAuthorizedException.builder().message("Not Authorized").build())
+                .when(cognitoClientMock).changePassword(any(ChangePasswordRequest.class));
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.changePassword("token", "wrongOld", "newPass"));
+        assertEquals("The current password provided is incorrect.", ex.getMessage());
+    }
+
+    @Test
+    public void testChangePasswordInvalidPasswordPolicyThrows() {
+        doThrow(InvalidPasswordException.builder().message("Weak pass").build())
+                .when(cognitoClientMock).changePassword(any(ChangePasswordRequest.class));
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.changePassword("token", "oldPass", "weak"));
+        assertEquals("The new password does not meet required security policies.", ex.getMessage());
+    }
+
+    @Test
+    public void testChangePasswordCognitoException() {
+        CognitoIdentityProviderException ex = (CognitoIdentityProviderException) CognitoIdentityProviderException.builder()
+                .awsErrorDetails(AwsErrorDetails.builder().errorMessage("Custom Error").build())
+                .build();
+        doThrow(ex).when(cognitoClientMock).changePassword(any(ChangePasswordRequest.class));
+
+        RuntimeException thrown = assertThrows(RuntimeException.class, () -> authService.changePassword("token", "oldPass", "newPass"));
+        assertTrue(thrown.getMessage().contains("Error changing password"));
+    }
+
+    private String calculateExpectedSecretHash(String username, String clientId, String clientSecret) {
+        try {
+            SecretKeySpec signingKey = new SecretKeySpec(
+                    clientSecret.getBytes(StandardCharsets.UTF_8),
+                    "HmacSHA256");
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(signingKey);
+            byte[] rawHmac = mac.doFinal((username + clientId).getBytes(StandardCharsets.UTF_8));
+            return Base64.getEncoder().encodeToString(rawHmac);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+}

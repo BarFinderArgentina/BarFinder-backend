@@ -1,9 +1,12 @@
 package com.tallerwebi.user;
 
-import com.tallerwebi.auth.ServicioAutenticacion;
-import com.tallerwebi.auth.dto.RegistroUsuarioRequestDTO;
+import com.tallerwebi.auth.AuthService;
+import com.tallerwebi.auth.dto.LoginRequestDTO;
+import com.tallerwebi.auth.dto.LoginResponseDTO;
+import com.tallerwebi.auth.dto.UserRegistrationRequestDTO;
 import com.tallerwebi.shared.exception.EmailAlreadyExistsException;
 import com.tallerwebi.shared.exception.UsernameAlreadyExistsException;
+import com.tallerwebi.user.dto.UpdateProfileRequestDTO;
 import com.tallerwebi.user.dto.UserResponseDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,12 +15,14 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import com.tallerwebi.auth.dto.LoginRequestDTO;
-import com.tallerwebi.auth.dto.LoginResponseDTO;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AuthenticationResultType;
 
+import java.time.LocalDate;
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -27,27 +32,28 @@ public class UserServiceTest {
     private UserRepository userRepositoryMock;
 
     @Mock
-    private ServicioAutenticacion servicioAutenticacionMock;
+    private AuthService authServiceMock;
 
     @InjectMocks
     private UserServiceImpl userService;
 
-    private RegistroUsuarioRequestDTO baseData;
+    private UserRegistrationRequestDTO baseData;
 
     @BeforeEach
     public void init() {
-        baseData = new RegistroUsuarioRequestDTO();
+        baseData = new UserRegistrationRequestDTO();
         baseData.setEmail("test@test.com");
         baseData.setUsername("testuser");
         baseData.setPassword("123456");
-        baseData.setNombre("Test Name");
+        baseData.setName("Test Name");
+        baseData.setBirthDate("1995-05-15");
     }
 
     @Test
     public void testRegisterCustomerSuccessfully() {
         when(userRepositoryMock.findByEmail(baseData.getEmail())).thenReturn(null);
         when(userRepositoryMock.findByUsername(baseData.getUsername())).thenReturn(null);
-        when(servicioAutenticacionMock.signUp(baseData.getUsername(), baseData.getEmail(), baseData.getNombre(), baseData.getPassword(), "ROLE_CLIENTE"))
+        when(authServiceMock.signUp(baseData.getUsername(), baseData.getEmail(), baseData.getName(), baseData.getPassword(), "ROLE_CLIENTE"))
                 .thenReturn("simulated-cognito-id");
 
         UserResponseDTO response = userService.registerCustomer(baseData);
@@ -59,5 +65,219 @@ public class UserServiceTest {
         assertEquals("test@test.com", savedUser.getEmail());
         assertEquals("testuser", savedUser.getUsername());
         assertNotNull(response);
+    }
+
+    @Test
+    public void testRegisterCustomerThrowsEmailAlreadyExists() {
+        when(userRepositoryMock.findByEmail(baseData.getEmail())).thenReturn(new Customer());
+
+        assertThrows(EmailAlreadyExistsException.class, () -> userService.registerCustomer(baseData));
+    }
+
+    @Test
+    public void testRegisterCustomerThrowsUsernameAlreadyExists() {
+        when(userRepositoryMock.findByEmail(baseData.getEmail())).thenReturn(null);
+        when(userRepositoryMock.findByUsername(baseData.getUsername())).thenReturn(new Customer());
+
+        assertThrows(UsernameAlreadyExistsException.class, () -> userService.registerCustomer(baseData));
+    }
+
+    @Test
+    public void testRegisterOwnerSuccessfully() {
+        baseData.setCuit("20-12345678-9");
+        baseData.setCompanyName("Bar Company");
+        baseData.setTaxStatus("RI");
+        baseData.setCbu("0000000000000");
+        baseData.setIdFrontUrl("front.jpg");
+        baseData.setIdBackUrl("back.jpg");
+        baseData.setBylawsUrl("bylaws.pdf");
+
+        when(userRepositoryMock.findByEmail(baseData.getEmail())).thenReturn(null);
+        when(userRepositoryMock.findByUsername(baseData.getUsername())).thenReturn(null);
+        when(authServiceMock.signUp(any(), any(), any(), any(), eq("ROLE_BAR")))
+                .thenReturn("cognito-owner-id");
+
+        UserResponseDTO response = userService.registerOwner(baseData);
+
+        ArgumentCaptor<Owner> captor = ArgumentCaptor.forClass(Owner.class);
+        verify(userRepositoryMock).save(captor.capture());
+
+        Owner savedOwner = captor.getValue();
+        assertEquals("20-12345678-9", savedOwner.getCuit());
+        assertEquals("Bar Company", response.getCompanyName());
+    }
+
+    @Test
+    public void testRegisterManagerSuccessfully() {
+        baseData.setCuil("20-87654321-9");
+
+        when(userRepositoryMock.findByEmail(baseData.getEmail())).thenReturn(null);
+        when(userRepositoryMock.findByUsername(baseData.getUsername())).thenReturn(null);
+        when(authServiceMock.signUp(any(), any(), any(), any(), eq("ROLE_ENCARGADO")))
+                .thenReturn("cognito-manager-id");
+
+        UserResponseDTO response = userService.registerManager(baseData);
+
+        ArgumentCaptor<Manager> captor = ArgumentCaptor.forClass(Manager.class);
+        verify(userRepositoryMock).save(captor.capture());
+
+        Manager savedManager = captor.getValue();
+        assertEquals("20-87654321-9", savedManager.getCuil());
+        assertEquals("20-87654321-9", response.getCuil());
+    }
+
+    @Test
+    public void testLoginSuccessfullyWithEmail() {
+        LoginRequestDTO loginReq = new LoginRequestDTO("test@test.com", "pass123");
+
+        AuthenticationResultType authResult = AuthenticationResultType.builder()
+                .accessToken("access-123")
+                .idToken("id-123")
+                .refreshToken("refresh-123")
+                .expiresIn(3600)
+                .tokenType("Bearer")
+                .build();
+
+        when(authServiceMock.initiateAuth("test@test.com", "pass123")).thenReturn(authResult);
+
+        Customer customer = new Customer();
+        customer.setId(UUID.randomUUID());
+        customer.setEmail("test@test.com");
+        customer.setFullName("Test");
+
+        when(userRepositoryMock.findByEmail("test@test.com")).thenReturn(customer);
+
+        LoginResponseDTO response = userService.login(loginReq);
+
+        assertNotNull(response);
+        assertEquals("access-123", response.getAccessToken());
+    }
+
+    @Test
+    public void testLoginSuccessfullyWithUsernameFallback() {
+        LoginRequestDTO loginReq = new LoginRequestDTO("testuser", "pass123");
+
+        AuthenticationResultType authResult = AuthenticationResultType.builder()
+                .accessToken("access-123")
+                .build();
+
+        when(authServiceMock.initiateAuth("testuser", "pass123")).thenReturn(authResult);
+        when(userRepositoryMock.findByEmail("testuser")).thenReturn(null);
+
+        Customer customer = new Customer();
+        customer.setId(UUID.randomUUID());
+        customer.setEmail("test@test.com");
+        customer.setUsername("testuser");
+
+        when(userRepositoryMock.findByUsername("testuser")).thenReturn(customer);
+
+        LoginResponseDTO response = userService.login(loginReq);
+        assertNotNull(response);
+    }
+
+    @Test
+    public void testLoginUserNotFoundThrowsException() {
+        LoginRequestDTO loginReq = new LoginRequestDTO("nonexistent@test.com", "pass123");
+        when(authServiceMock.initiateAuth(any(), any())).thenReturn(AuthenticationResultType.builder().build());
+        when(userRepositoryMock.findByEmail("nonexistent@test.com")).thenReturn(null);
+
+        assertThrows(RuntimeException.class, () -> userService.login(loginReq));
+    }
+
+    @Test
+    public void testFindByEmailAndGetProfileByEmail() {
+        Customer customer = new Customer();
+        customer.setId(UUID.randomUUID());
+        customer.setEmail("test@test.com");
+
+        when(userRepositoryMock.findByEmail("test@test.com")).thenReturn(customer);
+
+        User found = userService.findByEmail("test@test.com");
+        assertEquals(customer, found);
+
+        UserResponseDTO profile = userService.getProfileByEmail("test@test.com");
+        assertEquals("test@test.com", profile.getEmail());
+    }
+
+    @Test
+    public void testGetProfileByEmailNotFoundThrows() {
+        when(userRepositoryMock.findByEmail("unknown@test.com")).thenReturn(null);
+        assertThrows(RuntimeException.class, () -> userService.getProfileByEmail("unknown@test.com"));
+    }
+
+    @Test
+    public void testUpdateProfileSuccess() {
+        Customer customer = new Customer();
+        customer.setId(UUID.randomUUID());
+        customer.setEmail("test@test.com");
+        customer.setUsername("olduser");
+
+        when(userRepositoryMock.findByEmail("test@test.com")).thenReturn(customer);
+        when(userRepositoryMock.findByUsername("newuser")).thenReturn(null);
+
+        UpdateProfileRequestDTO updateReq = new UpdateProfileRequestDTO();
+        updateReq.setName("New Name");
+        updateReq.setUsername("newuser");
+        updateReq.setBirthDate("2000-01-01");
+        updateReq.setPhone("123456789");
+        updateReq.setProfilePictureUrl("photo.jpg");
+
+        UserResponseDTO updated = userService.updateProfile("test@test.com", updateReq);
+
+        assertEquals("New Name", updated.getName());
+        assertEquals("newuser", updated.getUsername());
+        verify(userRepositoryMock).save(customer);
+    }
+
+    @Test
+    public void testUpdateProfileFutureBirthDateThrows() {
+        Customer customer = new Customer();
+        customer.setId(UUID.randomUUID());
+        customer.setEmail("test@test.com");
+
+        when(userRepositoryMock.findByEmail("test@test.com")).thenReturn(customer);
+
+        UpdateProfileRequestDTO updateReq = new UpdateProfileRequestDTO();
+        updateReq.setBirthDate("2099-01-01");
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> userService.updateProfile("test@test.com", updateReq));
+        assertEquals("Birth date cannot be in the future.", ex.getMessage());
+    }
+
+    @Test
+    public void testUpdateProfileInvalidBirthDateFormatThrows() {
+        Customer customer = new Customer();
+        customer.setId(UUID.randomUUID());
+        customer.setEmail("test@test.com");
+
+        when(userRepositoryMock.findByEmail("test@test.com")).thenReturn(customer);
+
+        UpdateProfileRequestDTO updateReq = new UpdateProfileRequestDTO();
+        updateReq.setBirthDate("invalid-date");
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> userService.updateProfile("test@test.com", updateReq));
+        assertEquals("Invalid birth date format.", ex.getMessage());
+    }
+
+    @Test
+    public void testUpdateProfileUsernameAlreadyTakenByAnotherUser() {
+        UUID id1 = UUID.randomUUID();
+        UUID id2 = UUID.randomUUID();
+
+        Customer customer = new Customer();
+        customer.setId(id1);
+        customer.setEmail("user1@test.com");
+
+        Customer existing = new Customer();
+        existing.setId(id2);
+        existing.setUsername("takenuser");
+
+        when(userRepositoryMock.findByEmail("user1@test.com")).thenReturn(customer);
+        when(userRepositoryMock.findByUsername("takenuser")).thenReturn(existing);
+
+        UpdateProfileRequestDTO updateReq = new UpdateProfileRequestDTO();
+        updateReq.setUsername("takenuser");
+
+        assertThrows(UsernameAlreadyExistsException.class, () -> userService.updateProfile("user1@test.com", updateReq));
     }
 }

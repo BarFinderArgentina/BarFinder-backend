@@ -17,8 +17,11 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 
-@Service("servicioAutenticacion")
-public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
+/**
+ * Implementation of AuthService interacting with AWS Cognito Identity Provider.
+ */
+@Service("authService")
+public class AuthServiceCognitoImpl implements AuthService {
 
     @Value("${aws.cognito.user-pool-id}")
     private String userPoolId;
@@ -40,15 +43,14 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
 
     private CognitoIdentityProviderClient cognitoClient;
 
-    public ServicioAutenticacionCognitoImpl() {
+    public AuthServiceCognitoImpl() {
     }
 
-    // Constructor para inyección manual (ej. en pruebas unitarias)
-    public ServicioAutenticacionCognitoImpl(CognitoIdentityProviderClient cognitoClient,
-                                             String userPoolId,
-                                             String clientId,
-                                             String clientSecret,
-                                             String awsRegion) {
+    public AuthServiceCognitoImpl(CognitoIdentityProviderClient cognitoClient,
+                                 String userPoolId,
+                                 String clientId,
+                                 String clientSecret,
+                                 String awsRegion) {
         this.cognitoClient = cognitoClient;
         this.userPoolId = userPoolId;
         this.clientId = clientId;
@@ -74,11 +76,6 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
         }
     }
 
-    /**
-     * TAREA 3: Lógica criptográfica para generar el Secret Hash de Cognito.
-     * Retorna la cadena en Base64 resultante de aplicar HMAC-SHA256 al valor de username
-     * concatenado con clientId, utilizando clientSecret como llave.
-     */
     private String calculateSecretHash(String username, String clientId, String clientSecret) {
         String hmacSha256Algorithm = "HmacSHA256";
         SecretKeySpec signingKey = new SecretKeySpec(
@@ -90,16 +87,12 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
             byte[] rawHmac = mac.doFinal((username + clientId).getBytes(StandardCharsets.UTF_8));
             return Base64.getEncoder().encodeToString(rawHmac);
         } catch (Exception e) {
-            throw new RuntimeException("Error al calcular el secret hash para Cognito", e);
+            throw new RuntimeException("Error calculating secret hash for Cognito", e);
         }
     }
 
-    /**
-     * TAREA 4.1: Método de Registro (SignUp).
-     * Recibe los datos del usuario, inyecta el SECRET_HASH y envía los atributos obligatorios email y name.
-     */
     @Override
-    public String signUp(String username, String email, String name, String password, String rol) {
+    public String signUp(String username, String email, String name, String password, String role) {
         try {
             String cognitoUsername = (username != null && !username.isBlank() && !username.contains("@"))
                     ? username
@@ -121,22 +114,22 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
             SignUpResponse signUpResponse = cognitoClient.signUp(signUpRequest);
             String cognitoId = signUpResponse.userSub();
 
-            if (userPoolId != null && !userPoolId.isBlank() && rol != null && !rol.isBlank()) {
+            if (userPoolId != null && !userPoolId.isBlank() && role != null && !role.isBlank()) {
                 try {
                     AdminAddUserToGroupRequest groupRequest = AdminAddUserToGroupRequest.builder()
                             .userPoolId(userPoolId)
                             .username(cognitoUsername)
-                            .groupName(rol)
+                            .groupName(role)
                             .build();
                     cognitoClient.adminAddUserToGroup(groupRequest);
                 } catch (Exception e) {
-                    // En caso de que falle la asignación de grupo por falta de credenciales IAM o permisos del backend, se ignora para no bloquear el registro del usuario
+                    // Ignore group assignment failures if IAM permissions are restricted in dev environment
                 }
             }
 
             return cognitoId;
         } catch (CognitoIdentityProviderException e) {
-            throw new RuntimeException("Error en el proveedor de identidad (SignUp): " + e.awsErrorDetails().errorMessage(), e);
+            throw new RuntimeException("Identity provider error (SignUp): " + e.awsErrorDetails().errorMessage(), e);
         }
     }
 
@@ -146,9 +139,9 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
     }
 
     @Override
-    public String registrarUsuario(String email, String password, String rol) {
+    public String registerUser(String email, String password, String role) {
         String cognitoUsername = (email != null && email.contains("@")) ? email.replace("@", "_at_") : email;
-        return signUp(cognitoUsername, email, email, password, rol);
+        return signUp(cognitoUsername, email, email, password, role);
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -179,10 +172,6 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
         return emailOrUsername.contains("@") ? emailOrUsername.replace("@", "_at_") : emailOrUsername;
     }
 
-    /**
-     * TAREA 4.2: Método de Login (InitiateAuth).
-     * Ejecuta el flujo USER_PASSWORD_AUTH inyectando USERNAME, PASSWORD y SECRET_HASH obligatorio.
-     */
     @Override
     public AuthenticationResultType initiateAuth(String username, String password) {
         try {
@@ -222,18 +211,18 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
                 throw e;
             }
         } catch (NotAuthorizedException | UserNotFoundException e) {
-            throw new RuntimeException("El usuario o contraseña son incorrectos", e);
+            throw new RuntimeException("Invalid username or password.", e);
         } catch (CognitoIdentityProviderException e) {
             String errorMsg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
             if (errorMsg != null && (errorMsg.contains("Incorrect username or password") || errorMsg.contains("User does not exist") || errorMsg.contains("NotAuthorized"))) {
-                throw new RuntimeException("El usuario o contraseña son incorrectos", e);
+                throw new RuntimeException("Invalid username or password.", e);
             }
-            throw new RuntimeException("Error en la autenticación con Cognito (InitiateAuth): " + errorMsg, e);
+            throw new RuntimeException("Cognito authentication error (InitiateAuth): " + errorMsg, e);
         }
     }
 
     @Override
-    public void confirmarCuenta(String email, String codigoValidacion) {
+    public void confirmAccount(String email, String code) {
         try {
             String cognitoUsername = resolverCognitoUsername(email);
             String secretHash = calculateSecretHash(cognitoUsername, clientId, clientSecret);
@@ -241,18 +230,18 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
             ConfirmSignUpRequest confirmRequest = ConfirmSignUpRequest.builder()
                     .clientId(clientId)
                     .username(cognitoUsername)
-                    .confirmationCode(codigoValidacion)
+                    .confirmationCode(code)
                     .secretHash(secretHash)
                     .build();
 
             cognitoClient.confirmSignUp(confirmRequest);
         } catch (CognitoIdentityProviderException e) {
-            throw new RuntimeException("Error al verificar la cuenta en Cognito: " + e.awsErrorDetails().errorMessage(), e);
+            throw new RuntimeException("Error verifying account in Cognito: " + e.awsErrorDetails().errorMessage(), e);
         }
     }
 
     @Override
-    public void reenviarCodigoValidacion(String email) {
+    public void resendVerificationCode(String email) {
         try {
             String cognitoUsername = resolverCognitoUsername(email);
             String secretHash = calculateSecretHash(cognitoUsername, clientId, clientSecret);
@@ -265,33 +254,33 @@ public class ServicioAutenticacionCognitoImpl implements ServicioAutenticacion {
 
             cognitoClient.resendConfirmationCode(resendRequest);
         } catch (CognitoIdentityProviderException e) {
-            throw new RuntimeException("Error al reenviar el código de verificación: " + e.awsErrorDetails().errorMessage(), e);
+            throw new RuntimeException("Error resending verification code: " + e.awsErrorDetails().errorMessage(), e);
         }
     }
 
     @Override
-    public void cambiarPassword(String accessToken, String passwordActual, String nuevaPassword) {
+    public void changePassword(String accessToken, String currentPassword, String newPassword) {
         if (accessToken == null || accessToken.isBlank()) {
-            throw new RuntimeException("Se requiere el token de acceso del usuario para cambiar la contraseña.");
+            throw new RuntimeException("Access token is required to change password.");
         }
         try {
             ChangePasswordRequest request = ChangePasswordRequest.builder()
-                    .previousPassword(passwordActual)
-                    .proposedPassword(nuevaPassword)
+                    .previousPassword(currentPassword)
+                    .proposedPassword(newPassword)
                     .accessToken(accessToken)
                     .build();
 
             cognitoClient.changePassword(request);
         } catch (NotAuthorizedException e) {
-            throw new RuntimeException("La contraseña actual ingresada es incorrecta.");
+            throw new RuntimeException("The current password provided is incorrect.");
         } catch (InvalidPasswordException e) {
-            throw new RuntimeException("La nueva contraseña no cumple con las políticas de seguridad requeridas.");
+            throw new RuntimeException("The new password does not meet required security policies.");
         } catch (CognitoIdentityProviderException e) {
             String msg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
             if (msg != null && (msg.toLowerCase().contains("incorrect") || msg.toLowerCase().contains("password"))) {
-                throw new RuntimeException("La contraseña actual ingresada es incorrecta.");
+                throw new RuntimeException("The current password provided is incorrect.");
             }
-            throw new RuntimeException("Error al cambiar la contraseña: " + msg, e);
+            throw new RuntimeException("Error changing password: " + msg, e);
         }
     }
 }

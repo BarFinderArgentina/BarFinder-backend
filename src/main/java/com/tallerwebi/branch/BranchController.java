@@ -49,9 +49,12 @@ public class BranchController {
         return ResponseEntity.ok(menu);
     }
 
-    @GetMapping("/search")
-    public ResponseEntity<List<ItemSearchResultDTO>> searchProducts(@RequestParam String q) {
-        List<ItemSearchResultDTO> results = branchService.searchByProductOrderedByRating(q);
+    @GetMapping({"/search", "/search-by-item", "/buscar-por-item"})
+    public ResponseEntity<List<ItemSearchResultDTO>> searchProducts(
+            @RequestParam(value = "q", required = false) String q,
+            @RequestParam(value = "query", required = false) String query) {
+        String searchTerm = (q != null && !q.isBlank()) ? q : query;
+        List<ItemSearchResultDTO> results = branchService.searchByProductOrderedByRating(searchTerm);
         return ResponseEntity.ok(results);
     }
 }

@@ -60,17 +60,4 @@ public class Branch {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private BranchAddress address;
-
-    // Backward compatibility helpers
-    public String getNombre() { return name; }
-    public void setNombre(String name) { this.name = name; }
-
-    public Brand getLocal() { return brand; }
-    public void setLocal(Brand brand) { this.brand = brand; }
-
-    public Manager getEncargado() { return manager; }
-    public void setEncargado(Manager manager) { this.manager = manager; }
-
-    public BranchAddress getDireccion() { return address; }
-    public void setDireccion(BranchAddress address) { this.address = address; }
 }

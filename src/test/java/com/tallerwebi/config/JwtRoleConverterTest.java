@@ -16,13 +16,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class JwtRoleConverterTest {
 
-    private ConfiguracionSeguridad configuracionSeguridad;
+    private SecurityConfig securityConfig;
     private JwtAuthenticationConverter jwtAuthenticationConverter;
 
     @BeforeEach
     public void setUp() {
-        configuracionSeguridad = new ConfiguracionSeguridad();
-        jwtAuthenticationConverter = configuracionSeguridad.jwtAuthenticationConverter();
+        securityConfig = new SecurityConfig();
+        jwtAuthenticationConverter = securityConfig.jwtAuthenticationConverter();
     }
 
     @Test

@@ -1,14 +1,12 @@
 package com.tallerwebi.user;
 
-import com.tallerwebi.user.dto.UpdateProfileRequestDTO;
-import java.time.format.DateTimeParseException;
-
-import com.tallerwebi.auth.ServicioAutenticacion;
+import com.tallerwebi.auth.AuthService;
 import com.tallerwebi.auth.dto.LoginRequestDTO;
 import com.tallerwebi.auth.dto.LoginResponseDTO;
-import com.tallerwebi.auth.dto.RegistroUsuarioRequestDTO;
+import com.tallerwebi.auth.dto.UserRegistrationRequestDTO;
 import com.tallerwebi.shared.exception.EmailAlreadyExistsException;
 import com.tallerwebi.shared.exception.UsernameAlreadyExistsException;
+import com.tallerwebi.user.dto.UpdateProfileRequestDTO;
 import com.tallerwebi.user.dto.UserResponseDTO;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,37 +14,38 @@ import org.springframework.stereotype.Service;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AuthenticationResultType;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 @Service("userService")
 @Transactional
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
-    private final ServicioAutenticacion servicioAutenticacion;
+    private final AuthService authService;
 
     @Autowired
-    public UserServiceImpl(UserRepository userRepository, ServicioAutenticacion servicioAutenticacion) {
+    public UserServiceImpl(UserRepository userRepository, AuthService authService) {
         this.userRepository = userRepository;
-        this.servicioAutenticacion = servicioAutenticacion;
+        this.authService = authService;
     }
 
     @Override
-    public UserResponseDTO registerCustomer(RegistroUsuarioRequestDTO data) {
+    public UserResponseDTO registerCustomer(UserRegistrationRequestDTO data) {
         validateUniqueEmailAndUsername(data.getEmail(), data.getUsername());
 
-        String cognitoId = servicioAutenticacion.signUp(data.getUsername(), data.getEmail(), data.getNombre(), data.getPassword(), "ROLE_CLIENTE");
+        String cognitoId = authService.signUp(data.getUsername(), data.getEmail(), data.getName(), data.getPassword(), "ROLE_CLIENTE");
 
         LocalDate birthDate = null;
-        if (data.getFechaNacimiento() != null && !data.getFechaNacimiento().isBlank()) {
+        if (data.getBirthDate() != null && !data.getBirthDate().isBlank()) {
             try {
-                birthDate = LocalDate.parse(data.getFechaNacimiento());
+                birthDate = LocalDate.parse(data.getBirthDate());
             } catch (Exception ignored) {}
         }
 
         Customer newCustomer = Customer.builder()
                 .email(data.getEmail())
-                .fullName(data.getNombre())
-                .phone(data.getTelefono())
+                .fullName(data.getName())
+                .phone(data.getPhone())
                 .username(data.getUsername())
                 .birthDate(birthDate)
                 .createdAt(LocalDate.now())
@@ -59,23 +58,23 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserResponseDTO registerOwner(RegistroUsuarioRequestDTO data) {
+    public UserResponseDTO registerOwner(UserRegistrationRequestDTO data) {
         validateUniqueEmailAndUsername(data.getEmail(), data.getUsername());
 
-        String cognitoId = servicioAutenticacion.signUp(data.getUsername(), data.getEmail(), data.getNombre(), data.getPassword(), "ROLE_BAR");
+        String cognitoId = authService.signUp(data.getUsername(), data.getEmail(), data.getName(), data.getPassword(), "ROLE_BAR");
 
         Owner newOwner = Owner.builder()
                 .email(data.getEmail())
                 .cognitoId(cognitoId)
-                .fullName(data.getNombre())
-                .phone(data.getTelefono())
+                .fullName(data.getName())
+                .phone(data.getPhone())
                 .cuit(data.getCuit())
-                .companyName(data.getRazonSocial())
-                .taxStatus(data.getCondicionFiscal())
+                .companyName(data.getCompanyName())
+                .taxStatus(data.getTaxStatus())
                 .cbu(data.getCbu())
-                .idFrontUrl(data.getDniFrenteUrl())
-                .idBackUrl(data.getDniDorsoUrl())
-                .bylawsUrl(data.getEstatutoUrl())
+                .idFrontUrl(data.getIdFrontUrl())
+                .idBackUrl(data.getIdBackUrl())
+                .bylawsUrl(data.getBylawsUrl())
                 .createdAt(LocalDate.now())
                 .active(true)
                 .build();
@@ -85,18 +84,18 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserResponseDTO registerManager(RegistroUsuarioRequestDTO data) {
+    public UserResponseDTO registerManager(UserRegistrationRequestDTO data) {
         validateUniqueEmailAndUsername(data.getEmail(), data.getUsername());
 
-        String cognitoId = servicioAutenticacion.signUp(data.getUsername(), data.getEmail(), data.getNombre(), data.getPassword(), "ROLE_ENCARGADO");
+        String cognitoId = authService.signUp(data.getUsername(), data.getEmail(), data.getName(), data.getPassword(), "ROLE_ENCARGADO");
 
         Manager newManager = Manager.builder()
                 .email(data.getEmail())
                 .cognitoId(cognitoId)
-                .fullName(data.getNombre())
-                .phone(data.getTelefono())
+                .fullName(data.getName())
+                .phone(data.getPhone())
                 .cuil(data.getCuil())
-                .contactPhone(data.getTelefono())
+                .contactPhone(data.getPhone())
                 .createdAt(LocalDate.now())
                 .active(true)
                 .build();
@@ -107,7 +106,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public LoginResponseDTO login(LoginRequestDTO data) {
-        AuthenticationResultType authResult = servicioAutenticacion.initiateAuth(data.getEmail(), data.getPassword());
+        AuthenticationResultType authResult = authService.initiateAuth(data.getEmail(), data.getPassword());
 
         User user = userRepository.findByEmail(data.getEmail());
         if (user == null) {
@@ -181,7 +180,7 @@ public class UserServiceImpl implements UserService {
         if (data.getPhone() != null) {
             user.setPhone(data.getPhone().trim());
         }
-        String newPhoto = data.getProfilePictureUrl() != null ? data.getProfilePictureUrl() : data.getUrlFotoPerfil();
+        String newPhoto = data.getProfilePictureUrl();
         if (newPhoto != null) {
             user.setProfilePictureUrl(newPhoto.trim());
         }

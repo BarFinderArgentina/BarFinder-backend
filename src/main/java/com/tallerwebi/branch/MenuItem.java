@@ -46,31 +46,4 @@ public class MenuItem {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Product product;
-
-    public Boolean isActivo() {
-        return active != null && active;
-    }
-
-    public Boolean isAgotado() {
-        return outOfStock != null && outOfStock;
-    }
-
-    // Compatibility getters & setters
-    public Double getPrecio() { return price; }
-    public void setPrecio(Double price) { this.price = price; }
-
-    public Boolean getDisponibilidad() { return available; }
-    public void setDisponibilidad(Boolean available) { this.available = available; }
-
-    public Boolean getActivo() { return active; }
-    public void setActivo(Boolean active) { this.active = active; }
-
-    public Boolean getAgotado() { return outOfStock; }
-    public void setAgotado(Boolean outOfStock) { this.outOfStock = outOfStock; }
-
-    public Branch getSucursal() { return branch; }
-    public void setSucursal(Branch branch) { this.branch = branch; }
-
-    public Product getItem() { return product; }
-    public void setItem(Product product) { this.product = product; }
 }
