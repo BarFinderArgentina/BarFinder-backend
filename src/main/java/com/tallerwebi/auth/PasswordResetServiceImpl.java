@@ -20,7 +20,7 @@ import java.util.UUID;
 @Transactional
 public class PasswordResetServiceImpl implements PasswordResetService {
 
-    private static final Logger log = LoggerFactory.getLogger(PasswordResetServiceImpl.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(PasswordResetServiceImpl.class);
 
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository tokenRepository;
@@ -41,7 +41,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
         // Para prevenir user enumeration, si el usuario no existe solo se registra un log y no se lanza excepción
         if (user == null) {
-            log.warn("Solicitud de recuperación de contraseña recibida para email no registrado: {}", email);
+            LOGGER.warn("Solicitud de recuperación de contraseña recibida para email no registrado: {}", email);
             return;
         }
 
@@ -49,7 +49,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         try {
             tokenRepository.deleteByUser(user);
         } catch (Exception e) {
-            log.debug("No se encontraron tokens anteriores para eliminar o error en limpieza: {}", e.getMessage());
+            LOGGER.debug("No se encontraron tokens anteriores para eliminar o error en limpieza: {}", e.getMessage());
         }
 
         String token = UUID.randomUUID().toString();
@@ -62,7 +62,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         tokenRepository.save(resetToken);
 
         String resetUrl = "http://localhost:3000/reset-password?token=" + token;
-        log.info("Simulación de envío de email a {}: {}", email, resetUrl);
+        LOGGER.info("Simulación de envío de email a {}: {}", email, resetUrl);
     }
 
     @Override
@@ -97,6 +97,6 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         userRepository.save(user);
         tokenRepository.delete(resetToken);
 
-        log.info("Contraseña restablecida exitosamente para el usuario: {}", user.getEmail());
+        LOGGER.info("Contraseña restablecida exitosamente para el usuario: {}", user.getEmail());
     }
 }
