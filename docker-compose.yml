@@ -11,7 +11,7 @@ services:
       POSTGRES_USER: barfinder
       POSTGRES_PASSWORD: barfinder
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -39,6 +39,8 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: local
+      DB_HOST: postgres
+      DB_PORT: 5432
     networks:
       - barfinder-network
     restart: unless-stopped
