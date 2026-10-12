@@ -140,6 +140,19 @@ public class AuthController {
         }
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(@RequestHeader(value = "Authorization", required = false) String authHeader) {
+        try {
+            String accessToken = authHeader != null && authHeader.startsWith("Bearer ")
+                    ? authHeader.substring(7)
+                    : null;
+            authService.logout(accessToken);
+            return ResponseEntity.ok(new MessageResponseDTO("Logout successful."));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(new ErrorResponseDTO(e.getMessage()));
+        }
+    }
+
     private record ErrorResponseDTO(String message) {}
     private record MessageResponseDTO(String message) {}
 }

@@ -53,6 +53,12 @@ public class SecurityConfig {
                             "/api/auth/sync-federated"
                     ).authenticated()
 
+                    // Protected logout endpoint (requiere JWT autenticado de Cognito)
+                    .requestMatchers(
+                            "/api/v1/auth/logout",
+                            "/api/auth/logout"
+                    ).authenticated()
+
                     // Public auth endpoints
                     .requestMatchers("/api/v1/auth/**", "/api/auth/**").permitAll()
 

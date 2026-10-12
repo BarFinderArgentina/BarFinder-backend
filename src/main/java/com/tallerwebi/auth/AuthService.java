@@ -14,5 +14,6 @@ public interface AuthService {
     void confirmAccount(String email, String code);
     void resendVerificationCode(String email);
     void changePassword(String accessToken, String currentPassword, String newPassword);
+    void logout(String accessToken);
     UserResponseDTO syncFederatedUser();
 }

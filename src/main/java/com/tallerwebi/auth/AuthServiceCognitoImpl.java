@@ -303,6 +303,25 @@ public class AuthServiceCognitoImpl implements AuthService {
     }
 
     @Override
+    public void logout(String accessToken) {
+        if (accessToken == null || accessToken.isBlank()) {
+            throw new RuntimeException("Access token is required to perform logout.");
+        }
+        try {
+            GlobalSignOutRequest request = GlobalSignOutRequest.builder()
+                    .accessToken(accessToken)
+                    .build();
+
+            cognitoClient.globalSignOut(request);
+        } catch (NotAuthorizedException e) {
+            throw new RuntimeException("Session expired or invalid access token.", e);
+        } catch (CognitoIdentityProviderException e) {
+            String msg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
+            throw new RuntimeException("Error during Global Sign-Out in Cognito: " + msg, e);
+        }
+    }
+
+    @Override
     @Transactional
     public UserResponseDTO syncFederatedUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
