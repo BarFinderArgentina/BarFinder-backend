@@ -127,6 +127,19 @@ public class AuthController {
         }
     }
 
+    @PostMapping("/sync-federated")
+    public ResponseEntity<?> syncFederated() {
+        try {
+            UserResponseDTO profile = authService.syncFederatedUser();
+            return ResponseEntity.ok(profile);
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponseDTO(e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(new ErrorResponseDTO("Error al sincronizar usuario federado: " + e.getMessage()));
+        }
+    }
+
     private record ErrorResponseDTO(String message) {}
     private record MessageResponseDTO(String message) {}
 }

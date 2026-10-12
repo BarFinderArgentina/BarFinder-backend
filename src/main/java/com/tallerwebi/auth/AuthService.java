@@ -1,5 +1,6 @@
 package com.tallerwebi.auth;
 
+import com.tallerwebi.user.dto.UserResponseDTO;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AuthenticationResultType;
 
 /**
@@ -13,4 +14,5 @@ public interface AuthService {
     void confirmAccount(String email, String code);
     void resendVerificationCode(String email);
     void changePassword(String accessToken, String currentPassword, String newPassword);
+    UserResponseDTO syncFederatedUser();
 }

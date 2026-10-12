@@ -16,8 +16,12 @@ public class UserRepositoryImpl implements UserRepository {
 
     @Override
     public User save(User user) {
-        entityManager.persist(user);
-        return user;
+        if (user.getId() == null) {
+            entityManager.persist(user);
+            return user;
+        } else {
+            return entityManager.merge(user);
+        }
     }
 
     @Override
@@ -36,6 +40,17 @@ public class UserRepositoryImpl implements UserRepository {
         try {
             return entityManager.createQuery("FROM Customer WHERE username = :username", User.class)
                     .setParameter("username", username)
+                    .getSingleResult();
+        } catch (NoResultException e) {
+            return null;
+        }
+    }
+
+    @Override
+    public User findByCognitoId(String cognitoId) {
+        try {
+            return entityManager.createQuery("FROM User WHERE cognitoId = :cognitoId", User.class)
+                    .setParameter("cognitoId", cognitoId)
                     .getSingleResult();
         } catch (NoResultException e) {
             return null;

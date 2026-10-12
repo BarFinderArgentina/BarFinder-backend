@@ -47,6 +47,12 @@ public class SecurityConfig {
                             "/swagger-ui.html"
                     ).permitAll()
 
+                    // Protected federated sync endpoint (requiere JWT autenticado de Cognito)
+                    .requestMatchers(
+                            "/api/v1/auth/sync-federated",
+                            "/api/auth/sync-federated"
+                    ).authenticated()
+
                     // Public auth endpoints
                     .requestMatchers("/api/v1/auth/**", "/api/auth/**").permitAll()
 

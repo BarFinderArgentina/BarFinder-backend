@@ -1,8 +1,20 @@
 package com.tallerwebi.auth;
 
+import com.tallerwebi.user.Customer;
+import com.tallerwebi.user.Manager;
+import com.tallerwebi.user.Owner;
+import com.tallerwebi.user.User;
+import com.tallerwebi.user.UserRepository;
+import com.tallerwebi.user.dto.UserResponseDTO;
 import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import software.amazon.awssdk.auth.credentials.AnonymousCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
@@ -13,9 +25,11 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.*;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Implementation of AuthService interacting with AWS Cognito Identity Provider.
@@ -56,6 +70,10 @@ public class AuthServiceCognitoImpl implements AuthService {
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.awsRegion = awsRegion;
+    }
+
+    public void setUserRepository(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
     @PostConstruct
@@ -282,5 +300,137 @@ public class AuthServiceCognitoImpl implements AuthService {
             }
             throw new RuntimeException("Error changing password: " + msg, e);
         }
+    }
+
+    @Override
+    @Transactional
+    public UserResponseDTO syncFederatedUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (!(authentication instanceof JwtAuthenticationToken jwtAuthToken)) {
+            throw new IllegalStateException("No se encontró un JWT válido en el SecurityContext.");
+        }
+
+        Jwt jwt = jwtAuthToken.getToken();
+
+        // 1. Extraer identificadores del JWT emitido por Cognito
+        String cognitoId = jwt.getClaimAsString("sub");
+        if (cognitoId == null || cognitoId.isBlank()) {
+            cognitoId = jwt.getSubject();
+        }
+        if (cognitoId == null || cognitoId.isBlank()) {
+            throw new IllegalArgumentException("El claim 'sub' no está presente en el JWT.");
+        }
+
+        String email = jwt.getClaimAsString("email");
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("El claim 'email' no está presente en el JWT.");
+        }
+
+        String fullName = jwt.getClaimAsString("name");
+        if (fullName == null || fullName.isBlank()) {
+            fullName = jwt.getClaimAsString("given_name");
+        }
+        if (fullName == null || fullName.isBlank()) {
+            fullName = email.contains("@") ? email.substring(0, email.indexOf('@')) : "Usuario";
+        }
+
+        String pictureUrl = jwt.getClaimAsString("picture");
+
+        // 2. Buscar si ya existe por cognitoId o por email
+        User user = userRepository.findByCognitoId(cognitoId);
+        if (user == null) {
+            user = userRepository.findByEmail(email);
+        }
+
+        if (user == null) {
+            // 3. Crear nuevo Customer con ROLE_CLIENTE por defecto
+            String baseUsername = email.contains("@") ? email.substring(0, email.indexOf('@')) : cognitoId;
+            String uniqueUsername = baseUsername;
+            if (userRepository.findByUsername(uniqueUsername) != null) {
+                uniqueUsername = baseUsername + "_" + UUID.randomUUID().toString().substring(0, 5);
+            }
+
+            Customer newCustomer = Customer.builder()
+                    .cognitoId(cognitoId)
+                    .email(email)
+                    .fullName(fullName)
+                    .username(uniqueUsername)
+                    .profilePictureUrl(pictureUrl)
+                    .createdAt(LocalDate.now())
+                    .active(true)
+                    .accumulatedPoints(0)
+                    .build();
+
+            user = userRepository.save(newCustomer);
+
+            // Asignar grupo ROLE_CLIENTE en Cognito User Pool en background si hay credenciales
+            assignCognitoGroupIfPossible(cognitoId, "ROLE_CLIENTE");
+        } else {
+            // 4. Usuario existente: actualizar datos si estaban vacíos o vincular cognitoId
+            boolean modified = false;
+
+            if ((user.getFullName() == null || user.getFullName().isBlank()) && fullName != null) {
+                user.setFullName(fullName);
+                modified = true;
+            }
+
+            if (user.getCognitoId() == null || user.getCognitoId().isBlank()) {
+                user.setCognitoId(cognitoId);
+                modified = true;
+            }
+
+            if (user.getProfilePictureUrl() == null && pictureUrl != null) {
+                user.setProfilePictureUrl(pictureUrl);
+                modified = true;
+            }
+
+            if (modified) {
+                user = userRepository.save(user);
+            }
+        }
+
+        return mapToResponseDTO(user);
+    }
+
+    private void assignCognitoGroupIfPossible(String username, String groupName) {
+        if (userPoolId != null && !userPoolId.isBlank() && cognitoClient != null) {
+            try {
+                AdminAddUserToGroupRequest groupRequest = AdminAddUserToGroupRequest.builder()
+                        .userPoolId(userPoolId)
+                        .username(username)
+                        .groupName(groupName)
+                        .build();
+                cognitoClient.adminAddUserToGroup(groupRequest);
+            } catch (Exception ignored) {
+                // Si la política IAM local no tiene permisos de admin, no bloquea el flujo
+            }
+        }
+    }
+
+    private UserResponseDTO mapToResponseDTO(User user) {
+        UserResponseDTO dto = new UserResponseDTO();
+        dto.setId(user.getId());
+        dto.setName(user.getFullName());
+        dto.setEmail(user.getEmail());
+        dto.setPhone(user.getPhone());
+        dto.setRole(user.getRole());
+        dto.setProfilePictureUrl(user.getProfilePictureUrl());
+
+        if (user instanceof Customer customer) {
+            dto.setUsername(customer.getUsername());
+            if (customer.getBirthDate() != null) {
+                dto.setBirthDate(customer.getBirthDate().toString());
+            }
+        } else if (user instanceof Owner owner) {
+            dto.setCuit(owner.getCuit());
+            dto.setCompanyName(owner.getCompanyName());
+            dto.setTaxStatus(owner.getTaxStatus());
+            dto.setCbu(owner.getCbu());
+        } else if (user instanceof Manager manager) {
+            dto.setCuil(manager.getCuil());
+        }
+
+        return dto;
     }
 }
