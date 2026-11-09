@@ -49,4 +49,33 @@ public class VisitRepositoryImplTest {
         List<Visit> list = visitRepository.findByCustomer(c);
         assertEquals(1, list.size());
     }
+
+    @Test
+    public void testUpdateAndFindActive() {
+        Visit v = new Visit();
+        v.setId(UUID.randomUUID());
+
+        when(entityManagerMock.merge(v)).thenReturn(v);
+        Visit updated = visitRepository.update(v);
+        assertEquals(v, updated);
+
+        Customer c = new Customer();
+        com.tallerwebi.branch.Branch b = new com.tallerwebi.branch.Branch();
+        UUID branchId = UUID.randomUUID();
+        b.setId(branchId);
+
+        when(entityManagerMock.createQuery(anyString(), eq(Visit.class))).thenReturn(queryMock);
+        when(queryMock.setParameter(anyString(), any())).thenReturn(queryMock);
+        when(queryMock.getResultList()).thenReturn(List.of(v));
+
+        Visit active = visitRepository.findActiveByCustomerAndBranch(c, b);
+        assertNotNull(active);
+
+        Visit activeWithBranch = visitRepository.findActiveByCustomer(c, branchId);
+        assertNotNull(activeWithBranch);
+
+        Visit activeNoBranch = visitRepository.findActiveByCustomer(c, null);
+        assertNotNull(activeNoBranch);
+    }
 }
+

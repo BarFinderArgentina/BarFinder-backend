@@ -62,6 +62,13 @@ public class SecurityConfig {
                     // Public auth endpoints
                     .requestMatchers("/api/v1/auth/**", "/api/auth/**").permitAll()
 
+                    // Public search & menu browsing endpoints
+                    .requestMatchers(
+                            "/api/v1/search", "/api/v1/branches/search**",
+                            "/api/v1/branches/*/menus/active", "/api/branches/*/menus/active",
+                            "/api/v1/branches/*/menus/current", "/api/branches/*/menus/current"
+                    ).permitAll()
+
                     // Static assets
                     .requestMatchers("/css/**", "/js/**", "/img/**").permitAll()
 

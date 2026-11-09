@@ -25,6 +25,9 @@ public class ReviewRepositoryImplTest {
     @Mock
     private TypedQuery<Review> queryMock;
 
+    @Mock
+    private TypedQuery<Long> countQueryMock;
+
     @InjectMocks
     private ReviewRepositoryImpl reviewRepository;
 
@@ -47,5 +50,23 @@ public class ReviewRepositoryImplTest {
 
         List<Review> list = reviewRepository.findByVisit(v);
         assertEquals(1, list.size());
+    }
+
+    @Test
+    public void testExistsByVisitIdAndMenuItemId() {
+        UUID visitId = UUID.randomUUID();
+        UUID menuItemId = UUID.randomUUID();
+
+        when(entityManagerMock.createQuery(anyString(), eq(Long.class))).thenReturn(countQueryMock);
+        when(countQueryMock.setParameter("visitId", visitId)).thenReturn(countQueryMock);
+        when(countQueryMock.setParameter("menuItemId", menuItemId)).thenReturn(countQueryMock);
+        when(countQueryMock.getSingleResult()).thenReturn(1L);
+
+        boolean exists = reviewRepository.existsByVisitIdAndMenuItemId(visitId, menuItemId);
+        assertTrue(exists);
+
+        when(countQueryMock.getSingleResult()).thenReturn(0L);
+        boolean notExists = reviewRepository.existsByVisitIdAndMenuItemId(visitId, menuItemId);
+        assertFalse(notExists);
     }
 }

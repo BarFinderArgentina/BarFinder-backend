@@ -47,4 +47,64 @@ public class ReservationServiceImpl implements ReservationService {
     public Reservation findById(UUID id) {
         return reservationRepository.findById(id);
     }
+
+    @Override
+    public com.tallerwebi.reservation.dto.ReservationResponseDTO updateReservationStatus(
+            UUID reservationId, ReservationStatus newStatus, String userEmail) {
+        if (userEmail == null || userEmail.isBlank()) {
+            throw new com.tallerwebi.shared.exception.UnauthenticatedException("Authentication required to update reservation status.");
+        }
+
+        User user = userRepository.findByEmail(userEmail);
+        if (user == null) {
+            throw new com.tallerwebi.shared.exception.ResourceNotFoundException("User not found with email: " + userEmail);
+        }
+
+        Reservation reservation = reservationRepository.findById(reservationId);
+        if (reservation == null) {
+            throw new com.tallerwebi.shared.exception.ResourceNotFoundException("Reservation not found with ID: " + reservationId);
+        }
+
+        Reservation updated = transitionStatus(reservation, newStatus);
+        return mapToResponseDTO(updated);
+    }
+
+    @Override
+    public Reservation transitionStatus(Reservation reservation, ReservationStatus newStatus) {
+        if (reservation == null) {
+            throw new com.tallerwebi.shared.exception.ResourceNotFoundException("Reservation cannot be null");
+        }
+        ReservationStatus currentStatus = reservation.getStatus();
+        if (currentStatus == newStatus) {
+            return reservation;
+        }
+
+        // Validate lifecycle transitions
+        boolean isValidTransition = switch (currentStatus) {
+            case PENDING -> (newStatus == ReservationStatus.CONFIRMED || newStatus == ReservationStatus.CANCELLED);
+            case CONFIRMED -> (newStatus == ReservationStatus.CANCELLED || newStatus == ReservationStatus.COMPLETED);
+            case CANCELLED, COMPLETED -> false; // Terminal states
+        };
+
+        if (!isValidTransition) {
+            throw new IllegalArgumentException(
+                    String.format("Transición de estado inválida: no se puede pasar de %s a %s.", currentStatus, newStatus));
+        }
+
+        reservation.setStatus(newStatus);
+        return reservationRepository.update(reservation);
+    }
+
+    private com.tallerwebi.reservation.dto.ReservationResponseDTO mapToResponseDTO(Reservation r) {
+        return com.tallerwebi.reservation.dto.ReservationResponseDTO.builder()
+                .id(r.getId())
+                .branchId(r.getBranch() != null ? r.getBranch().getId() : null)
+                .branchName(r.getBranch() != null ? r.getBranch().getName() : null)
+                .customerId(r.getCustomer() != null ? r.getCustomer().getId() : null)
+                .customerName(r.getCustomer() != null ? r.getCustomer().getName() : null)
+                .partySize(r.getPartySize())
+                .reservationDateTime(r.getReservationDateTime())
+                .status(r.getStatus())
+                .build();
+    }
 }

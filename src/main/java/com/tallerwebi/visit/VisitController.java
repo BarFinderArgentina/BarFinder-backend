@@ -28,8 +28,38 @@ public class VisitController {
 
     @GetMapping
     public ResponseEntity<List<Visit>> getVisits(@AuthenticationPrincipal Jwt jwt) {
-        String email = jwt != null ? jwt.getClaimAsString("email") : null;
+        if (jwt == null || jwt.getClaimAsString("email") == null || jwt.getClaimAsString("email").isBlank()) {
+            throw new com.tallerwebi.shared.exception.UnauthenticatedException("Usuario no autenticado o token inválido");
+        }
+        String email = jwt.getClaimAsString("email");
         List<Visit> list = visitService.getCustomerVisits(email);
         return ResponseEntity.ok(list);
+    }
+
+    @GetMapping("/active")
+    public ResponseEntity<com.tallerwebi.visit.dto.QrCheckInResponseDTO> getActiveVisit(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) java.util.UUID branchId) {
+        if (jwt == null || jwt.getClaimAsString("email") == null || jwt.getClaimAsString("email").isBlank()) {
+            throw new com.tallerwebi.shared.exception.UnauthenticatedException("Usuario no autenticado o token inválido");
+        }
+        String email = jwt.getClaimAsString("email");
+        com.tallerwebi.visit.dto.QrCheckInResponseDTO active = visitService.getActiveVisit(email, branchId);
+        if (active == null) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(active);
+    }
+
+    @PatchMapping("/{id}/complete")
+    public ResponseEntity<com.tallerwebi.visit.dto.QrCheckInResponseDTO> completeVisit(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable java.util.UUID id) {
+        if (jwt == null || jwt.getClaimAsString("email") == null || jwt.getClaimAsString("email").isBlank()) {
+            throw new com.tallerwebi.shared.exception.UnauthenticatedException("Usuario no autenticado o token inválido");
+        }
+        String email = jwt.getClaimAsString("email");
+        com.tallerwebi.visit.dto.QrCheckInResponseDTO completed = visitService.completeVisit(id, email);
+        return ResponseEntity.ok(completed);
     }
 }

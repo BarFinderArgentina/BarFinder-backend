@@ -78,6 +78,34 @@ public class GlobalExceptionHandlerTest {
     }
 
     @Test
+    public void testHandleDomainExceptions() {
+        DuplicateReviewException dupEx = new DuplicateReviewException("Duplicate review");
+        ResponseEntity<ApiErrorResponse> resDup = exceptionHandler.handleConflictExceptions(dupEx, requestMock);
+        assertEquals(HttpStatus.CONFLICT, resDup.getStatusCode());
+        assertEquals("Duplicate review", resDup.getBody().getMessage());
+
+        ResourceNotFoundException notFoundEx = new ResourceNotFoundException("Not found");
+        ResponseEntity<ApiErrorResponse> resNotFound = exceptionHandler.handleNotFoundException(notFoundEx, requestMock);
+        assertEquals(HttpStatus.NOT_FOUND, resNotFound.getStatusCode());
+        assertEquals("Not found", resNotFound.getBody().getMessage());
+
+        UnauthorizedVisitException unauthEx = new UnauthorizedVisitException("Forbidden visit");
+        ResponseEntity<ApiErrorResponse> resUnauth = exceptionHandler.handleUnauthorizedVisitException(unauthEx, requestMock);
+        assertEquals(HttpStatus.FORBIDDEN, resUnauth.getStatusCode());
+        assertEquals("Forbidden visit", resUnauth.getBody().getMessage());
+
+        BranchMismatchException mismatchEx = new BranchMismatchException("Branch mismatch");
+        ResponseEntity<ApiErrorResponse> resMismatch = exceptionHandler.handleBranchMismatchException(mismatchEx, requestMock);
+        assertEquals(HttpStatus.BAD_REQUEST, resMismatch.getStatusCode());
+        assertEquals("Branch mismatch", resMismatch.getBody().getMessage());
+
+        UnauthenticatedException unauthCredentialsEx = new UnauthenticatedException("Missing token");
+        ResponseEntity<ApiErrorResponse> resUnauthenticated = exceptionHandler.handleUnauthenticatedException(unauthCredentialsEx, requestMock);
+        assertEquals(HttpStatus.UNAUTHORIZED, resUnauthenticated.getStatusCode());
+        assertEquals("Missing token", resUnauthenticated.getBody().getMessage());
+    }
+
+    @Test
     public void testApiErrorResponseGettersSetters() {
         ApiErrorResponse dto = new ApiErrorResponse(400, "Bad Request", "Error", "/api/v1/test");
         assertEquals(400, dto.getStatus());
@@ -87,3 +115,4 @@ public class GlobalExceptionHandlerTest {
         assertNotNull(dto.getTimestamp());
     }
 }
+

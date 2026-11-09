@@ -259,4 +259,37 @@ public class BranchServiceImpl implements BranchService {
 
         return dto;
     }
+
+    @Override
+    public List<MenuItemResponseDTO> getBranchMenu(UUID branchId) {
+        Branch branch = branchRepository.findById(branchId);
+        if (branch == null) {
+            throw new com.tallerwebi.shared.exception.ResourceNotFoundException("Branch not found with ID: " + branchId);
+        }
+        List<MenuItem> items = branchRepository.findMenuByBranch(branchId);
+        return items.stream()
+                .filter(mi -> mi.getActive() == null || Boolean.TRUE.equals(mi.getActive()))
+                .map(this::mapMenuItemToResponseDTO)
+                .toList();
+    }
+
+    private MenuItemResponseDTO mapMenuItemToResponseDTO(MenuItem mi) {
+        MenuItemResponseDTO dto = new MenuItemResponseDTO();
+        dto.setId(mi.getId());
+        if (mi.getProduct() != null) {
+            dto.setProductId(mi.getProduct().getId());
+            dto.setName(mi.getProduct().getName());
+            dto.setDescription(mi.getProduct().getDescription());
+            dto.setImageUrl(mi.getProduct().getImageUrl());
+            dto.setCategory(mi.getProduct().getCategory());
+            dto.setType(mi.getProduct().getType());
+        }
+        dto.setPrice(mi.getPrice());
+        dto.setActive(mi.getActive());
+        dto.setAvailable(mi.getAvailable());
+        dto.setOutOfStock(mi.getOutOfStock());
+        dto.setAverageRating(mi.getAverageRating());
+        dto.setRatingsCount(mi.getRatingsCount() != null ? mi.getRatingsCount() : 0L);
+        return dto;
+    }
 }

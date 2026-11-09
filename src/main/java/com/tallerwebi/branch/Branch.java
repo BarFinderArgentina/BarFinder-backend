@@ -25,6 +25,11 @@ public class Branch {
     @Column(name = "name", nullable = false)
     private String name;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "establishment_type", nullable = false)
+    @Builder.Default
+    private EstablishmentType establishmentType = EstablishmentType.BAR;
+
     @Column(name = "capacity")
     private Long capacity;
 

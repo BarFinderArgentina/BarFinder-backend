@@ -177,8 +177,8 @@ public class AuthServiceCognitoImpl implements AuthService {
                     u = userRepository.findByUsername(emailOrUsername);
                 }
                 if (u != null) {
-                    if (u instanceof com.tallerwebi.user.Customer c && c.getUsername() != null && !c.getUsername().isBlank()) {
-                        return c.getUsername();
+                    if (u.getUsername() != null && !u.getUsername().isBlank()) {
+                        return u.getUsername();
                     }
                     if (u.getEmail() != null && u.getEmail().contains("@")) {
                         return u.getEmail().replace("@", "_at_");
@@ -431,13 +431,13 @@ public class AuthServiceCognitoImpl implements AuthService {
         UserResponseDTO dto = new UserResponseDTO();
         dto.setId(user.getId());
         dto.setName(user.getFullName());
+        dto.setUsername(user.getUsername());
         dto.setEmail(user.getEmail());
         dto.setPhone(user.getPhone());
         dto.setRole(user.getRole());
         dto.setProfilePictureUrl(user.getProfilePictureUrl());
 
         if (user instanceof Customer customer) {
-            dto.setUsername(customer.getUsername());
             if (customer.getBirthDate() != null) {
                 dto.setBirthDate(customer.getBirthDate().toString());
             }

@@ -38,7 +38,7 @@ public class UserRepositoryImpl implements UserRepository {
     @Override
     public User findByUsername(String username) {
         try {
-            return entityManager.createQuery("FROM Customer WHERE username = :username", User.class)
+            return entityManager.createQuery("FROM User WHERE username = :username", User.class)
                     .setParameter("username", username)
                     .getSingleResult();
         } catch (NoResultException e) {

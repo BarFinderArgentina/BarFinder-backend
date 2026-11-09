@@ -1,23 +1,45 @@
 package com.tallerwebi.reservation;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tallerwebi.reservation.dto.ReservationResponseDTO;
+import com.tallerwebi.reservation.dto.UpdateReservationStatusRequestDTO;
+import com.tallerwebi.shared.exception.GlobalExceptionHandler;
+import com.tallerwebi.shared.exception.ResourceNotFoundException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.core.MethodParameter;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+import org.springframework.web.bind.support.WebDataBinderFactory;
+import org.springframework.web.context.request.NativeWebRequest;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
+import org.springframework.web.method.support.ModelAndViewContainer;
 
 import java.util.List;
+import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
 public class ReservationControllerTest {
+
+    private MockMvc mockMvc;
 
     @Mock
     private ReservationService reservationServiceMock;
@@ -28,22 +50,128 @@ public class ReservationControllerTest {
     @InjectMocks
     private ReservationController reservationController;
 
-    @Test
-    public void testCreateReservation() {
-        when(jwtMock.getClaimAsString("email")).thenReturn("cust@test.com");
-        when(reservationServiceMock.createReservation(any(), eq("cust@test.com"))).thenReturn(new Reservation());
+    private ObjectMapper objectMapper;
+    private boolean provideAuth = true;
 
-        ResponseEntity<Reservation> res = reservationController.createReservation(jwtMock, new Reservation());
-        assertEquals(HttpStatus.OK, res.getStatusCode());
+    @BeforeEach
+    public void setUp() {
+        objectMapper = new ObjectMapper();
+        LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+        validator.afterPropertiesSet();
+
+        HandlerMethodArgumentResolver authPrincipalResolver = new HandlerMethodArgumentResolver() {
+            @Override
+            public boolean supportsParameter(MethodParameter parameter) {
+                return parameter.hasParameterAnnotation(AuthenticationPrincipal.class);
+            }
+
+            @Override
+            public Object resolveArgument(MethodParameter parameter,
+                                          ModelAndViewContainer mavContainer,
+                                          NativeWebRequest webRequest,
+                                          WebDataBinderFactory binderFactory) {
+                return provideAuth ? jwtMock : null;
+            }
+        };
+
+        mockMvc = MockMvcBuilders.standaloneSetup(reservationController)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .setCustomArgumentResolvers(authPrincipalResolver)
+                .setValidator(validator)
+                .build();
     }
 
     @Test
-    public void testGetReservations() {
+    @DisplayName("POST /api/v1/reservations crea reserva y retorna 200 OK")
+    public void testCreateReservation() throws Exception {
+        when(jwtMock.getClaimAsString("email")).thenReturn("cust@test.com");
+        when(reservationServiceMock.createReservation(any(), eq("cust@test.com"))).thenReturn(new Reservation());
+
+        mockMvc.perform(post("/api/v1/reservations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/reservations retorna lista de reservas")
+    public void testGetReservations() throws Exception {
         when(jwtMock.getClaimAsString("email")).thenReturn("cust@test.com");
         when(reservationServiceMock.getCustomerReservations("cust@test.com")).thenReturn(List.of(new Reservation()));
 
-        ResponseEntity<List<Reservation>> res = reservationController.getReservations(jwtMock);
-        assertEquals(HttpStatus.OK, res.getStatusCode());
-        assertEquals(1, res.getBody().size());
+        mockMvc.perform(get("/api/v1/reservations"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    @DisplayName("PATCH /api/v1/reservations/{id}/status exitoso retorna 200 OK y DTO actualizado")
+    public void testUpdateReservationStatus_Success() throws Exception {
+        UUID resId = UUID.randomUUID();
+        UpdateReservationStatusRequestDTO request = new UpdateReservationStatusRequestDTO("CONFIRMED");
+
+        ReservationResponseDTO responseDTO = ReservationResponseDTO.builder()
+                .id(resId)
+                .status(ReservationStatus.CONFIRMED)
+                .build();
+
+        when(jwtMock.getClaimAsString("email")).thenReturn("cust@test.com");
+        when(reservationServiceMock.updateReservationStatus(resId, ReservationStatus.CONFIRMED, "cust@test.com"))
+                .thenReturn(responseDTO);
+
+        mockMvc.perform(patch("/api/v1/reservations/{id}/status", resId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(resId.toString()))
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
+    }
+
+    @Test
+    @DisplayName("PATCH /api/v1/reservations/{id}/status sin JWT retorna 401 Unauthorized")
+    public void testUpdateReservationStatus_Unauthenticated_Returns401() throws Exception {
+        provideAuth = false;
+        UUID resId = UUID.randomUUID();
+        UpdateReservationStatusRequestDTO request = new UpdateReservationStatusRequestDTO("CONFIRMED");
+
+        mockMvc.perform(patch("/api/v1/reservations/{id}/status", resId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("Unauthorized"));
+    }
+
+    @Test
+    @DisplayName("PATCH /api/v1/reservations/{id}/status con transición inválida retorna 400 Bad Request")
+    public void testUpdateReservationStatus_InvalidTransition_Returns400() throws Exception {
+        UUID resId = UUID.randomUUID();
+        UpdateReservationStatusRequestDTO request = new UpdateReservationStatusRequestDTO("PENDING");
+
+        when(jwtMock.getClaimAsString("email")).thenReturn("cust@test.com");
+        when(reservationServiceMock.updateReservationStatus(resId, ReservationStatus.PENDING, "cust@test.com"))
+                .thenThrow(new IllegalArgumentException("Transición de estado inválida"));
+
+        mockMvc.perform(patch("/api/v1/reservations/{id}/status", resId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
+
+    @Test
+    @DisplayName("PATCH /api/v1/reservations/{id}/status con reserva inexistente retorna 404 Not Found")
+    public void testUpdateReservationStatus_NotFound_Returns404() throws Exception {
+        UUID resId = UUID.randomUUID();
+        UpdateReservationStatusRequestDTO request = new UpdateReservationStatusRequestDTO("CONFIRMED");
+
+        when(jwtMock.getClaimAsString("email")).thenReturn("cust@test.com");
+        when(reservationServiceMock.updateReservationStatus(resId, ReservationStatus.CONFIRMED, "cust@test.com"))
+                .thenThrow(new ResourceNotFoundException("Reserva no encontrada"));
+
+        mockMvc.perform(patch("/api/v1/reservations/{id}/status", resId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Not Found"));
     }
 }

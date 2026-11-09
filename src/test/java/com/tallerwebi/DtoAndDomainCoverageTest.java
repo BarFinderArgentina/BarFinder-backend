@@ -468,7 +468,102 @@ public class DtoAndDomainCoverageTest {
         rev.setId(id);
         rev.setRating(5);
         rev.setComment("Great!");
+        rev.setPhotoUrl("http://photo.com/1.jpg");
+        rev.setCreatedAt(LocalDateTime.now());
         assertEquals(5, rev.getRating());
         assertEquals("Great!", rev.getComment());
+        assertEquals("http://photo.com/1.jpg", rev.getPhotoUrl());
+        assertNotNull(rev.getCreatedAt());
+
+        com.tallerwebi.visit.dto.CreateReviewRequestDTO crr = new com.tallerwebi.visit.dto.CreateReviewRequestDTO();
+        crr.setVisitId(id);
+        crr.setMenuItemId(id);
+        crr.setRating(5);
+        crr.setComment("Delicious");
+        crr.setPhotoUrl("url");
+        assertEquals(id, crr.getVisitId());
+        assertEquals(id, crr.getMenuItemId());
+        assertEquals(5, crr.getRating());
+        assertEquals("Delicious", crr.getComment());
+        assertEquals("url", crr.getPhotoUrl());
+
+        com.tallerwebi.visit.dto.ReviewResponseDTO rres = new com.tallerwebi.visit.dto.ReviewResponseDTO();
+        rres.setId(id);
+        rres.setVisitId(id);
+        rres.setMenuItemId(id);
+        rres.setMenuItemName("Negroni");
+        rres.setBranchId(id);
+        rres.setBranchName("Palermo");
+        rres.setRating(5);
+        rres.setComment("Nice");
+        rres.setPhotoUrl("url");
+        rres.setCreatedAt(LocalDateTime.now());
+        assertEquals(id, rres.getId());
+        assertEquals("Negroni", rres.getMenuItemName());
+        assertEquals("Palermo", rres.getBranchName());
+
+        com.tallerwebi.visit.dto.ScanQrRequestDTO scanReq = new com.tallerwebi.visit.dto.ScanQrRequestDTO("QR-123");
+        assertEquals("QR-123", scanReq.getQrData());
+        scanReq.setQrData("QR-456");
+        assertEquals("QR-456", scanReq.getQrData());
+
+        com.tallerwebi.visit.dto.QrCheckInResponseDTO checkInRes = com.tallerwebi.visit.dto.QrCheckInResponseDTO.builder()
+                .visitId(id)
+                .branchId(id)
+                .branchName("Branch")
+                .origin(com.tallerwebi.visit.VisitOrigin.WALK_IN)
+                .status(com.tallerwebi.visit.VisitStatus.ACTIVE)
+                .reservationId(id)
+                .visitDate(LocalDateTime.now())
+                .alreadyCheckedIn(true)
+                .build();
+        assertEquals(id, checkInRes.getVisitId());
+        assertEquals(id, checkInRes.getBranchId());
+        assertEquals("Branch", checkInRes.getBranchName());
+        assertEquals(com.tallerwebi.visit.VisitOrigin.WALK_IN, checkInRes.getOrigin());
+        assertEquals(com.tallerwebi.visit.VisitStatus.ACTIVE, checkInRes.getStatus());
+        assertEquals(id, checkInRes.getReservationId());
+        assertTrue(checkInRes.isAlreadyCheckedIn());
+
+        com.tallerwebi.reservation.dto.UpdateReservationStatusRequestDTO updateReq =
+                new com.tallerwebi.reservation.dto.UpdateReservationStatusRequestDTO("CONFIRMED");
+        assertEquals("CONFIRMED", updateReq.getStatus());
+        assertEquals(com.tallerwebi.reservation.ReservationStatus.CONFIRMED, updateReq.parseStatus());
+
+        com.tallerwebi.reservation.dto.ReservationResponseDTO resResponse =
+                com.tallerwebi.reservation.dto.ReservationResponseDTO.builder()
+                        .id(id)
+                        .branchId(id)
+                        .branchName("Branch")
+                        .customerId(id)
+                        .customerName("Customer")
+                        .partySize(4)
+                        .reservationDateTime(LocalDateTime.now())
+                        .status(com.tallerwebi.reservation.ReservationStatus.CONFIRMED)
+                        .build();
+        assertEquals(id, resResponse.getId());
+        assertEquals(4, resResponse.getGuestCount());
+        assertNotNull(resResponse.getReservationDate());
+
+        // Fase 3: Batch Review DTOs
+        com.tallerwebi.visit.dto.CreateMenuItemReviewDTO itemReviewDTO =
+                new com.tallerwebi.visit.dto.CreateMenuItemReviewDTO(id, 5, "Genial", "http://photo.com");
+        assertEquals(id, itemReviewDTO.getMenuItemId());
+        assertEquals(5, itemReviewDTO.getRating());
+        assertEquals("Genial", itemReviewDTO.getComment());
+        assertEquals("http://photo.com", itemReviewDTO.getPhotoUrl());
+
+        com.tallerwebi.visit.dto.CreateReviewBatchRequestDTO batchRequestDTO =
+                new com.tallerwebi.visit.dto.CreateReviewBatchRequestDTO(id, List.of(itemReviewDTO));
+        assertEquals(id, batchRequestDTO.getVisitId());
+        assertEquals(1, batchRequestDTO.getReviews().size());
+
+        com.tallerwebi.visit.dto.ReviewBatchResponseDTO batchResponseDTO =
+                new com.tallerwebi.visit.dto.ReviewBatchResponseDTO(id, 1, List.of());
+        assertEquals(id, batchResponseDTO.getVisitId());
+        assertEquals(1, batchResponseDTO.getCreatedCount());
+        assertTrue(batchResponseDTO.getReviews().isEmpty());
     }
 }
+
+

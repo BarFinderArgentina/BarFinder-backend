@@ -61,10 +61,12 @@ public class UserServiceImpl implements UserService {
     public UserResponseDTO registerOwner(UserRegistrationRequestDTO data) {
         validateUniqueEmailAndUsername(data.getEmail(), data.getUsername());
 
-        String cognitoId = authService.signUp(data.getUsername(), data.getEmail(), data.getName(), data.getPassword(), "ROLE_BAR");
+        String username = (data.getUsername() != null && !data.getUsername().isBlank()) ? data.getUsername().trim() : null;
+        String cognitoId = authService.signUp(username, data.getEmail(), data.getName(), data.getPassword(), "ROLE_BAR");
 
         Owner newOwner = Owner.builder()
                 .email(data.getEmail())
+                .username(username)
                 .cognitoId(cognitoId)
                 .fullName(data.getName())
                 .phone(data.getPhone())
@@ -87,10 +89,12 @@ public class UserServiceImpl implements UserService {
     public UserResponseDTO registerManager(UserRegistrationRequestDTO data) {
         validateUniqueEmailAndUsername(data.getEmail(), data.getUsername());
 
-        String cognitoId = authService.signUp(data.getUsername(), data.getEmail(), data.getName(), data.getPassword(), "ROLE_ENCARGADO");
+        String username = (data.getUsername() != null && !data.getUsername().isBlank()) ? data.getUsername().trim() : null;
+        String cognitoId = authService.signUp(username, data.getEmail(), data.getName(), data.getPassword(), "ROLE_ENCARGADO");
 
         Manager newManager = Manager.builder()
                 .email(data.getEmail())
+                .username(username)
                 .cognitoId(cognitoId)
                 .fullName(data.getName())
                 .phone(data.getPhone())
@@ -155,9 +159,7 @@ public class UserServiceImpl implements UserService {
             if (existingUser != null && !existingUser.getId().equals(user.getId())) {
                 throw new UsernameAlreadyExistsException();
             }
-            if (user instanceof Customer customer) {
-                customer.setUsername(newUsername);
-            }
+            user.setUsername(newUsername);
         }
 
         if (data.getBirthDate() != null && !data.getBirthDate().isBlank()) {
@@ -202,12 +204,12 @@ public class UserServiceImpl implements UserService {
         UserResponseDTO dto = new UserResponseDTO();
         dto.setId(user.getId());
         dto.setName(user.getFullName());
+        dto.setUsername(user.getUsername());
         dto.setEmail(user.getEmail());
         dto.setPhone(user.getPhone());
         dto.setRole(user.getRole());
         dto.setProfilePictureUrl(user.getProfilePictureUrl());
         if (user instanceof Customer customer) {
-            dto.setUsername(customer.getUsername());
             if (customer.getBirthDate() != null) {
                 dto.setBirthDate(customer.getBirthDate().toString());
             }

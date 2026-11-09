@@ -4,12 +4,15 @@ import com.tallerwebi.branch.dto.*;
 import com.tallerwebi.brand.Brand;
 import com.tallerwebi.brand.BrandRepository;
 import com.tallerwebi.product.Product;
+import com.tallerwebi.product.ProductCategory;
 import com.tallerwebi.product.ProductRepository;
+import com.tallerwebi.product.ProductType;
 import com.tallerwebi.user.Customer;
 import com.tallerwebi.user.Manager;
 import com.tallerwebi.user.Owner;
 import com.tallerwebi.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -210,5 +213,42 @@ public class BranchServiceImplTest {
         assertFalse(valCust.isManager());
 
         assertTrue(branchService.getActiveMenuForManager("manager@bar.com").isEmpty());
+    }
+
+    @Test
+    @DisplayName("getBranchMenu retorna la lista de MenuItem de la sucursal")
+    public void testGetBranchMenuSuccess() {
+        UUID branchId = branch.getId();
+        when(branchRepositoryMock.findById(branchId)).thenReturn(branch);
+
+        MenuItem item = MenuItem.builder()
+                .id(UUID.randomUUID())
+                .branch(branch)
+                .product(Product.builder().id(UUID.randomUUID()).name("Negroni").category(ProductCategory.BEBIDA).type(ProductType.INDIVIDUAL).build())
+                .price(1500.0)
+                .active(true)
+                .available(true)
+                .outOfStock(false)
+                .build();
+
+        when(branchRepositoryMock.findMenuByBranch(branchId)).thenReturn(List.of(item));
+
+        List<MenuItemResponseDTO> menu = branchService.getBranchMenu(branchId);
+
+        assertNotNull(menu);
+        assertEquals(1, menu.size());
+        assertEquals("Negroni", menu.get(0).getName());
+        assertEquals(1500.0, menu.get(0).getPrice());
+        assertEquals(item.getId(), menu.get(0).getId());
+    }
+
+    @Test
+    @DisplayName("getBranchMenu con branch inexistente lanza ResourceNotFoundException")
+    public void testGetBranchMenuNotFoundThrows() {
+        UUID branchId = UUID.randomUUID();
+        when(branchRepositoryMock.findById(branchId)).thenReturn(null);
+
+        assertThrows(com.tallerwebi.shared.exception.ResourceNotFoundException.class, () ->
+                branchService.getBranchMenu(branchId));
     }
 }

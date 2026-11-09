@@ -13,4 +13,8 @@ public interface BranchRepository {
     List<Branch> findByBrand(Brand brand);
     List<MenuItem> findMenuByBranch(UUID branchId);
     List<MenuItem> searchByProductOrderedByRating(String query);
+    MenuItem findMenuItemById(UUID id);
+    MenuItem findMenuItemByIdWithLock(UUID id);
+    MenuItem updateMenuItem(MenuItem menuItem);
+    Branch findByQrToken(String qrToken);
 }

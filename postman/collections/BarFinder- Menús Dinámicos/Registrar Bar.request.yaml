@@ -1,0 +1,31 @@
+$kind: http-request
+url: http://localhost:8080/api/v1/auth/registrar/bar
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Juan Pérez\",\r
+
+    \  \"username\": \"dueno_test_dos_dos\",\r
+
+    \  \"email\": \"domineyanina@hotmail.com\",\r
+
+    \  \"password\": \"Password123!\",\r
+
+    \  \"phone\": \"+5491122334455\",\r
+
+    \  \"cuit\": \"20134445159\",\r
+
+    \  \"companyName\": \"Mi Bar S.R.L.\",\r
+
+    \  \"taxStatus\": \"Responsable Inscripto\",\r
+
+    \  \"cbu\": \"0170054120000009999888\"\r
+
+    }"
+auth:
+  type: bearer
+order: 1000

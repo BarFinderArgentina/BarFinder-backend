@@ -49,4 +49,26 @@ public class ReservationRepositoryImplTest {
         List<Reservation> list = reservationRepository.findByCustomer(c);
         assertEquals(1, list.size());
     }
+
+    @Test
+    public void testUpdateAndFindApplicableReservations() {
+        Reservation res = new Reservation();
+        res.setId(UUID.randomUUID());
+
+        when(entityManagerMock.merge(res)).thenReturn(res);
+        Reservation updated = reservationRepository.update(res);
+        assertEquals(res, updated);
+
+        Customer c = new Customer();
+        com.tallerwebi.branch.Branch b = new com.tallerwebi.branch.Branch();
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+
+        when(entityManagerMock.createQuery(anyString(), eq(Reservation.class))).thenReturn(queryMock);
+        when(queryMock.setParameter(anyString(), any())).thenReturn(queryMock);
+        when(queryMock.getResultList()).thenReturn(List.of(res));
+
+        List<Reservation> list = reservationRepository.findApplicableReservations(c, b, now.minusMinutes(15), now.plusMinutes(15));
+        assertEquals(1, list.size());
+    }
 }
+

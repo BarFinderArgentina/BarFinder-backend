@@ -24,4 +24,6 @@ public interface BranchService {
     ManagerValidationResponseDTO validateManagerRole(String userEmail);
 
     List<MenuItemResponseDTO> getActiveMenuForManager(String managerEmail);
+
+    List<MenuItemResponseDTO> getBranchMenu(UUID branchId);
 }

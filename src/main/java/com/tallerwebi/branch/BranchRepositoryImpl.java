@@ -44,7 +44,11 @@ public class BranchRepositoryImpl implements BranchRepository {
 
     @Override
     public List<MenuItem> findMenuByBranch(UUID branchId) {
-        return entityManager.createQuery("SELECT mi FROM MenuItem mi WHERE mi.branch.id = :branchId", MenuItem.class)
+        return entityManager.createQuery(
+                "SELECT mi FROM MenuItem mi " +
+                "JOIN mi.menuSection ms " +
+                "JOIN ms.menu m " +
+                "WHERE m.branch.id = :branchId", MenuItem.class)
                 .setParameter("branchId", branchId)
                 .getResultList();
     }
@@ -55,12 +59,41 @@ public class BranchRepositoryImpl implements BranchRepository {
         return entityManager.createQuery(
                 "SELECT mi FROM MenuItem mi " +
                 "JOIN FETCH mi.product p " +
-                "JOIN FETCH mi.branch b " +
+                "JOIN FETCH mi.menuSection ms " +
+                "JOIN FETCH ms.menu m " +
+                "JOIN FETCH m.branch b " +
                 "WHERE (LOWER(p.name) LIKE :pattern OR LOWER(p.description) LIKE :pattern) " +
                 "AND mi.active = true AND mi.available = true " +
                 "ORDER BY COALESCE(mi.averageRating, 0.0) DESC, b.name ASC",
                 MenuItem.class)
                 .setParameter("pattern", pattern)
                 .getResultList();
+    }
+
+    @Override
+    public MenuItem findMenuItemById(UUID id) {
+        return entityManager.find(MenuItem.class, id);
+    }
+
+    @Override
+    public MenuItem findMenuItemByIdWithLock(UUID id) {
+        return entityManager.find(MenuItem.class, id, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+    }
+
+    @Override
+    public MenuItem updateMenuItem(MenuItem menuItem) {
+        return entityManager.merge(menuItem);
+    }
+
+    @Override
+    public Branch findByQrToken(String qrToken) {
+        if (qrToken == null || qrToken.isBlank()) {
+            return null;
+        }
+        List<Branch> list = entityManager.createQuery(
+                "SELECT b FROM Branch b WHERE b.qrToken = :qrToken", Branch.class)
+                .setParameter("qrToken", qrToken)
+                .getResultList();
+        return list.isEmpty() ? null : list.get(0);
     }
 }

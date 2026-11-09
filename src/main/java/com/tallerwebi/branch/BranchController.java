@@ -45,10 +45,24 @@ public class BranchController {
     @GetMapping("/{id}/menu")
     public ResponseEntity<List<MenuItemResponseDTO>> getMenu(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         String email = jwt != null ? jwt.getClaimAsString("email") : null;
-        List<MenuItemResponseDTO> menu = branchService.getMenuForEditing(id, email);
+        if (email != null) {
+            try {
+                List<MenuItemResponseDTO> editingMenu = branchService.getMenuForEditing(id, email);
+                if (editingMenu != null) {
+                    return ResponseEntity.ok(editingMenu);
+                }
+            } catch (Exception ignored) {
+                // Si el usuario autenticado no es el dueño (ej. cliente), recurre al menú real de la sucursal
+            }
+        }
+        List<MenuItemResponseDTO> menu = branchService.getBranchMenu(id);
         return ResponseEntity.ok(menu);
     }
 
+    /**
+     * @deprecated Legacy single-item search endpoint. Use POST /api/v1/search instead.
+     */
+    @Deprecated
     @GetMapping({"/search", "/search-by-item", "/buscar-por-item"})
     public ResponseEntity<List<ItemSearchResultDTO>> searchProducts(
             @RequestParam(value = "q", required = false) String q,

@@ -79,4 +79,37 @@ public class BranchRepositoryImplTest {
         List<MenuItem> search = branchRepository.searchByProductOrderedByRating("burger");
         assertEquals(1, search.size());
     }
+
+    @Test
+    public void testFindMenuItemById() {
+        UUID id = UUID.randomUUID();
+        MenuItem menuItem = new MenuItem();
+        menuItem.setId(id);
+
+        when(entityManagerMock.find(MenuItem.class, id)).thenReturn(menuItem);
+
+        MenuItem found = branchRepository.findMenuItemById(id);
+        assertNotNull(found);
+        assertEquals(id, found.getId());
+    }
+
+    @Test
+    public void testFindByQrToken() {
+        Branch branch = new Branch();
+        branch.setQrToken("QR-PALERMO-123");
+
+        when(entityManagerMock.createQuery("SELECT b FROM Branch b WHERE b.qrToken = :qrToken", Branch.class))
+                .thenReturn(branchQueryMock);
+        when(branchQueryMock.setParameter("qrToken", "QR-PALERMO-123")).thenReturn(branchQueryMock);
+        when(branchQueryMock.getResultList()).thenReturn(List.of(branch));
+
+        Branch found = branchRepository.findByQrToken("QR-PALERMO-123");
+        assertNotNull(found);
+        assertEquals("QR-PALERMO-123", found.getQrToken());
+
+        assertNull(branchRepository.findByQrToken(null));
+        assertNull(branchRepository.findByQrToken("   "));
+    }
 }
+
+

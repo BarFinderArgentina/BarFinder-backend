@@ -31,4 +31,32 @@ public class ReservationRepositoryImpl implements ReservationRepository {
                 .setParameter("customer", customer)
                 .getResultList();
     }
+
+    @Override
+    public Reservation update(Reservation reservation) {
+        return entityManager.merge(reservation);
+    }
+
+    @Override
+    public List<Reservation> findApplicableReservations(
+            Customer customer,
+            com.tallerwebi.branch.Branch branch,
+            java.time.LocalDateTime startWindow,
+            java.time.LocalDateTime endWindow) {
+        return entityManager.createQuery(
+                "SELECT r FROM Reservation r " +
+                "WHERE r.customer = :customer " +
+                "AND r.branch = :branch " +
+                "AND r.status IN (:statuses) " +
+                "AND r.reservationDateTime >= :startWindow " +
+                "AND r.reservationDateTime <= :endWindow " +
+                "ORDER BY r.reservationDateTime ASC",
+                Reservation.class)
+                .setParameter("customer", customer)
+                .setParameter("branch", branch)
+                .setParameter("statuses", List.of(ReservationStatus.CONFIRMED, ReservationStatus.PENDING))
+                .setParameter("startWindow", startWindow)
+                .setParameter("endWindow", endWindow)
+                .getResultList();
+    }
 }

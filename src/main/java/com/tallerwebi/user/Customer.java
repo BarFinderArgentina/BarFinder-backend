@@ -17,9 +17,6 @@ import java.time.LocalDate;
 @Table(name = "customer")
 public class Customer extends User {
 
-    @Column(name = "username", unique = true)
-    private String username;
-
     @Column(name = "birth_date")
     private LocalDate birthDate;
 

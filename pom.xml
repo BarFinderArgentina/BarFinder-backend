@@ -58,6 +58,11 @@
             <!-- La versión la gestiona Spring Boot BOM automáticamente -->
         </dependency>
 
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+
         <!-- ═══════════════════════════════════════════════ -->
         <!--  SEGURIDAD — OAuth2 Resource Server (JWT)        -->
         <!--  NOTA: Se eliminó oauth2-client (stateful SSR)   -->

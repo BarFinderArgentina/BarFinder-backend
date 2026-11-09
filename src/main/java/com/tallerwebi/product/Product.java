@@ -22,6 +22,17 @@ public class Product {
     @Column(name = "name", nullable = false)
     private String name;
 
+    @Column(name = "normalized_name", nullable = false)
+    private String normalizedName;
+
+    @PrePersist
+    @PreUpdate
+    public void prePersistOrUpdate() {
+        if (this.normalizedName == null || this.normalizedName.isBlank()) {
+            this.normalizedName = com.tallerwebi.search.SearchNormalizer.normalize(this.name);
+        }
+    }
+
     @Column(name = "description")
     private String description;
 
