@@ -1,5 +1,8 @@
 package com.tallerwebi.reservation;
 
+import com.tallerwebi.branch.Branch;
+import com.tallerwebi.branch.BranchRepository;
+import com.tallerwebi.reservation.dto.ReservationRequestDTO;
 import com.tallerwebi.reservation.dto.ReservationResponseDTO;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
 import com.tallerwebi.shared.exception.UnauthenticatedException;
@@ -30,42 +33,59 @@ public class ReservationServiceImplTest {
     @Mock
     private UserRepository userRepositoryMock;
 
+    @Mock
+    private BranchRepository branchRepositoryMock;
+
     @InjectMocks
     private ReservationServiceImpl reservationService;
 
     private Customer customer;
     private Reservation reservation;
     private UUID reservationId;
+    private UUID branchId;
+    private Branch branch;
+    private ReservationRequestDTO requestDTO;
 
     @BeforeEach
     public void setUp() {
         customer = new Customer();
         customer.setEmail("cust@test.com");
 
+        branchId = UUID.randomUUID();
+        branch = Branch.builder().id(branchId).name("Test Bar").build();
+
         reservationId = UUID.randomUUID();
         reservation = new Reservation();
         reservation.setId(reservationId);
         reservation.setPartySize(4);
         reservation.setStatus(ReservationStatus.PENDING);
+        reservation.setCustomer(customer);
+        reservation.setBranch(branch);
+
+        requestDTO = ReservationRequestDTO.builder()
+                .branchId(branchId)
+                .partySize(4)
+                .reservationDateTime(java.time.LocalDateTime.now().plusDays(1))
+                .build();
     }
 
     @Test
     public void testCreateReservationSuccess() {
         when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
+        when(branchRepositoryMock.findById(branchId)).thenReturn(branch);
         when(reservationRepositoryMock.save(any(Reservation.class))).thenReturn(reservation);
 
-        Reservation created = reservationService.createReservation(reservation, "cust@test.com");
+        ReservationResponseDTO created = reservationService.createReservation(requestDTO, "cust@test.com");
 
         assertNotNull(created);
-        assertEquals(ReservationStatus.PENDING, reservation.getStatus());
-        assertEquals(customer, reservation.getCustomer());
+        assertEquals(ReservationStatus.PENDING, created.getStatus());
     }
 
     @Test
     public void testCreateReservationNotCustomerThrows() {
         when(userRepositoryMock.findByEmail("owner@test.com")).thenReturn(new Owner());
 
-        assertThrows(RuntimeException.class, () -> reservationService.createReservation(reservation, "owner@test.com"));
+        assertThrows(RuntimeException.class, () -> reservationService.createReservation(requestDTO, "owner@test.com"));
     }
 
     @Test
@@ -73,7 +93,7 @@ public class ReservationServiceImplTest {
         when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
         when(reservationRepositoryMock.findByCustomer(customer)).thenReturn(List.of(reservation));
 
-        List<Reservation> list = reservationService.getCustomerReservations("cust@test.com");
+        List<ReservationResponseDTO> list = reservationService.getCustomerReservations("cust@test.com");
         assertEquals(1, list.size());
     }
 
@@ -92,12 +112,12 @@ public class ReservationServiceImplTest {
         assertEquals(reservation, found);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // TESTS DE CICLO DE VIDA DE RESERVATION (Fase 2 - Paso 22)
-    // ─────────────────────────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     @Test
-    @DisplayName("Transición PENDING -> CONFIRMED es válida")
+    @DisplayName("TransiciÃ³n PENDING -> CONFIRMED es vÃ¡lida")
     public void testUpdateStatus_PendingToConfirmed_Success() {
         reservation.setStatus(ReservationStatus.PENDING);
 
@@ -114,7 +134,7 @@ public class ReservationServiceImplTest {
     }
 
     @Test
-    @DisplayName("Transición PENDING -> CANCELLED es válida")
+    @DisplayName("TransiciÃ³n PENDING -> CANCELLED es vÃ¡lida")
     public void testUpdateStatus_PendingToCancelled_Success() {
         reservation.setStatus(ReservationStatus.PENDING);
 
@@ -130,7 +150,7 @@ public class ReservationServiceImplTest {
     }
 
     @Test
-    @DisplayName("Transición CONFIRMED -> CANCELLED es válida")
+    @DisplayName("TransiciÃ³n CONFIRMED -> CANCELLED es vÃ¡lida")
     public void testUpdateStatus_ConfirmedToCancelled_Success() {
         reservation.setStatus(ReservationStatus.CONFIRMED);
 
@@ -146,7 +166,7 @@ public class ReservationServiceImplTest {
     }
 
     @Test
-    @DisplayName("Transición CONFIRMED -> COMPLETED es válida")
+    @DisplayName("TransiciÃ³n CONFIRMED -> COMPLETED es vÃ¡lida")
     public void testUpdateStatus_ConfirmedToCompleted_Success() {
         reservation.setStatus(ReservationStatus.CONFIRMED);
 
@@ -162,7 +182,7 @@ public class ReservationServiceImplTest {
     }
 
     @Test
-    @DisplayName("Transición desde CANCELLED (terminal) debe ser rechazada")
+    @DisplayName("TransiciÃ³n desde CANCELLED (terminal) debe ser rechazada")
     public void testUpdateStatus_FromCancelled_ThrowsException() {
         reservation.setStatus(ReservationStatus.CANCELLED);
 
@@ -175,7 +195,7 @@ public class ReservationServiceImplTest {
     }
 
     @Test
-    @DisplayName("Transición desde COMPLETED (terminal) debe ser rechazada")
+    @DisplayName("TransiciÃ³n desde COMPLETED (terminal) debe ser rechazada")
     public void testUpdateStatus_FromCompleted_ThrowsException() {
         reservation.setStatus(ReservationStatus.COMPLETED);
 
@@ -188,7 +208,7 @@ public class ReservationServiceImplTest {
     }
 
     @Test
-    @DisplayName("Transición inválida CONFIRMED -> PENDING debe ser rechazada")
+    @DisplayName("TransiciÃ³n invÃ¡lida CONFIRMED -> PENDING debe ser rechazada")
     public void testUpdateStatus_ConfirmedToPending_ThrowsException() {
         reservation.setStatus(ReservationStatus.CONFIRMED);
 
@@ -217,9 +237,9 @@ public class ReservationServiceImplTest {
                 reservationService.updateReservationStatus(reservationId, ReservationStatus.CONFIRMED, null));
     }
 
-    // ─────────────────────────────────────────────────────────────────────────────
-    // TESTS ESPECÍFICOS DE transitionStatus (Centralización de Máquina de Estados)
-    // ─────────────────────────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // TESTS ESPECÃFICOS DE transitionStatus (CentralizaciÃ³n de MÃ¡quina de Estados)
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     @Test
     @DisplayName("transitionStatus: null reservation lanza ResourceNotFoundException")
@@ -238,7 +258,7 @@ public class ReservationServiceImplTest {
     }
 
     @Test
-    @DisplayName("transitionStatus: PENDING -> COMPLETED es inválida y debe ser rechazada")
+    @DisplayName("transitionStatus: PENDING -> COMPLETED es invÃ¡lida y debe ser rechazada")
     public void testTransitionStatus_PendingToCompleted_ThrowsIllegalArgumentException() {
         reservation.setStatus(ReservationStatus.PENDING);
         assertThrows(IllegalArgumentException.class, () ->
@@ -247,7 +267,7 @@ public class ReservationServiceImplTest {
     }
 
     @Test
-    @DisplayName("transitionStatus: PENDING -> CONFIRMED es válida")
+    @DisplayName("transitionStatus: PENDING -> CONFIRMED es vÃ¡lida")
     public void testTransitionStatus_PendingToConfirmed_Success() {
         reservation.setStatus(ReservationStatus.PENDING);
         when(reservationRepositoryMock.update(reservation)).thenReturn(reservation);
@@ -259,7 +279,7 @@ public class ReservationServiceImplTest {
     }
 
     @Test
-    @DisplayName("transitionStatus: CONFIRMED -> COMPLETED es válida")
+    @DisplayName("transitionStatus: CONFIRMED -> COMPLETED es vÃ¡lida")
     public void testTransitionStatus_ConfirmedToCompleted_Success() {
         reservation.setStatus(ReservationStatus.CONFIRMED);
         when(reservationRepositoryMock.update(reservation)).thenReturn(reservation);

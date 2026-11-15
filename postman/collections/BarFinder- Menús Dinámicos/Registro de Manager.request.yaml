@@ -1,0 +1,24 @@
+$kind: http-request
+description: ""
+url: http://localhost:8080/api/v1/auth/register/manager
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Martina Lopez\",\r
+
+    \  \"username\": \"martina_manager1\",\r
+
+    \  \"email\": \"martina.manager@test.com\",\r
+
+    \  \"password\": \"Password123!\",\r
+
+    \  \"phone\": \"+5491198765432\",\r
+
+    \  \"cuil\": \"27123456789\",\r
+
+    \  \"contactPhone\": \"+5491155556666\"\r
+
+    }"
+order: 3000

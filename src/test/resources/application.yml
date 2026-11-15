@@ -17,6 +17,9 @@ spring:
     init:
       mode: never
 
+cors:
+  allowed-origins: http://localhost:3000
+
 barfinder:
   ratings:
     minimum-confidence-votes: 15

@@ -76,6 +76,7 @@ public class ReviewServiceImpl implements ReviewService {
         if (!(user instanceof Customer customer)) {
             throw new UnauthorizedVisitException("Only customers can create reviews.");
         }
+        com.tallerwebi.shared.SecurityUtils.assertUserMatchesCurrentSub(customer);
         return customer;
     }
 
@@ -88,7 +89,7 @@ public class ReviewServiceImpl implements ReviewService {
             throw new ResourceNotFoundException("Visit not found with ID: " + visitId);
         }
 
-        if (visit.getCustomer() == null || !visit.getCustomer().getId().equals(customer.getId())) {
+        if (visit.getCustomer() == null || !com.tallerwebi.shared.SecurityUtils.isSameUser(visit.getCustomer(), customer, com.tallerwebi.shared.SecurityUtils.getCurrentUserSub(), customer.getEmail())) {
             throw new UnauthorizedVisitException("The visit does not belong to the authenticated customer.");
         }
 
@@ -148,7 +149,7 @@ public class ReviewServiceImpl implements ReviewService {
             entityManager.flush();
         }
 
-        // Paso 7: Recalcular estadísticas del MenuItem afectado dentro de la misma transacción
+        // Paso 7: Recalcular estadÃ­sticas del MenuItem afectado dentro de la misma transacciÃ³n
         recalculateMenuItemRating(menuItem.getId());
 
         return mapToResponseDTO(saved);
@@ -157,7 +158,7 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     public ReviewBatchResponseDTO createReviewsBatch(CreateReviewBatchRequestDTO request, String customerEmail) {
         if (request == null || request.getReviews() == null || request.getReviews().isEmpty()) {
-            throw new IllegalArgumentException("El lote de reviews no puede estar vacío.");
+            throw new IllegalArgumentException("El lote de reviews no puede estar vacÃ­o.");
         }
 
         Customer customer = validateCustomer(customerEmail);
@@ -203,7 +204,7 @@ public class ReviewServiceImpl implements ReviewService {
             reviewsToSave.add(review);
         }
 
-        // Persistir todas las reviews en la misma transacción
+        // Persistir todas las reviews en la misma transacciÃ³n
         List<ReviewResponseDTO> savedResponses = new ArrayList<>();
         for (Review r : reviewsToSave) {
             Review saved = reviewRepository.save(r);
@@ -214,7 +215,7 @@ public class ReviewServiceImpl implements ReviewService {
             entityManager.flush();
         }
 
-        // Paso 8: Recalcular estadísticas únicamente de los MenuItems afectados
+        // Paso 8: Recalcular estadÃ­sticas Ãºnicamente de los MenuItems afectados
         for (UUID itemId : sortedItemIds) {
             recalculateMenuItemRating(itemId);
         }
@@ -301,7 +302,7 @@ public class ReviewServiceImpl implements ReviewService {
         if (visit == null) {
             throw new ResourceNotFoundException("Visit not found with ID: " + visitId);
         }
-        if (visit.getCustomer() == null || !visit.getCustomer().getId().equals(customer.getId())) {
+        if (visit.getCustomer() == null || !com.tallerwebi.shared.SecurityUtils.isSameUser(visit.getCustomer(), customer, com.tallerwebi.shared.SecurityUtils.getCurrentUserSub(), customer.getEmail())) {
             throw new UnauthorizedVisitException("The visit does not belong to the authenticated customer.");
         }
         return reviewRepository.findByVisit(visit).stream()

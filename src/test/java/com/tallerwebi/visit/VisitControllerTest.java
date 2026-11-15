@@ -5,6 +5,8 @@ import com.tallerwebi.shared.exception.GlobalExceptionHandler;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
 import com.tallerwebi.shared.exception.UnauthorizedVisitException;
 import com.tallerwebi.visit.dto.QrCheckInResponseDTO;
+import com.tallerwebi.visit.dto.VisitRequestDTO;
+import com.tallerwebi.visit.dto.VisitResponseDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -56,6 +58,7 @@ public class VisitControllerTest {
     @BeforeEach
     public void setUp() {
         objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
 
         HandlerMethodArgumentResolver authPrincipalResolver = new HandlerMethodArgumentResolver() {
             @Override
@@ -79,22 +82,28 @@ public class VisitControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/v1/visits guarda y retorna 200 OK")
+    @DisplayName("POST /api/v1/visits guarda y retorna 201 CREATED")
     public void testRecordVisit() throws Exception {
+        UUID branchId = UUID.randomUUID();
+        VisitRequestDTO req = VisitRequestDTO.builder()
+                .branchId(branchId)
+                .origin(VisitOrigin.WALK_IN)
+                .build();
+
         when(jwtMock.getClaimAsString("email")).thenReturn("cust@test.com");
-        when(visitServiceMock.recordVisit(any(), eq("cust@test.com"))).thenReturn(new Visit());
+        when(visitServiceMock.recordVisit(any(), eq("cust@test.com"))).thenReturn(VisitResponseDTO.builder().id(UUID.randomUUID()).build());
 
         mockMvc.perform(post("/api/v1/visits")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isOk());
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isCreated());
     }
 
     @Test
     @DisplayName("GET /api/v1/visits retorna lista de visitas del usuario")
     public void testGetVisits() throws Exception {
         when(jwtMock.getClaimAsString("email")).thenReturn("cust@test.com");
-        when(visitServiceMock.getCustomerVisits("cust@test.com")).thenReturn(List.of(new Visit()));
+        when(visitServiceMock.getCustomerVisits("cust@test.com")).thenReturn(List.of(VisitResponseDTO.builder().build()));
 
         mockMvc.perform(get("/api/v1/visits"))
                 .andExpect(status().isOk())

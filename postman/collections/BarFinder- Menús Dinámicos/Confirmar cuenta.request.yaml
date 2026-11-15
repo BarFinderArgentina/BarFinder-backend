@@ -1,0 +1,14 @@
+$kind: http-request
+description: ""
+url: http://localhost:8080/api/v1/auth/confirm-account
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"domine.yaninaelizabeth@gmail.com\",\r
+
+    \  \"code\": \"266566\" \r
+
+    }"
+order: 5000

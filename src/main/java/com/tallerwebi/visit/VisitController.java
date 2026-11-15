@@ -1,12 +1,20 @@
 package com.tallerwebi.visit;
 
+import com.tallerwebi.shared.exception.UnauthenticatedException;
+import com.tallerwebi.visit.dto.QrCheckInResponseDTO;
+import com.tallerwebi.visit.dto.VisitRequestDTO;
+import com.tallerwebi.visit.dto.VisitResponseDTO;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/visits")
@@ -20,31 +28,39 @@ public class VisitController {
     }
 
     @PostMapping
-    public ResponseEntity<Visit> recordVisit(@AuthenticationPrincipal Jwt jwt, @RequestBody Visit visit) {
-        String email = jwt != null ? jwt.getClaimAsString("email") : null;
-        Visit recorded = visitService.recordVisit(visit, email);
-        return ResponseEntity.ok(recorded);
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<VisitResponseDTO> recordVisit(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody VisitRequestDTO request) {
+        if (jwt == null || jwt.getClaimAsString("email") == null || jwt.getClaimAsString("email").isBlank()) {
+            throw new UnauthenticatedException("Usuario no autenticado o token inválido");
+        }
+        String email = jwt.getClaimAsString("email");
+        VisitResponseDTO recorded = visitService.recordVisit(request, email);
+        return ResponseEntity.status(HttpStatus.CREATED).body(recorded);
     }
 
     @GetMapping
-    public ResponseEntity<List<Visit>> getVisits(@AuthenticationPrincipal Jwt jwt) {
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<List<VisitResponseDTO>> getVisits(@AuthenticationPrincipal Jwt jwt) {
         if (jwt == null || jwt.getClaimAsString("email") == null || jwt.getClaimAsString("email").isBlank()) {
-            throw new com.tallerwebi.shared.exception.UnauthenticatedException("Usuario no autenticado o token inválido");
+            throw new UnauthenticatedException("Usuario no autenticado o token inválido");
         }
         String email = jwt.getClaimAsString("email");
-        List<Visit> list = visitService.getCustomerVisits(email);
+        List<VisitResponseDTO> list = visitService.getCustomerVisits(email);
         return ResponseEntity.ok(list);
     }
 
     @GetMapping("/active")
-    public ResponseEntity<com.tallerwebi.visit.dto.QrCheckInResponseDTO> getActiveVisit(
+    @PreAuthorize("hasRole('CLIENTE')")
+    public ResponseEntity<QrCheckInResponseDTO> getActiveVisit(
             @AuthenticationPrincipal Jwt jwt,
-            @RequestParam(required = false) java.util.UUID branchId) {
+            @RequestParam(required = false) UUID branchId) {
         if (jwt == null || jwt.getClaimAsString("email") == null || jwt.getClaimAsString("email").isBlank()) {
-            throw new com.tallerwebi.shared.exception.UnauthenticatedException("Usuario no autenticado o token inválido");
+            throw new UnauthenticatedException("Usuario no autenticado o token inválido");
         }
         String email = jwt.getClaimAsString("email");
-        com.tallerwebi.visit.dto.QrCheckInResponseDTO active = visitService.getActiveVisit(email, branchId);
+        QrCheckInResponseDTO active = visitService.getActiveVisit(email, branchId);
         if (active == null) {
             return ResponseEntity.noContent().build();
         }
@@ -52,14 +68,15 @@ public class VisitController {
     }
 
     @PatchMapping("/{id}/complete")
-    public ResponseEntity<com.tallerwebi.visit.dto.QrCheckInResponseDTO> completeVisit(
+    @PreAuthorize("hasAnyRole('CLIENTE', 'BAR', 'ENCARGADO')")
+    public ResponseEntity<QrCheckInResponseDTO> completeVisit(
             @AuthenticationPrincipal Jwt jwt,
-            @PathVariable java.util.UUID id) {
+            @PathVariable UUID id) {
         if (jwt == null || jwt.getClaimAsString("email") == null || jwt.getClaimAsString("email").isBlank()) {
-            throw new com.tallerwebi.shared.exception.UnauthenticatedException("Usuario no autenticado o token inválido");
+            throw new UnauthenticatedException("Usuario no autenticado o token inválido");
         }
         String email = jwt.getClaimAsString("email");
-        com.tallerwebi.visit.dto.QrCheckInResponseDTO completed = visitService.completeVisit(id, email);
+        QrCheckInResponseDTO completed = visitService.completeVisit(id, email);
         return ResponseEntity.ok(completed);
     }
 }

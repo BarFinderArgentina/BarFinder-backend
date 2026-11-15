@@ -47,3 +47,13 @@ Estos comandos preparan la aplicación para ser subida a un servidor real (como 
 | :--- | :--- |
 | `mvn clean package` | Limpia, compila, corre todos los tests y, si pasan, empaqueta toda la aplicación en un archivo `.jar` ejecutable dentro de la carpeta `target/`. |
 | `mvn clean package -DskipTests` | Hace lo mismo que el anterior, pero **saltea** la ejecución de los tests. |
+
+---
+
+## 🛡️ 5. Calidad de Código y Seguridad (Análisis Estático)
+Herramientas de auditoría automatizada en Maven para garantizar la seguridad, robustez y cumplimiento de buenas prácticas en el código fuente.
+
+| Comando | Para qué sirve | ¿Cuándo usarlo? |
+| :--- | :--- | :--- |
+| `mvn spotbugs:check` | Analiza el bytecode compilado en busca de posibles bugs lógicos, malas prácticas y vulnerabilidades de seguridad (mediante el plugin FindSecBugs). Falla la compilación si detecta infracciones no excluidas en `spotbugs-exclude.xml`. | Antes de hacer un *push* o abrir un Pull Request (PR) a la rama principal. *(Recomendado: `mvn compile spotbugs:check` si hiciste cambios recientes en el código).* |
+| `mvn spotbugs:gui` | Abre una interfaz gráfica interactiva en una ventana para inspeccionar visualmente cada bug reportado con su descripción detallada y línea de código. | Cuando `spotbugs:check` reporte errores y necesites depurarlos de forma más cómoda que leyendo la consola. |

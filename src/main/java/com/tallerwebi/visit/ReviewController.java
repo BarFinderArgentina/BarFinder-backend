@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -25,6 +26,7 @@ public class ReviewController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<ReviewResponseDTO> createReview(
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CreateReviewRequestDTO request) {
@@ -37,6 +39,7 @@ public class ReviewController {
     }
 
     @PostMapping("/batch")
+    @PreAuthorize("hasRole('CLIENTE')")
     public ResponseEntity<com.tallerwebi.visit.dto.ReviewBatchResponseDTO> createReviewsBatch(
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody com.tallerwebi.visit.dto.CreateReviewBatchRequestDTO request) {
@@ -49,6 +52,7 @@ public class ReviewController {
     }
 
     @GetMapping("/visit/{visitId}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<ReviewResponseDTO>> getReviewsByVisit(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID visitId) {

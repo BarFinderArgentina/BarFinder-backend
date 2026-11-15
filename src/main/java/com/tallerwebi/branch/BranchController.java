@@ -1,8 +1,10 @@
 package com.tallerwebi.branch;
 
 import com.tallerwebi.branch.dto.*;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +24,8 @@ public class BranchController {
     }
 
     @PostMapping
-    public ResponseEntity<BranchResponseDTO> createBranch(@AuthenticationPrincipal Jwt jwt, @RequestBody BranchRequestDTO request) {
+    @PreAuthorize("hasRole('BAR')")
+    public ResponseEntity<BranchResponseDTO> createBranch(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody BranchRequestDTO request) {
         String email = jwt != null ? jwt.getClaimAsString("email") : null;
         BranchResponseDTO response = branchService.createBranch(request, email);
         return ResponseEntity.ok(response);
@@ -36,7 +39,8 @@ public class BranchController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<BranchResponseDTO> editBranch(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestBody BranchRequestDTO request) {
+    @PreAuthorize("hasRole('BAR')")
+    public ResponseEntity<BranchResponseDTO> editBranch(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody BranchRequestDTO request) {
         String email = jwt != null ? jwt.getClaimAsString("email") : null;
         BranchResponseDTO response = branchService.editBranch(id, request, email);
         return ResponseEntity.ok(response);
@@ -63,7 +67,7 @@ public class BranchController {
      * @deprecated Legacy single-item search endpoint. Use POST /api/v1/search instead.
      */
     @Deprecated
-    @GetMapping({"/search", "/search-by-item", "/buscar-por-item"})
+    @GetMapping("/search")
     public ResponseEntity<List<ItemSearchResultDTO>> searchProducts(
             @RequestParam(value = "q", required = false) String q,
             @RequestParam(value = "query", required = false) String query) {

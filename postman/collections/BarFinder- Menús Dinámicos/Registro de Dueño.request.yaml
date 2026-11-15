@@ -1,0 +1,34 @@
+$kind: http-request
+description: ""
+url: http://localhost:8080/api/v1/auth/register/owner
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Roberto Garcia\",\r
+
+    \  \"username\": \"roberto_owner3\",\r
+
+    \  \"email\": \"roberto.owner3@test.com\",\r
+
+    \  \"password\": \"Password123!\",\r
+
+    \  \"phone\": \"+5491100001111\",\r
+
+    \  \"cuit\": \"20987654321\",\r
+
+    \  \"companyName\": \"Bar La Birra\",\r
+
+    \  \"taxStatus\": \"RESPONSABLE_INSCRIPTO\",\r
+
+    \  \"cbu\": \"0000003100000000000123\",\r
+
+    \  \"idFrontUrl\": \"https://bucket.aws/front2.jpg\",\r
+
+    \  \"idBackUrl\": \"https://bucket.aws/back2.jpg\",\r
+
+    \  \"bylawsUrl\": \"https://bucket.aws/bylaws2.pdf\"\r
+
+    }"
+order: 2000

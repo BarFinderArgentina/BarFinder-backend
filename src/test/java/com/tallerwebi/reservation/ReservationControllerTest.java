@@ -1,6 +1,7 @@
 package com.tallerwebi.reservation;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tallerwebi.reservation.dto.ReservationRequestDTO;
 import com.tallerwebi.reservation.dto.ReservationResponseDTO;
 import com.tallerwebi.reservation.dto.UpdateReservationStatusRequestDTO;
 import com.tallerwebi.shared.exception.GlobalExceptionHandler;
@@ -24,6 +25,7 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -56,6 +58,7 @@ public class ReservationControllerTest {
     @BeforeEach
     public void setUp() {
         objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
 
@@ -82,22 +85,30 @@ public class ReservationControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/v1/reservations crea reserva y retorna 200 OK")
+    @DisplayName("POST /api/v1/reservations crea reserva y retorna 201 CREATED")
     public void testCreateReservation() throws Exception {
+        ReservationRequestDTO req = ReservationRequestDTO.builder()
+                .branchId(UUID.randomUUID())
+                .partySize(4)
+                .reservationDateTime(LocalDateTime.now().plusDays(1))
+                .build();
+
         when(jwtMock.getClaimAsString("email")).thenReturn("cust@test.com");
-        when(reservationServiceMock.createReservation(any(), eq("cust@test.com"))).thenReturn(new Reservation());
+        when(reservationServiceMock.createReservation(any(), eq("cust@test.com")))
+                .thenReturn(ReservationResponseDTO.builder().build());
 
         mockMvc.perform(post("/api/v1/reservations")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isOk());
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isCreated());
     }
 
     @Test
     @DisplayName("GET /api/v1/reservations retorna lista de reservas")
     public void testGetReservations() throws Exception {
         when(jwtMock.getClaimAsString("email")).thenReturn("cust@test.com");
-        when(reservationServiceMock.getCustomerReservations("cust@test.com")).thenReturn(List.of(new Reservation()));
+        when(reservationServiceMock.getCustomerReservations("cust@test.com"))
+                .thenReturn(List.of(ReservationResponseDTO.builder().build()));
 
         mockMvc.perform(get("/api/v1/reservations"))
                 .andExpect(status().isOk())

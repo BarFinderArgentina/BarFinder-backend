@@ -8,13 +8,14 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping({"/api/v1/branches/{branchId}/menus", "/api/branches/{branchId}/menus"})
+@RequestMapping("/api/v1/branches/{branchId}/menus")
 public class MenuController {
 
     private final MenuService menuService;
@@ -28,6 +29,7 @@ public class MenuController {
      * a) POST: Crear un nuevo menú para una sucursal específica.
      */
     @PostMapping
+    @PreAuthorize("hasAnyRole('BAR', 'ENCARGADO')")
     public ResponseEntity<MenuDTO> createMenu(
             @PathVariable UUID branchId,
             @Valid @RequestBody CreateMenuRequestDTO request) {
@@ -39,6 +41,7 @@ public class MenuController {
      * b) POST: Agregar una sección/categoría visual a un menú específico.
      */
     @PostMapping("/{menuId}/sections")
+    @PreAuthorize("hasAnyRole('BAR', 'ENCARGADO')")
     public ResponseEntity<MenuSectionDTO> addSection(
             @PathVariable UUID branchId,
             @PathVariable UUID menuId,

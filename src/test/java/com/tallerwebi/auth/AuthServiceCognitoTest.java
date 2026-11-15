@@ -29,7 +29,7 @@ public class AuthServiceCognitoTest {
 
     private final String userPoolId = "us-east-2_VC8Y8bmH6";
     private final String clientId = "2khbg32qg25k008sjd0lavj9dc";
-    private final String clientSecret = "ae097el5itab5gf8t699qhqk7dj80t3ur3qgi23tct4gsjkh061";
+    private final String clientSecret = "test-client-secret-not-real";
     private final String awsRegion = "us-east-2";
 
     @BeforeEach
@@ -270,6 +270,105 @@ public class AuthServiceCognitoTest {
         assertTrue(thrown.getMessage().contains("Error changing password"));
     }
 
+    @Test
+    public void testForgotPasswordCalculatesSecretHashAndSendsRequest() {
+        doReturn(ForgotPasswordResponse.builder().build())
+                .when(cognitoClientMock).forgotPassword(any(ForgotPasswordRequest.class));
+
+        String email = "test@barfinder.com";
+        authService.forgotPassword(email);
+
+        ArgumentCaptor<ForgotPasswordRequest> captor = ArgumentCaptor.forClass(ForgotPasswordRequest.class);
+        verify(cognitoClientMock, times(1)).forgotPassword(captor.capture());
+
+        ForgotPasswordRequest sentRequest = captor.getValue();
+        assertEquals(clientId, sentRequest.clientId());
+        assertEquals("test_at_barfinder.com", sentRequest.username());
+
+        String expectedHash = calculateExpectedSecretHash("test_at_barfinder.com", clientId, clientSecret);
+        assertEquals(expectedHash, sentRequest.secretHash());
+    }
+
+    @Test
+    public void testForgotPasswordUserNotFoundDoesNotThrowToPreventEnumeration() {
+        doThrow(UserNotFoundException.builder().message("User not found").build())
+                .when(cognitoClientMock).forgotPassword(any(ForgotPasswordRequest.class));
+
+        assertDoesNotThrow(() -> authService.forgotPassword("notfound@barfinder.com"));
+    }
+
+    @Test
+    public void testForgotPasswordGenericCognitoExceptionThrows() {
+        CognitoIdentityProviderException ex = (CognitoIdentityProviderException) CognitoIdentityProviderException.builder()
+                .awsErrorDetails(AwsErrorDetails.builder().errorMessage("Internal AWS Error").build())
+                .build();
+        doThrow(ex).when(cognitoClientMock).forgotPassword(any(ForgotPasswordRequest.class));
+
+        RuntimeException thrown = assertThrows(RuntimeException.class, () -> authService.forgotPassword("user@test.com"));
+        assertTrue(thrown.getMessage().contains("Error initiating password recovery in Cognito"));
+    }
+
+    @Test
+    public void testConfirmForgotPasswordSuccessCalculatesSecretHash() {
+        doReturn(ConfirmForgotPasswordResponse.builder().build())
+                .when(cognitoClientMock).confirmForgotPassword(any(ConfirmForgotPasswordRequest.class));
+
+        String email = "test@barfinder.com";
+        String code = "123456";
+        String newPassword = "NewSecurePassword123!";
+
+        authService.confirmForgotPassword(email, code, newPassword);
+
+        ArgumentCaptor<ConfirmForgotPasswordRequest> captor = ArgumentCaptor.forClass(ConfirmForgotPasswordRequest.class);
+        verify(cognitoClientMock, times(1)).confirmForgotPassword(captor.capture());
+
+        ConfirmForgotPasswordRequest sentRequest = captor.getValue();
+        assertEquals(clientId, sentRequest.clientId());
+        assertEquals("test_at_barfinder.com", sentRequest.username());
+        assertEquals(code, sentRequest.confirmationCode());
+        assertEquals(newPassword, sentRequest.password());
+
+        String expectedHash = calculateExpectedSecretHash("test_at_barfinder.com", clientId, clientSecret);
+        assertEquals(expectedHash, sentRequest.secretHash());
+    }
+
+    @Test
+    public void testConfirmForgotPasswordCodeMismatchThrowsException() {
+        doThrow(CodeMismatchException.builder().message("Invalid code").build())
+                .when(cognitoClientMock).confirmForgotPassword(any(ConfirmForgotPasswordRequest.class));
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () ->
+                authService.confirmForgotPassword("test@barfinder.com", "000000", "NewPass123!"));
+        assertEquals("El código de verificación proporcionado es incorrecto.", ex.getMessage());
+    }
+
+    @Test
+    public void testConfirmForgotPasswordExpiredCodeThrowsException() {
+        doThrow(ExpiredCodeException.builder().message("Expired").build())
+                .when(cognitoClientMock).confirmForgotPassword(any(ConfirmForgotPasswordRequest.class));
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () ->
+                authService.confirmForgotPassword("test@barfinder.com", "123456", "NewPass123!"));
+        assertEquals("El código de verificación ha expirado.", ex.getMessage());
+    }
+
+    @Test
+    public void testConfirmForgotPasswordInvalidPasswordPolicyThrowsException() {
+        doThrow(InvalidPasswordException.builder().message("Weak").build())
+                .when(cognitoClientMock).confirmForgotPassword(any(ConfirmForgotPasswordRequest.class));
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () ->
+                authService.confirmForgotPassword("test@barfinder.com", "123456", "weak"));
+        assertEquals("La nueva contraseña no cumple con las políticas de seguridad requeridas.", ex.getMessage());
+    }
+
+    @Test
+    public void testCalculateSecretHashHelperDirectCall() {
+        String hash = authService.calculateSecretHash("test@barfinder.com");
+        String expected = calculateExpectedSecretHash("test_at_barfinder.com", clientId, clientSecret);
+        assertEquals(expected, hash);
+    }
+
     private String calculateExpectedSecretHash(String username, String clientId, String clientSecret) {
         try {
             SecretKeySpec signingKey = new SecretKeySpec(
@@ -282,5 +381,13 @@ public class AuthServiceCognitoTest {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @Test
+    public void testMaskEmailInCognitoService() {
+        assertEquals("ya***@gmail.com", authService.maskEmail("yamil@gmail.com"));
+        assertEquals("te***@barfinder.com", authService.maskEmail("test@barfinder.com"));
+        assertEquals("[EMPTY]", authService.maskEmail(null));
+        assertEquals("[EMPTY]", authService.maskEmail(""));
     }
 }

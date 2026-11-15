@@ -72,8 +72,6 @@ public class UserControllerTest {
         when(jwtMock.getClaimAsString("email")).thenReturn("user@test.com");
         when(userServiceMock.updateProfile(any(), any())).thenThrow(new RuntimeException("Update failed"));
 
-        ResponseEntity<?> response = userController.updateMyProfile(jwtMock, new UpdateProfileRequestDTO());
-
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertThrows(RuntimeException.class, () -> userController.updateMyProfile(jwtMock, new UpdateProfileRequestDTO()));
     }
 }

@@ -2,8 +2,13 @@ package com.tallerwebi.branch;
 
 import com.tallerwebi.branch.dto.*;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
+import com.tallerwebi.user.User;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -31,6 +36,7 @@ public class MenuServiceImpl implements MenuService {
         if (branch == null) {
             throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
         }
+        assertCurrentUserManagesBranch(branch);
 
         Menu menu = Menu.builder()
                 .name(request.getName().trim())
@@ -50,6 +56,7 @@ public class MenuServiceImpl implements MenuService {
         if (branch == null) {
             throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
         }
+        assertCurrentUserManagesBranch(branch);
 
         Menu menu = menuRepository.findById(menuId)
                 .orElseThrow(() -> new ResourceNotFoundException("Menu not found with ID: " + menuId));
@@ -75,7 +82,16 @@ public class MenuServiceImpl implements MenuService {
             throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
         }
 
-        return menuRepository.findByBranchId(branchId).stream()
+        List<Menu> allMenus = menuRepository.findByBranchId(branchId);
+        if (isCurrentUserManagingBranch(branch)) {
+            return allMenus.stream()
+                    .map(this::mapToMenuDTO)
+                    .collect(Collectors.toList());
+        }
+
+        // Clientes y no autenticados solo ven menús con isActive = true
+        return allMenus.stream()
+                .filter(m -> Boolean.TRUE.equals(m.getIsActive()))
                 .map(this::mapToMenuDTO)
                 .collect(Collectors.toList());
     }
@@ -107,6 +123,40 @@ public class MenuServiceImpl implements MenuService {
         Menu menu = menuRepository.findById(menuId)
                 .orElseThrow(() -> new ResourceNotFoundException("Menu not found with ID: " + menuId));
         return mapToMenuDTO(menu);
+    }
+
+    /**
+     * Checks if the currently authenticated user is the owner or manager of the branch.
+     */
+    private boolean isCurrentUserManagingBranch(Branch branch) {
+        String subject = com.tallerwebi.shared.SecurityUtils.getCurrentUserSub();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String email = (authentication != null && authentication.getPrincipal() instanceof Jwt jwt)
+                ? jwt.getClaimAsString("email") : null;
+
+        User owner = branch.getBrand() != null ? branch.getBrand().getOwner() : null;
+        User manager = branch.getManager();
+
+        return com.tallerwebi.shared.SecurityUtils.isSameUser(owner, null, subject, email)
+                || com.tallerwebi.shared.SecurityUtils.isSameUser(manager, null, subject, email);
+    }
+
+    /**
+     * Ownership check (anti-IDOR): the authenticated user must be the owner of the branch's brand
+     * or the manager assigned to the branch. Users are matched by Cognito subject ("sub");
+     * the verified "email" claim is only used as a fallback for users without a stored cognitoId.
+     *
+     * @throws AccessDeniedException if there is no JWT authentication or the user does not manage the branch
+     */
+    private void assertCurrentUserManagesBranch(Branch branch) {
+        if (!isCurrentUserManagingBranch(branch)) {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication == null || !authentication.isAuthenticated()
+                    || !(authentication.getPrincipal() instanceof Jwt)) {
+                throw new AccessDeniedException("Access denied: authentication is required.");
+            }
+            throw new AccessDeniedException("Access denied: you do not manage this branch.");
+        }
     }
 
     private MenuDTO mapToMenuDTO(Menu menu) {

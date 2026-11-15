@@ -5,6 +5,7 @@ import com.tallerwebi.brand.Brand;
 import com.tallerwebi.brand.BrandRepository;
 import com.tallerwebi.product.Product;
 import com.tallerwebi.product.ProductRepository;
+import com.tallerwebi.shared.SecurityUtils;
 import com.tallerwebi.user.Manager;
 import com.tallerwebi.user.Owner;
 import com.tallerwebi.user.UserRepository;
@@ -130,8 +131,9 @@ public class BranchServiceImpl implements BranchService {
             throw new RuntimeException("Branch to edit does not exist.");
         }
 
-        if (original.getBrand() == null || original.getBrand().getOwner() == null ||
-                !original.getBrand().getOwner().getEmail().equals(ownerEmail)) {
+        Owner brandOwner = original.getBrand() != null ? original.getBrand().getOwner() : null;
+        String currentSub = SecurityUtils.getCurrentUserSub();
+        if (!SecurityUtils.isSameUser(brandOwner, null, currentSub, ownerEmail)) {
             throw new RuntimeException("Access denied: You do not have permission to modify this branch.");
         }
 
@@ -231,6 +233,7 @@ public class BranchServiceImpl implements BranchService {
         if (!(user instanceof Owner owner)) {
             throw new RuntimeException("Access Denied: Action is exclusively for Bar Owners.");
         }
+        SecurityUtils.assertUserMatchesCurrentSub(user);
         return owner;
     }
 

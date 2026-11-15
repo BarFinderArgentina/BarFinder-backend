@@ -28,9 +28,6 @@ public class AuthControllerTest {
     @Mock
     private AuthService authServiceMock;
 
-    @Mock
-    private PasswordResetService passwordResetServiceMock;
-
     @InjectMocks
     private AuthController authController;
 
@@ -82,10 +79,7 @@ public class AuthControllerTest {
         when(userServiceMock.login(any(LoginRequestDTO.class)))
                 .thenThrow(new RuntimeException("Credenciales inválidas"));
 
-        ResponseEntity<?> responseEntity = authController.login(loginRequestDTO);
-
-        assertEquals(HttpStatus.UNAUTHORIZED, responseEntity.getStatusCode());
-        assertNotNull(responseEntity.getBody());
+        assertThrows(RuntimeException.class, () -> authController.login(loginRequestDTO));
     }
 
     @Test
@@ -103,8 +97,7 @@ public class AuthControllerTest {
         when(userServiceMock.registerCustomer(any(UserRegistrationRequestDTO.class)))
                 .thenThrow(new RuntimeException("Email registered"));
 
-        ResponseEntity<?> response = authController.registerCustomer(registrationDTO);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertThrows(RuntimeException.class, () -> authController.registerCustomer(registrationDTO));
     }
 
     @Test
@@ -121,8 +114,7 @@ public class AuthControllerTest {
         when(userServiceMock.registerOwner(any(UserRegistrationRequestDTO.class)))
                 .thenThrow(new RuntimeException("Error"));
 
-        ResponseEntity<?> response = authController.registerOwner(registrationDTO);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertThrows(RuntimeException.class, () -> authController.registerOwner(registrationDTO));
     }
 
     @Test
@@ -139,8 +131,7 @@ public class AuthControllerTest {
         when(userServiceMock.registerManager(any(UserRegistrationRequestDTO.class)))
                 .thenThrow(new RuntimeException("Error"));
 
-        ResponseEntity<?> response = authController.registerManager(registrationDTO);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertThrows(RuntimeException.class, () -> authController.registerManager(registrationDTO));
     }
 
     @Test
@@ -160,8 +151,7 @@ public class AuthControllerTest {
         AccountConfirmationRequestDTO req = new AccountConfirmationRequestDTO();
         doThrow(new RuntimeException("Invalid code")).when(authServiceMock).confirmAccount(any(), any());
 
-        ResponseEntity<?> response = authController.confirmAccount(req);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertThrows(RuntimeException.class, () -> authController.confirmAccount(req));
     }
 
     @Test
@@ -180,8 +170,7 @@ public class AuthControllerTest {
         ResendCodeRequestDTO req = new ResendCodeRequestDTO();
         doThrow(new RuntimeException("Error")).when(authServiceMock).resendVerificationCode(any());
 
-        ResponseEntity<?> response = authController.resendCode(req);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertThrows(RuntimeException.class, () -> authController.resendCode(req));
     }
 
     @Test
@@ -201,8 +190,7 @@ public class AuthControllerTest {
         ChangePasswordRequestDTO req = new ChangePasswordRequestDTO();
         doThrow(new RuntimeException("Invalid pass")).when(authServiceMock).changePassword(any(), any(), any());
 
-        ResponseEntity<?> response = authController.changePassword(null, req);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertThrows(RuntimeException.class, () -> authController.changePassword(null, req));
     }
 
     @Test
@@ -210,30 +198,55 @@ public class AuthControllerTest {
         ForgotPasswordRequestDTO req = new ForgotPasswordRequestDTO();
         req.setEmail("user@test.com");
 
-        doNothing().when(passwordResetServiceMock).createPasswordResetTokenForUser(anyString());
+        doNothing().when(authServiceMock).forgotPassword(anyString());
 
         ResponseEntity<?> response = authController.forgotPassword(req);
         assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(authServiceMock, times(1)).forgotPassword("user@test.com");
     }
 
     @Test
     public void testResetPasswordSuccess() {
         ResetPasswordRequestDTO req = new ResetPasswordRequestDTO();
-        req.setToken("token123");
+        req.setEmail("user@test.com");
+        req.setCode("123456");
         req.setNewPassword("newPass");
 
-        doNothing().when(passwordResetServiceMock).resetPassword(anyString(), anyString());
+        doNothing().when(authServiceMock).confirmForgotPassword(anyString(), anyString(), anyString());
 
         ResponseEntity<?> response = authController.resetPassword(req);
         assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(authServiceMock, times(1)).confirmForgotPassword("user@test.com", "123456", "newPass");
     }
 
     @Test
     public void testResetPasswordFailure() {
         ResetPasswordRequestDTO req = new ResetPasswordRequestDTO();
-        doThrow(new IllegalArgumentException("Token expired")).when(passwordResetServiceMock).resetPassword(any(), any());
+        req.setEmail("user@test.com");
+        req.setCode("wrong-code");
+        req.setNewPassword("newPass");
 
-        ResponseEntity<?> response = authController.resetPassword(req);
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        doThrow(new RuntimeException("Invalid code")).when(authServiceMock).confirmForgotPassword(any(), any(), any());
+
+        assertThrows(RuntimeException.class, () -> authController.resetPassword(req));
+    }
+
+    @Test
+    public void testLogoutWithExplicitAccessTokenInBody() {
+        LogoutRequestDTO body = new LogoutRequestDTO("explicit-access-token");
+        doNothing().when(authServiceMock).logout("explicit-access-token");
+
+        ResponseEntity<?> response = authController.logout("Bearer header-id-token", body);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(authServiceMock, times(1)).logout("explicit-access-token");
+    }
+
+    @Test
+    public void testLogoutFallbackToAuthHeaderWhenBodyNull() {
+        doNothing().when(authServiceMock).logout("header-access-token");
+
+        ResponseEntity<?> response = authController.logout("Bearer header-access-token", null);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(authServiceMock, times(1)).logout("header-access-token");
     }
 }

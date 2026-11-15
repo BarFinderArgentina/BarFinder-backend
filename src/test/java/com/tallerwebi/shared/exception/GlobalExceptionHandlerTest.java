@@ -51,6 +51,16 @@ public class GlobalExceptionHandlerTest {
     }
 
     @Test
+    public void testHandleDataIntegrityViolationException() {
+        org.springframework.dao.DataIntegrityViolationException ex =
+                new org.springframework.dao.DataIntegrityViolationException("Unique constraint violdated");
+        ResponseEntity<ApiErrorResponse> res = exceptionHandler.handleDataIntegrityViolationException(ex, requestMock);
+        assertEquals(HttpStatus.CONFLICT, res.getStatusCode());
+        assertEquals("El recurso ya existe o viola una restricción de unicidad de la base de datos", res.getBody().getMessage());
+        assertEquals("/api/v1/test", res.getBody().getPath());
+    }
+
+    @Test
     public void testHandleValidationExceptions() {
         ObjectError error = new ObjectError("objectName", "Default error message");
         when(methodArgumentNotValidExceptionMock.getBindingResult()).thenReturn(bindingResultMock);

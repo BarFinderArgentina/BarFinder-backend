@@ -4,6 +4,7 @@ import com.tallerwebi.auth.AuthService;
 import com.tallerwebi.auth.dto.LoginRequestDTO;
 import com.tallerwebi.auth.dto.LoginResponseDTO;
 import com.tallerwebi.auth.dto.UserRegistrationRequestDTO;
+import com.tallerwebi.shared.SecurityUtils;
 import com.tallerwebi.shared.exception.EmailAlreadyExistsException;
 import com.tallerwebi.shared.exception.UsernameAlreadyExistsException;
 import com.tallerwebi.user.dto.UpdateProfileRequestDTO;
@@ -143,6 +144,7 @@ public class UserServiceImpl implements UserService {
         if (user == null) {
             throw new RuntimeException("User not found.");
         }
+        SecurityUtils.assertUserMatchesCurrentSub(user);
         return mapToResponseDTO(user);
     }
 
@@ -152,6 +154,7 @@ public class UserServiceImpl implements UserService {
         if (user == null) {
             throw new RuntimeException("User not found.");
         }
+        SecurityUtils.assertUserMatchesCurrentSub(user);
 
         if (data.getUsername() != null && !data.getUsername().isBlank()) {
             String newUsername = data.getUsername().trim();

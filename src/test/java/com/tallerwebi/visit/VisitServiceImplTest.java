@@ -13,6 +13,8 @@ import com.tallerwebi.user.Owner;
 import com.tallerwebi.user.UserRepository;
 import com.tallerwebi.visit.dto.QrCheckInResponseDTO;
 import com.tallerwebi.visit.dto.ScanQrRequestDTO;
+import com.tallerwebi.visit.dto.VisitRequestDTO;
+import com.tallerwebi.visit.dto.VisitResponseDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -57,6 +59,7 @@ public class VisitServiceImplTest {
     private UUID customerId;
     private UUID branchId;
     private UUID visitId;
+    private VisitRequestDTO visitRequest;
 
     @BeforeEach
     public void setUp() {
@@ -84,25 +87,31 @@ public class VisitServiceImplTest {
                 .origin(VisitOrigin.WALK_IN)
                 .visitDate(LocalDateTime.now())
                 .build();
+
+        visitRequest = VisitRequestDTO.builder()
+                .branchId(branchId)
+                .origin(VisitOrigin.WALK_IN)
+                .build();
     }
 
     @Test
     @DisplayName("recordVisit asigna cliente, status ACTIVE y persiste exitosamente")
     public void testRecordVisitSuccess() {
         when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
+        when(branchRepositoryMock.findById(branchId)).thenReturn(branch);
         when(visitRepositoryMock.save(any(Visit.class))).thenReturn(visit);
 
-        Visit recorded = visitService.recordVisit(visit, "cust@test.com");
+        VisitResponseDTO recorded = visitService.recordVisit(visitRequest, "cust@test.com");
         assertNotNull(recorded);
-        assertEquals(VisitStatus.ACTIVE, visit.getStatus());
-        assertEquals(customer, visit.getCustomer());
+        assertEquals(VisitStatus.ACTIVE, recorded.getStatus());
+        assertEquals("Bar Palermo", recorded.getBranchName());
     }
 
     @Test
     @DisplayName("recordVisit con usuario no Customer lanza UnauthorizedVisitException")
     public void testRecordVisitNotCustomerThrows() {
         when(userRepositoryMock.findByEmail("owner@test.com")).thenReturn(new Owner());
-        assertThrows(UnauthorizedVisitException.class, () -> visitService.recordVisit(visit, "owner@test.com"));
+        assertThrows(UnauthorizedVisitException.class, () -> visitService.recordVisit(visitRequest, "owner@test.com"));
     }
 
     @Test
@@ -111,7 +120,7 @@ public class VisitServiceImplTest {
         when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
         when(visitRepositoryMock.findByCustomer(customer)).thenReturn(List.of(visit));
 
-        List<Visit> list = visitService.getCustomerVisits("cust@test.com");
+        List<VisitResponseDTO> list = visitService.getCustomerVisits("cust@test.com");
         assertEquals(1, list.size());
     }
 

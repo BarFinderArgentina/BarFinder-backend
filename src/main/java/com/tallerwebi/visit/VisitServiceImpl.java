@@ -5,6 +5,7 @@ import com.tallerwebi.branch.BranchRepository;
 import com.tallerwebi.reservation.Reservation;
 import com.tallerwebi.reservation.ReservationRepository;
 import com.tallerwebi.reservation.ReservationStatus;
+import com.tallerwebi.shared.SecurityUtils;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
 import com.tallerwebi.shared.exception.UnauthenticatedException;
 import com.tallerwebi.shared.exception.UnauthorizedVisitException;
@@ -13,6 +14,8 @@ import com.tallerwebi.user.User;
 import com.tallerwebi.user.UserRepository;
 import com.tallerwebi.visit.dto.QrCheckInResponseDTO;
 import com.tallerwebi.visit.dto.ScanQrRequestDTO;
+import com.tallerwebi.visit.dto.VisitRequestDTO;
+import com.tallerwebi.visit.dto.VisitResponseDTO;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -49,7 +52,7 @@ public class VisitServiceImpl implements VisitService {
     }
 
     @Override
-    public Visit recordVisit(Visit visit, String customerEmail) {
+    public VisitResponseDTO recordVisit(VisitRequestDTO request, String customerEmail) {
         if (customerEmail == null || customerEmail.isBlank()) {
             throw new UnauthenticatedException("Usuario no autenticado o token inválido");
         }
@@ -57,13 +60,34 @@ public class VisitServiceImpl implements VisitService {
         if (!(user instanceof Customer customer)) {
             throw new UnauthorizedVisitException("Access Denied: Only customers can record visits.");
         }
-        visit.setCustomer(customer);
-        visit.setStatus(VisitStatus.ACTIVE);
-        return visitRepository.save(visit);
+        SecurityUtils.assertUserMatchesCurrentSub(customer);
+
+        Branch branch = branchRepository.findById(request.getBranchId());
+        if (branch == null) {
+            throw new ResourceNotFoundException("Branch not found with ID: " + request.getBranchId());
+        }
+
+        Reservation reservation = null;
+        if (request.getReservationId() != null) {
+            reservation = reservationRepository.findById(request.getReservationId());
+        }
+
+        Visit visit = Visit.builder()
+                .customer(customer)
+                .branch(branch)
+                .reservation(reservation)
+                .origin(request.getOrigin() != null ? request.getOrigin() : VisitOrigin.WALK_IN)
+                .visitDate(request.getVisitDate() != null ? request.getVisitDate() : LocalDateTime.now())
+                .status(VisitStatus.ACTIVE)
+                .penaltyApplied(false)
+                .build();
+
+        Visit saved = visitRepository.save(visit);
+        return mapToResponseDTO(saved);
     }
 
     @Override
-    public List<Visit> getCustomerVisits(String customerEmail) {
+    public List<VisitResponseDTO> getCustomerVisits(String customerEmail) {
         if (customerEmail == null || customerEmail.isBlank()) {
             throw new UnauthenticatedException("Usuario no autenticado o token inválido");
         }
@@ -71,7 +95,11 @@ public class VisitServiceImpl implements VisitService {
         if (!(user instanceof Customer customer)) {
             throw new UnauthorizedVisitException("Access Denied: Only customers can view visits.");
         }
-        return visitRepository.findByCustomer(customer);
+        SecurityUtils.assertUserMatchesCurrentSub(customer);
+
+        return visitRepository.findByCustomer(customer).stream()
+                .map(this::mapToResponseDTO)
+                .toList();
     }
 
     @Override
@@ -95,6 +123,7 @@ public class VisitServiceImpl implements VisitService {
         if (!(user instanceof Customer customer)) {
             throw new UnauthorizedVisitException("Acceso denegado: solo los clientes pueden realizar check-in.");
         }
+        SecurityUtils.assertUserMatchesCurrentSub(customer);
 
         Branch branch = branchRepository.findByQrToken(request.getQrData().trim());
         if (branch == null) {
@@ -135,8 +164,7 @@ public class VisitServiceImpl implements VisitService {
             }
         }
 
-        // Paso 9 & 10: Crear Visit
-        Visit newVisit = Visit.builder()
+        Visit visit = Visit.builder()
                 .customer(customer)
                 .branch(branch)
                 .reservation(matchedReservation)
@@ -147,10 +175,10 @@ public class VisitServiceImpl implements VisitService {
                 .build();
 
         try {
-            Visit saved = visitRepository.save(newVisit);
+            Visit saved = visitRepository.save(visit);
             return mapToQrResponseDTO(saved, false);
         } catch (DataIntegrityViolationException dive) {
-            // Manejo de concurrencia ante doble escaneo simultáneo: recuperar la visita activa creada en la carrera
+            // Race condition: otro hilo o proceso creó una visita concurrente
             Visit concurrentActive = visitRepository.findActiveByCustomerAndBranch(customer, branch);
             if (concurrentActive != null) {
                 return mapToQrResponseDTO(concurrentActive, true);
@@ -172,6 +200,7 @@ public class VisitServiceImpl implements VisitService {
         if (!(user instanceof Customer customer)) {
             throw new UnauthorizedVisitException("Acceso denegado: solo los clientes tienen visitas.");
         }
+        SecurityUtils.assertUserMatchesCurrentSub(customer);
 
         Visit active = visitRepository.findActiveByCustomer(customer, branchId);
         if (active == null) {
@@ -190,19 +219,22 @@ public class VisitServiceImpl implements VisitService {
         if (user == null) {
             throw new ResourceNotFoundException("Usuario no encontrado con email: " + customerEmail);
         }
+        SecurityUtils.assertUserMatchesCurrentSub(user);
 
         Visit visit = visitRepository.findById(visitId);
         if (visit == null) {
             throw new ResourceNotFoundException("Visita no encontrada con ID: " + visitId);
         }
 
-        // Validar propiedad: debe ser el cliente titular o el encargado/dueño de la sucursal
-        boolean isOwnerCustomer = visit.getCustomer() != null && visit.getCustomer().getId().equals(user.getId());
+        // Validar propiedad (Anti-IDOR): debe ser el cliente titular o el encargado/dueño de la sucursal
+        String currentSub = SecurityUtils.getCurrentUserSub();
+        boolean isOwnerCustomer = SecurityUtils.isSameUser(visit.getCustomer(), user, currentSub, customerEmail);
         boolean isBranchManager = visit.getBranch() != null
-                && visit.getBranch().getManager() != null
-                && visit.getBranch().getManager().getId().equals(user.getId());
+                && SecurityUtils.isSameUser(visit.getBranch().getManager(), user, currentSub, customerEmail);
+        boolean isBranchOwner = visit.getBranch() != null && visit.getBranch().getBrand() != null
+                && SecurityUtils.isSameUser(visit.getBranch().getBrand().getOwner(), user, currentSub, customerEmail);
 
-        if (!isOwnerCustomer && !isBranchManager) {
+        if (!isOwnerCustomer && !isBranchManager && !isBranchOwner) {
             throw new UnauthorizedVisitException("No tienes permiso para completar esta visita.");
         }
 
@@ -219,6 +251,21 @@ public class VisitServiceImpl implements VisitService {
         }
 
         return mapToQrResponseDTO(updated, false);
+    }
+
+    private VisitResponseDTO mapToResponseDTO(Visit v) {
+        return VisitResponseDTO.builder()
+                .id(v.getId())
+                .branchId(v.getBranch() != null ? v.getBranch().getId() : null)
+                .branchName(v.getBranch() != null ? v.getBranch().getName() : null)
+                .customerId(v.getCustomer() != null ? v.getCustomer().getId() : null)
+                .customerName(v.getCustomer() != null ? v.getCustomer().getFullName() : null)
+                .reservationId(v.getReservation() != null ? v.getReservation().getId() : null)
+                .origin(v.getOrigin())
+                .status(v.getStatus())
+                .visitDate(v.getVisitDate())
+                .penaltyApplied(v.getPenaltyApplied())
+                .build();
     }
 
     private QrCheckInResponseDTO mapToQrResponseDTO(Visit v, boolean alreadyCheckedIn) {

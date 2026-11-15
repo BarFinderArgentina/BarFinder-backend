@@ -4,6 +4,7 @@ import com.tallerwebi.brand.Brand;
 import com.tallerwebi.brand.BrandRepository;
 import com.tallerwebi.product.dto.ProductRequestDTO;
 import com.tallerwebi.product.dto.ProductResponseDTO;
+import com.tallerwebi.shared.SecurityUtils;
 import com.tallerwebi.user.Owner;
 import com.tallerwebi.user.UserRepository;
 import com.tallerwebi.user.User;
@@ -36,6 +37,7 @@ public class ProductServiceImpl implements ProductService {
         if (!(user instanceof Owner owner)) {
             throw new RuntimeException("Access Denied: Only Bar Owners can create products.");
         }
+        SecurityUtils.assertUserMatchesCurrentSub(user);
 
         Brand brand = brandRepository.findByOwner(owner);
         if (brand == null) {
@@ -61,6 +63,7 @@ public class ProductServiceImpl implements ProductService {
         if (!(user instanceof Owner owner)) {
             throw new RuntimeException("Access Denied: Only Bar Owners can view products.");
         }
+        SecurityUtils.assertUserMatchesCurrentSub(user);
 
         Brand brand = brandRepository.findByOwner(owner);
         if (brand == null) {

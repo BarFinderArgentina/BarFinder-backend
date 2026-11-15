@@ -12,6 +12,15 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.tallerwebi.brand.Brand;
+import com.tallerwebi.user.Manager;
+import com.tallerwebi.user.Owner;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,15 +44,27 @@ public class MenuServiceImplTest {
     private MenuServiceImpl menuService;
 
     private UUID branchId;
+    private static final String OWNER_SUB = "owner-sub-123";
+    private static final String MANAGER_SUB = "manager-sub-456";
+
     private Branch branch;
+    private Owner owner;
+    private Manager manager;
+    private Brand brand;
 
     @BeforeEach
     void setUp() {
         branchId = UUID.randomUUID();
+        owner = Owner.builder().id(UUID.randomUUID()).cognitoId(OWNER_SUB).email("owner@bar.com").build();
+        manager = Manager.builder().id(UUID.randomUUID()).cognitoId(MANAGER_SUB).email("manager@bar.com").build();
+        brand = Brand.builder().id(UUID.randomUUID()).name("Brand Test").owner(owner).build();
+        authenticateAs(OWNER_SUB, "owner@bar.com");
         branch = Branch.builder()
                 .id(branchId)
                 .name("Branch Test")
                 .establishmentType(EstablishmentType.RESTAURANT)
+                .brand(brand)
+                .manager(manager)
                 .build();
     }
 
@@ -113,6 +134,65 @@ public class MenuServiceImplTest {
     }
 
     @Test
+    void testCreateMenu_ForeignUserIsDenied() {
+        authenticateAs("attacker-sub-999", "attacker@evil.com");
+        when(branchRepository.findById(branchId)).thenReturn(branch);
+
+        CreateMenuRequestDTO req = CreateMenuRequestDTO.builder().name("Hack").build();
+
+        assertThrows(AccessDeniedException.class, () -> menuService.createMenu(branchId, req));
+        verify(menuRepository, never()).save(any(Menu.class));
+    }
+
+    @Test
+    void testCreateMenu_WithoutAuthenticationIsDenied() {
+        SecurityContextHolder.clearContext();
+        when(branchRepository.findById(branchId)).thenReturn(branch);
+
+        CreateMenuRequestDTO req = CreateMenuRequestDTO.builder().name("Hack").build();
+
+        assertThrows(AccessDeniedException.class, () -> menuService.createMenu(branchId, req));
+        verify(menuRepository, never()).save(any(Menu.class));
+    }
+
+    @Test
+    void testCreateMenu_AssignedManagerIsAllowed() {
+        authenticateAs(MANAGER_SUB, "manager@bar.com");
+        when(branchRepository.findById(branchId)).thenReturn(branch);
+        when(menuRepository.save(any(Menu.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CreateMenuRequestDTO req = CreateMenuRequestDTO.builder().name("Manager Menu").build();
+
+        assertNotNull(menuService.createMenu(branchId, req));
+        verify(menuRepository, times(1)).save(any(Menu.class));
+    }
+
+    @Test
+    void testAddSection_ForeignUserIsDenied() {
+        authenticateAs("attacker-sub-999", "attacker@evil.com");
+        when(branchRepository.findById(branchId)).thenReturn(branch);
+
+        CreateMenuSectionRequestDTO req = CreateMenuSectionRequestDTO.builder().name("Hack").build();
+
+        assertThrows(AccessDeniedException.class, () -> menuService.addSection(branchId, UUID.randomUUID(), req));
+        verify(menuRepository, never()).saveSection(any(MenuSection.class));
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private void authenticateAs(String subject, String email) {
+        Jwt jwt = Jwt.withTokenValue("test-token")
+                .header("alg", "none")
+                .subject(subject)
+                .claim("email", email)
+                .build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, java.util.List.of()));
+    }
+
+    @Test
     void testGetActiveMenus_FiltersCorrectly() {
         Menu activeMenu = Menu.builder()
                 .id(UUID.randomUUID())
@@ -137,5 +217,32 @@ public class MenuServiceImplTest {
 
         assertEquals(1, result.size());
         assertEquals("Active All Day", result.get(0).getName());
+    }
+
+    @Test
+    void testGetMenusByBranch_OwnerSeesAllMenus() {
+        authenticateAs(OWNER_SUB, "owner@bar.com");
+        Menu active = Menu.builder().id(UUID.randomUUID()).name("Activo").isActive(true).branch(branch).build();
+        Menu inactive = Menu.builder().id(UUID.randomUUID()).name("Inactivo").isActive(false).branch(branch).build();
+
+        when(branchRepository.findById(branchId)).thenReturn(branch);
+        when(menuRepository.findByBranchId(branchId)).thenReturn(List.of(active, inactive));
+
+        List<MenuDTO> result = menuService.getMenusByBranch(branchId);
+        assertEquals(2, result.size());
+    }
+
+    @Test
+    void testGetMenusByBranch_UnauthenticatedOrCustomerSeesOnlyActiveMenus() {
+        SecurityContextHolder.clearContext();
+        Menu active = Menu.builder().id(UUID.randomUUID()).name("Activo").isActive(true).branch(branch).build();
+        Menu inactive = Menu.builder().id(UUID.randomUUID()).name("Inactivo").isActive(false).branch(branch).build();
+
+        when(branchRepository.findById(branchId)).thenReturn(branch);
+        when(menuRepository.findByBranchId(branchId)).thenReturn(List.of(active, inactive));
+
+        List<MenuDTO> result = menuService.getMenusByBranch(branchId);
+        assertEquals(1, result.size());
+        assertEquals("Activo", result.get(0).getName());
     }
 }

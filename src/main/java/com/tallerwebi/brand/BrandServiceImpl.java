@@ -2,6 +2,7 @@ package com.tallerwebi.brand;
 
 import com.tallerwebi.brand.dto.BrandRequestDTO;
 import com.tallerwebi.brand.dto.BrandResponseDTO;
+import com.tallerwebi.shared.SecurityUtils;
 import com.tallerwebi.user.Owner;
 import com.tallerwebi.user.UserRepository;
 import com.tallerwebi.user.User;
@@ -32,6 +33,7 @@ public class BrandServiceImpl implements BrandService {
         if (!(user instanceof Owner owner)) {
             throw new RuntimeException("Access Denied: This action is exclusively for Bar Owner profiles.");
         }
+        SecurityUtils.assertUserMatchesCurrentSub(user);
 
         Brand newBrand = new Brand();
         newBrand.setName(request.getName());
@@ -50,6 +52,7 @@ public class BrandServiceImpl implements BrandService {
         if (!(user instanceof Owner owner)) {
             throw new RuntimeException("Access Denied: This action is exclusively for Bar Owner profiles.");
         }
+        SecurityUtils.assertUserMatchesCurrentSub(user);
 
         Brand brand = brandRepository.findByOwner(owner);
         if (brand == null) {

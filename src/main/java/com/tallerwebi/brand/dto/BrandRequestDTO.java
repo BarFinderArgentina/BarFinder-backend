@@ -1,6 +1,10 @@
 package com.tallerwebi.brand.dto;
 
+import jakarta.validation.constraints.NotBlank;
+
 public class BrandRequestDTO {
+
+    @NotBlank(message = "El nombre de la marca es obligatorio")
     private String name;
 
     public BrandRequestDTO() {}

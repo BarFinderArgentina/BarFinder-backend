@@ -1,6 +1,5 @@
 package com.tallerwebi;
 
-import com.tallerwebi.auth.PasswordResetToken;
 import com.tallerwebi.auth.dto.*;
 import com.tallerwebi.branch.BranchAddress;
 import com.tallerwebi.branch.MenuItem;
@@ -79,15 +78,27 @@ public class DtoAndDomainCoverageTest {
         assertEquals("Bearer", lres.getTokenType());
         assertEquals(userRes, lres.getUser());
 
+        LogoutRequestDTO logoutReq = new LogoutRequestDTO();
+        logoutReq.setAccessToken("token123");
+        assertEquals("token123", logoutReq.getAccessToken());
+        LogoutRequestDTO lrFull = new LogoutRequestDTO("token456");
+        assertEquals("token456", lrFull.getAccessToken());
         ResendCodeRequestDTO rc = new ResendCodeRequestDTO();
         rc.setEmail("a@b.com");
         assertEquals("a@b.com", rc.getEmail());
 
         ResetPasswordRequestDTO rp = new ResetPasswordRequestDTO();
-        rp.setToken("tok");
-        rp.setNewPassword("new");
-        assertEquals("tok", rp.getToken());
-        assertEquals("new", rp.getNewPassword());
+        rp.setEmail("a@b.com");
+        rp.setCode("123456");
+        rp.setNewPassword("newPass");
+        assertEquals("a@b.com", rp.getEmail());
+        assertEquals("123456", rp.getCode());
+        assertEquals("newPass", rp.getNewPassword());
+
+        ResetPasswordRequestDTO rpFull = new ResetPasswordRequestDTO("a@b.com", "123456", "newPass");
+        assertEquals("a@b.com", rpFull.getEmail());
+        assertEquals("123456", rpFull.getCode());
+        assertEquals("newPass", rpFull.getNewPassword());
 
         UserRegistrationRequestDTO ur = new UserRegistrationRequestDTO();
         ur.setEmail("a@b.com");
@@ -388,21 +399,6 @@ public class DtoAndDomainCoverageTest {
         UUID id = UUID.randomUUID();
         Customer customer = new Customer();
         customer.setId(id);
-
-        PasswordResetToken token = new PasswordResetToken();
-        token.setId(id);
-        token.setToken("tok");
-        token.setUser(customer);
-
-        LocalDateTime exp = LocalDateTime.now().plusHours(1);
-        token.setExpiryDate(exp);
-        token.prePersist();
-
-        assertEquals(id, token.getId());
-        assertEquals("tok", token.getToken());
-        assertEquals(customer, token.getUser());
-        assertEquals(exp, token.getExpiryDate());
-        assertFalse(token.isExpired());
 
         Address addr = new Address();
         addr.setId(id);
