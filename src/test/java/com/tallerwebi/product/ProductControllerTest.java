@@ -26,6 +26,7 @@ import org.springframework.web.method.support.ModelAndViewContainer;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -111,5 +112,56 @@ public class ProductControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.error").value("Forbidden"));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/products/{id} retorna 200 OK para owner")
+    public void testGetProductByIdSuccess() throws Exception {
+        UUID prodId = UUID.randomUUID();
+        when(jwtMock.getClaimAsString("email")).thenReturn("owner@bar.com");
+        ProductResponseDTO res = new ProductResponseDTO();
+        res.setId(prodId);
+        res.setName("IPA");
+        when(productServiceMock.getProductById(prodId, "owner@bar.com")).thenReturn(res);
+
+        mockMvc.perform(get("/api/v1/products/{id}", prodId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(prodId.toString()))
+                .andExpect(jsonPath("$.name").value("IPA"));
+    }
+
+    @Test
+    @DisplayName("PUT /api/v1/products/{id} retorna 200 OK")
+    public void testUpdateProductSuccess() throws Exception {
+        UUID prodId = UUID.randomUUID();
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        ProductRequestDTO dto = new ProductRequestDTO();
+        dto.setName("Updated IPA");
+        dto.setCategory(ProductCategory.DRINK);
+        dto.setType(ProductType.INDIVIDUAL);
+
+        ProductResponseDTO res = new ProductResponseDTO();
+        res.setId(prodId);
+        res.setName("Updated IPA");
+
+        when(jwtMock.getClaimAsString("email")).thenReturn("owner@bar.com");
+        when(productServiceMock.updateProduct(eq(prodId), any(), eq("owner@bar.com")))
+                .thenReturn(res);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/products/{id}", prodId)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(dto)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Updated IPA"));
+    }
+
+    @Test
+    @DisplayName("DELETE /api/v1/products/{id} retorna 204 No Content")
+    public void testDeleteProductSuccess() throws Exception {
+        UUID prodId = UUID.randomUUID();
+        when(jwtMock.getClaimAsString("email")).thenReturn("owner@bar.com");
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/products/{id}", prodId))
+                .andExpect(status().isNoContent());
     }
 }

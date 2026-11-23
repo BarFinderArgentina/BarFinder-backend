@@ -3,6 +3,7 @@ package com.tallerwebi.branch;
 import com.tallerwebi.branch.dto.AssignManagerRequestDTO;
 import com.tallerwebi.branch.dto.BranchRequestDTO;
 import com.tallerwebi.branch.dto.BranchResponseDTO;
+import com.tallerwebi.branch.dto.PublicBranchResponseDTO;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -41,6 +42,15 @@ public class BranchController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Public branch profile (no qrToken, no managerEmail). Declared as a single-segment public route in SecurityConfig;
+     * the list endpoint {@code GET /api/v1/branches} above stays restricted to BAR owners.
+     */
+    @GetMapping("/{id}")
+    public ResponseEntity<PublicBranchResponseDTO> getPublicBranch(@PathVariable UUID id) {
+        return ResponseEntity.ok(branchService.getPublicBranchById(id));
+    }
+
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('BAR')")
     public ResponseEntity<BranchResponseDTO> editBranch(
@@ -50,6 +60,16 @@ public class BranchController {
         String email = jwt != null ? jwt.getClaimAsString("email") : null;
         BranchResponseDTO response = branchService.editBranch(id, request, email);
         return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('BAR')")
+    public ResponseEntity<Void> deleteBranch(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id) {
+        String email = jwt != null ? jwt.getClaimAsString("email") : null;
+        branchService.deleteBranch(id, email);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}/manager")

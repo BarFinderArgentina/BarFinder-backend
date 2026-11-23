@@ -48,6 +48,7 @@ public class ProductServiceImplTest {
         owner.setEmail("owner@bar.com");
 
         brand = new Brand();
+        brand.setId(UUID.randomUUID());
         brand.setOwner(owner);
 
         product = Product.builder()
@@ -131,5 +132,87 @@ public class ProductServiceImplTest {
 
         Product found = productService.findById(id);
         assertEquals(product, found);
+    }
+
+    @Test
+    @DisplayName("getProductById exitoso retorna DTO para owner autenticado")
+    public void testGetProductByIdSuccess() {
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(brandRepositoryMock.findByOwner(owner)).thenReturn(brand);
+        when(productRepositoryMock.findById(product.getId())).thenReturn(product);
+
+        ProductResponseDTO res = productService.getProductById(product.getId(), "owner@bar.com");
+        assertNotNull(res);
+        assertEquals(product.getId(), res.getId());
+    }
+
+    @Test
+    @DisplayName("getProductById con producto de otra marca lanza AccessDeniedException (HTTP 403)")
+    public void testGetProductByIdAntiIdorThrowsAccessDenied() {
+        Owner anotherOwner = new Owner();
+        anotherOwner.setEmail("attacker@bar.com");
+        Brand otherBrand = new Brand();
+        otherBrand.setId(UUID.randomUUID());
+        when(userRepositoryMock.findByEmail("attacker@bar.com")).thenReturn(anotherOwner);
+        when(brandRepositoryMock.findByOwner(anotherOwner)).thenReturn(otherBrand);
+        when(productRepositoryMock.findById(product.getId())).thenReturn(product);
+
+        assertThrows(AccessDeniedException.class, () ->
+                productService.getProductById(product.getId(), "attacker@bar.com"));
+    }
+
+    @Test
+    @DisplayName("getProductById con producto eliminado lanza ResourceNotFoundException (404)")
+    public void testGetProductByIdDeletedThrowsNotFound() {
+        product.setDeleted(true);
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(productRepositoryMock.findById(product.getId())).thenReturn(product);
+
+        assertThrows(ResourceNotFoundException.class, () ->
+                productService.getProductById(product.getId(), "owner@bar.com"));
+    }
+
+    @Test
+    @DisplayName("updateProduct exitoso actualiza campos y re-normaliza busqueda")
+    public void testUpdateProductSuccess() {
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(brandRepositoryMock.findByOwner(owner)).thenReturn(brand);
+        when(productRepositoryMock.findById(product.getId())).thenReturn(product);
+        when(productRepositoryMock.update(any(Product.class))).thenReturn(product);
+
+        ProductRequestDTO updateDTO = new ProductRequestDTO();
+        updateDTO.setName("IPA Renovada");
+        updateDTO.setDescription("Nueva receta");
+        updateDTO.setCategory(ProductCategory.DRINK);
+        updateDTO.setType(ProductType.INDIVIDUAL);
+
+        ProductResponseDTO res = productService.updateProduct(product.getId(), updateDTO, "owner@bar.com");
+        assertNotNull(res);
+        assertEquals("IPA Renovada", product.getName());
+        assertEquals("ipa renovada", product.getNormalizedName());
+    }
+
+    @Test
+    @DisplayName("deleteProduct baja logica exitosa y desactiva MenuItems asociados")
+    public void testDeleteProductSuccess() {
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(brandRepositoryMock.findByOwner(owner)).thenReturn(brand);
+        when(productRepositoryMock.findById(product.getId())).thenReturn(product);
+
+        com.tallerwebi.branch.MenuItem item = com.tallerwebi.branch.MenuItem.builder()
+                .id(UUID.randomUUID())
+                .active(true)
+                .available(true)
+                .product(product)
+                .build();
+
+        when(productRepositoryMock.findMenuItemsByProduct(product)).thenReturn(List.of(item));
+
+        productService.deleteProduct(product.getId(), "owner@bar.com");
+
+        assertTrue(product.getDeleted());
+        assertFalse(item.getActive());
+        assertFalse(item.getAvailable());
+        verify(productRepositoryMock).update(product);
     }
 }

@@ -44,10 +44,7 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public MenuDTO createMenu(UUID branchId, CreateMenuRequestDTO request) {
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null) {
-            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
-        }
+        Branch branch = getActiveBranchOrThrow(branchId);
         assertCurrentUserManagesBranch(branch);
 
         Menu menu = Menu.builder()
@@ -64,10 +61,7 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public MenuSectionDTO addSection(UUID branchId, UUID menuId, CreateMenuSectionRequestDTO request) {
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null) {
-            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
-        }
+        Branch branch = getActiveBranchOrThrow(branchId);
         assertCurrentUserManagesBranch(branch);
 
         Menu menu = menuRepository.findById(menuId)
@@ -96,10 +90,7 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public MenuDTO updateMenu(UUID branchId, UUID menuId, UpdateMenuRequestDTO request) {
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null) {
-            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
-        }
+        Branch branch = getActiveBranchOrThrow(branchId);
         assertCurrentUserManagesBranch(branch);
 
         Menu menu = menuRepository.findById(menuId)
@@ -126,10 +117,7 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public void deleteMenu(UUID branchId, UUID menuId) {
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null) {
-            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
-        }
+        Branch branch = getActiveBranchOrThrow(branchId);
         assertCurrentUserManagesBranch(branch);
 
         Menu menu = menuRepository.findById(menuId)
@@ -161,10 +149,7 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public MenuSectionDTO updateSection(UUID branchId, UUID menuId, UUID sectionId, UpdateMenuSectionRequestDTO request) {
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null) {
-            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
-        }
+        Branch branch = getActiveBranchOrThrow(branchId);
         assertCurrentUserManagesBranch(branch);
 
         Menu menu = menuRepository.findById(menuId)
@@ -196,10 +181,7 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public void deleteSection(UUID branchId, UUID menuId, UUID sectionId) {
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null) {
-            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
-        }
+        Branch branch = getActiveBranchOrThrow(branchId);
         assertCurrentUserManagesBranch(branch);
 
         Menu menu = menuRepository.findById(menuId)
@@ -243,10 +225,7 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public MenuItemDTO addMenuItem(UUID branchId, UUID menuId, UUID sectionId, CreateMenuItemRequestDTO request) {
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null) {
-            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
-        }
+        Branch branch = getActiveBranchOrThrow(branchId);
         assertCurrentUserManagesBranch(branch);
 
         Menu menu = menuRepository.findById(menuId)
@@ -268,7 +247,7 @@ public class MenuServiceImpl implements MenuService {
         }
 
         Product product = productRepository.findById(request.getProductId());
-        if (product == null) {
+        if (product == null || Boolean.TRUE.equals(product.getDeleted())) {
             throw new ResourceNotFoundException("Product not found with ID: " + request.getProductId());
         }
 
@@ -311,10 +290,7 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public MenuItemDTO updateMenuItem(UUID branchId, UUID menuId, UUID sectionId, UUID itemId, UpdateMenuItemRequestDTO request) {
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null) {
-            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
-        }
+        Branch branch = getActiveBranchOrThrow(branchId);
         assertCurrentUserManagesBranch(branch);
 
         Menu menu = menuRepository.findById(menuId)
@@ -362,10 +338,7 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public void deleteMenuItem(UUID branchId, UUID menuId, UUID sectionId, UUID itemId) {
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null) {
-            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
-        }
+        Branch branch = getActiveBranchOrThrow(branchId);
         assertCurrentUserManagesBranch(branch);
 
         Menu menu = menuRepository.findById(menuId)
@@ -406,10 +379,7 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public MenuItemDTO updateStock(UUID branchId, UUID itemId, UpdateStockRequestDTO request) {
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null) {
-            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
-        }
+        Branch branch = getActiveBranchOrThrow(branchId);
         assertCurrentUserManagesBranch(branch);
 
         MenuItem item = menuRepository.findItemById(itemId)
@@ -433,10 +403,7 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public List<MenuDTO> getMenusByBranch(UUID branchId) {
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null) {
-            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
-        }
+        Branch branch = getActiveBranchOrThrow(branchId);
 
         List<Menu> allMenus = menuRepository.findByBranchId(branchId);
         if (isCurrentUserManagingBranch(branch)) {
@@ -455,10 +422,7 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public List<MenuDTO> getActiveMenusByBranch(UUID branchId) {
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null) {
-            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
-        }
+        getActiveBranchOrThrow(branchId);
 
         return menuRepository.findByBranchId(branchId).stream()
                 .filter(m -> !Boolean.TRUE.equals(m.getDeleted()))
@@ -480,10 +444,22 @@ public class MenuServiceImpl implements MenuService {
     public MenuDTO getMenuById(UUID menuId) {
         Menu menu = menuRepository.findById(menuId)
                 .orElseThrow(() -> new ResourceNotFoundException("Menu not found with ID: " + menuId));
-        if (Boolean.TRUE.equals(menu.getDeleted())) {
+        if (Boolean.TRUE.equals(menu.getDeleted())
+                || (menu.getBranch() != null && Boolean.TRUE.equals(menu.getBranch().getDeleted()))) {
             throw new ResourceNotFoundException("Menu not found with ID: " + menuId);
         }
         return mapToMenuDTO(menu);
+    }
+
+    /**
+     * Resolves a branch that exists and has not been logically deleted; otherwise answers 404.
+     */
+    private Branch getActiveBranchOrThrow(UUID branchId) {
+        Branch branch = branchRepository.findById(branchId);
+        if (branch == null || Boolean.TRUE.equals(branch.getDeleted())) {
+            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
+        }
+        return branch;
     }
 
     /**
@@ -535,7 +511,6 @@ public class MenuServiceImpl implements MenuService {
                 .branchId(menu.getBranch() != null ? menu.getBranch().getId() : null)
                 .name(menu.getName())
                 .isActive(menu.getIsActive())
-                .deleted(menu.getDeleted())
                 .startTime(menu.getStartTime())
                 .endTime(menu.getEndTime())
                 .isCurrentlyAvailable(menu.isCurrentlyAvailable())

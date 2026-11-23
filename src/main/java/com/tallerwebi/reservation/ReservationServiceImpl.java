@@ -5,8 +5,9 @@ import com.tallerwebi.branch.BranchRepository;
 import com.tallerwebi.reservation.dto.ReservationRequestDTO;
 import com.tallerwebi.reservation.dto.ReservationResponseDTO;
 import com.tallerwebi.shared.SecurityUtils;
+import com.tallerwebi.shared.exception.ConflictException;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
-import com.tallerwebi.shared.exception.UnauthorizedVisitException;
+import com.tallerwebi.shared.exception.UnauthenticatedException;
 import com.tallerwebi.user.Customer;
 import com.tallerwebi.user.User;
 import com.tallerwebi.user.UserRepository;
@@ -15,6 +16,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -22,6 +25,12 @@ import java.util.stream.Collectors;
 @Service("reservationService")
 @Transactional
 public class ReservationServiceImpl implements ReservationService {
+
+    /**
+     * How long a reservation occupies its seats. Two reservations overlap when their start times are
+     * less than this many hours apart.
+     */
+    static final int RESERVATION_DURATION_HOURS = 2;
 
     private final ReservationRepository reservationRepository;
     private final UserRepository userRepository;
@@ -41,14 +50,20 @@ public class ReservationServiceImpl implements ReservationService {
     public ReservationResponseDTO createReservation(ReservationRequestDTO request, String customerEmail) {
         User user = userRepository.findByEmail(customerEmail);
         if (!(user instanceof Customer customer)) {
-            throw new UnauthorizedVisitException("Access Denied: Only customers can create reservations.");
+            throw new AccessDeniedException("Access Denied: Only customers can create reservations.");
         }
         SecurityUtils.assertUserMatchesCurrentSub(customer);
 
-        Branch branch = branchRepository.findById(request.getBranchId());
-        if (branch == null) {
+        // Pessimistic write lock on the branch row: concurrent reservation requests (and branch deletion)
+        // for the same branch are serialized, so the capacity check below cannot be raced (no overbooking).
+        Branch branch = branchRepository.findByIdForUpdate(request.getBranchId());
+        if (branch == null || Boolean.TRUE.equals(branch.getDeleted())) {
             throw new ResourceNotFoundException("Branch not found with ID: " + request.getBranchId());
         }
+        if (!Boolean.TRUE.equals(branch.getAcceptsReservations())) {
+            throw new ConflictException("Branch does not accept reservations.");
+        }
+        assertCapacityAvailable(branch, request.getReservationDateTime(), request.getPartySize());
 
         Reservation reservation = Reservation.builder()
                 .customer(customer)
@@ -66,13 +81,50 @@ public class ReservationServiceImpl implements ReservationService {
     public List<ReservationResponseDTO> getCustomerReservations(String customerEmail) {
         User user = userRepository.findByEmail(customerEmail);
         if (!(user instanceof Customer customer)) {
-            throw new UnauthorizedVisitException("Access Denied: Only customers can view reservations.");
+            throw new AccessDeniedException("Access Denied: Only customers can view reservations.");
         }
         SecurityUtils.assertUserMatchesCurrentSub(customer);
 
         return reservationRepository.findByCustomer(customer).stream()
+                .filter(r -> r.getBranch() == null || !Boolean.TRUE.equals(r.getBranch().getDeleted()))
                 .map(this::mapToResponseDTO)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<ReservationResponseDTO> getBranchReservations(
+            UUID branchId, LocalDate date, ReservationStatus status, String userEmail) {
+        User user = resolveAuthenticatedUser(userEmail);
+
+        Branch branch = branchRepository.findById(branchId);
+        if (branch == null || Boolean.TRUE.equals(branch.getDeleted())) {
+            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
+        }
+        if (!isBranchStaff(branch, user, userEmail)) {
+            throw new AccessDeniedException("Access denied: you do not manage this branch.");
+        }
+
+        LocalDateTime from = date != null ? date.atStartOfDay() : null;
+        LocalDateTime toExclusive = date != null ? date.plusDays(1).atStartOfDay() : null;
+
+        return reservationRepository.findByBranch(branch, from, toExclusive, status).stream()
+                .map(this::mapToResponseDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public ReservationResponseDTO getReservationById(UUID reservationId, String userEmail) {
+        User user = resolveAuthenticatedUser(userEmail);
+
+        Reservation reservation = reservationRepository.findById(reservationId);
+        if (reservation == null) {
+            throw new ResourceNotFoundException("Reservation not found with ID: " + reservationId);
+        }
+        assertCanAccessReservation(reservation, user, userEmail,
+                "Access denied: You do not have permission to view this reservation.");
+        assertBranchNotDeleted(reservation);
+
+        return mapToResponseDTO(reservation);
     }
 
     @Override
@@ -83,16 +135,7 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     public ReservationResponseDTO updateReservationStatus(
             UUID reservationId, ReservationStatus newStatus, String userEmail) {
-        if (userEmail == null || userEmail.isBlank()) {
-            throw new com.tallerwebi.shared.exception.UnauthenticatedException("Authentication required to update reservation status.");
-        }
-
-        User user = userRepository.findByEmail(userEmail);
-        if (user == null) {
-            throw new ResourceNotFoundException("User not found with email: " + userEmail);
-        }
-
-        SecurityUtils.assertUserMatchesCurrentSub(user);
+        User user = resolveAuthenticatedUser(userEmail);
 
         Reservation reservation = reservationRepository.findById(reservationId);
         if (reservation == null) {
@@ -100,17 +143,9 @@ public class ReservationServiceImpl implements ReservationService {
         }
 
         // Anti-IDOR Ownership check: Only customer titular or branch staff can change reservation status
-        String currentSub = SecurityUtils.getCurrentUserSub();
-        boolean isCustomerOwner = SecurityUtils.isSameUser(reservation.getCustomer(), user, currentSub, userEmail);
-        boolean isBranchManager = reservation.getBranch() != null
-                && SecurityUtils.isSameUser(reservation.getBranch().getManager(), user, currentSub, userEmail);
-        boolean isBrandOwner = reservation.getBranch() != null
-                && reservation.getBranch().getBrand() != null
-                && SecurityUtils.isSameUser(reservation.getBranch().getBrand().getOwner(), user, currentSub, userEmail);
-
-        if (!isCustomerOwner && !isBranchManager && !isBrandOwner) {
-            throw new AccessDeniedException("Access denied: You do not have permission to modify this reservation.");
-        }
+        assertCanAccessReservation(reservation, user, userEmail,
+                "Access denied: You do not have permission to modify this reservation.");
+        assertBranchNotDeleted(reservation);
 
         Reservation updated = transitionStatus(reservation, newStatus);
         return mapToResponseDTO(updated);
@@ -140,6 +175,64 @@ public class ReservationServiceImpl implements ReservationService {
 
         reservation.setStatus(newStatus);
         return reservationRepository.update(reservation);
+    }
+
+    /**
+     * Seats already taken by PENDING/CONFIRMED reservations overlapping the requested slot plus the requested
+     * party must fit in the branch capacity. A branch without a configured capacity has no seat limit.
+     */
+    private void assertCapacityAvailable(Branch branch, LocalDateTime requestedDateTime, Integer requestedSeats) {
+        Long capacity = branch.getCapacity();
+        if (capacity == null || requestedDateTime == null || requestedSeats == null) {
+            return;
+        }
+        LocalDateTime windowStart = requestedDateTime.minusHours(RESERVATION_DURATION_HOURS);
+        LocalDateTime windowEnd = requestedDateTime.plusHours(RESERVATION_DURATION_HOURS);
+
+        long occupiedSeats = reservationRepository.sumActivePartySizeInWindow(branch, windowStart, windowEnd);
+        if (occupiedSeats + requestedSeats > capacity) {
+            throw new ConflictException("Not enough capacity available for the requested date and time.");
+        }
+    }
+
+    private User resolveAuthenticatedUser(String userEmail) {
+        if (userEmail == null || userEmail.isBlank()) {
+            throw new UnauthenticatedException("Authentication required to access reservations.");
+        }
+        User user = userRepository.findByEmail(userEmail);
+        if (user == null) {
+            throw new ResourceNotFoundException("User not found with email: " + userEmail);
+        }
+        SecurityUtils.assertUserMatchesCurrentSub(user);
+        return user;
+    }
+
+    private void assertCanAccessReservation(Reservation reservation, User user, String userEmail, String deniedMessage) {
+        String currentSub = SecurityUtils.getCurrentUserSub();
+        boolean isCustomerOwner = SecurityUtils.isSameUser(reservation.getCustomer(), user, currentSub, userEmail);
+        if (!isCustomerOwner && !isBranchStaff(reservation.getBranch(), user, userEmail)) {
+            throw new AccessDeniedException(deniedMessage);
+        }
+    }
+
+    /**
+     * True when the user is the owner of the branch's brand or the manager assigned to the branch.
+     */
+    private boolean isBranchStaff(Branch branch, User user, String userEmail) {
+        if (branch == null) {
+            return false;
+        }
+        String currentSub = SecurityUtils.getCurrentUserSub();
+        boolean isBranchManager = SecurityUtils.isSameUser(branch.getManager(), user, currentSub, userEmail);
+        boolean isBrandOwner = branch.getBrand() != null
+                && SecurityUtils.isSameUser(branch.getBrand().getOwner(), user, currentSub, userEmail);
+        return isBranchManager || isBrandOwner;
+    }
+
+    private void assertBranchNotDeleted(Reservation reservation) {
+        if (reservation.getBranch() != null && Boolean.TRUE.equals(reservation.getBranch().getDeleted())) {
+            throw new ResourceNotFoundException("Reservation not found with ID: " + reservation.getId());
+        }
     }
 
     private ReservationResponseDTO mapToResponseDTO(Reservation r) {

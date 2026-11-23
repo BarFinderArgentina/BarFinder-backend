@@ -11,6 +11,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/products")
@@ -37,5 +38,30 @@ public class ProductController {
         String email = jwt != null ? jwt.getClaimAsString("email") : null;
         List<ProductResponseDTO> response = productService.getProductsByOwner(email);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasRole('BAR')")
+    public ResponseEntity<ProductResponseDTO> getProduct(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        String email = jwt != null ? jwt.getClaimAsString("email") : null;
+        return ResponseEntity.ok(productService.getProductById(id, email));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('BAR')")
+    public ResponseEntity<ProductResponseDTO> updateProduct(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @Valid @RequestBody ProductRequestDTO request) {
+        String email = jwt != null ? jwt.getClaimAsString("email") : null;
+        return ResponseEntity.ok(productService.updateProduct(id, request, email));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('BAR')")
+    public ResponseEntity<Void> deleteProduct(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        String email = jwt != null ? jwt.getClaimAsString("email") : null;
+        productService.deleteProduct(id, email);
+        return ResponseEntity.noContent().build();
     }
 }

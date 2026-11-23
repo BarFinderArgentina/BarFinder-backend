@@ -42,6 +42,14 @@ public class Branch {
     @Column(name = "qr_token", unique = true)
     private String qrToken;
 
+    /**
+     * Logical deletion flag. A deleted branch is hidden from every listing, search and
+     * check-in flow, while its visits, reviews and reservations are preserved for history.
+     */
+    @Column(name = "deleted", nullable = false, columnDefinition = "boolean default false")
+    @Builder.Default
+    private Boolean deleted = false;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "branch_vibe_tag", joinColumns = @JoinColumn(name = "branch_id"))
     @Column(name = "vibe_tag")

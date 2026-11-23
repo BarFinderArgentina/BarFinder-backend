@@ -2,11 +2,14 @@ package com.tallerwebi.reservation;
 
 import com.tallerwebi.branch.Branch;
 import com.tallerwebi.branch.BranchRepository;
+import com.tallerwebi.brand.Brand;
 import com.tallerwebi.reservation.dto.ReservationRequestDTO;
 import com.tallerwebi.reservation.dto.ReservationResponseDTO;
+import com.tallerwebi.shared.exception.ConflictException;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
 import com.tallerwebi.shared.exception.UnauthenticatedException;
 import com.tallerwebi.user.Customer;
+import com.tallerwebi.user.Manager;
 import com.tallerwebi.user.Owner;
 import com.tallerwebi.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,12 +19,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -51,8 +58,19 @@ public class ReservationServiceImplTest {
         customer = new Customer();
         customer.setEmail("cust@test.com");
 
+        Owner owner = new Owner();
+        owner.setEmail("owner@test.com");
+        Brand brand = Brand.builder().id(UUID.randomUUID()).name("Test Brand").owner(owner).build();
+
         branchId = UUID.randomUUID();
-        branch = Branch.builder().id(branchId).name("Test Bar").build();
+        branch = Branch.builder()
+                .id(branchId)
+                .name("Test Bar")
+                .brand(brand)
+                .capacity(50L)
+                .acceptsReservations(true)
+                .deleted(false)
+                .build();
 
         reservationId = UUID.randomUUID();
         reservation = new Reservation();
@@ -61,24 +79,100 @@ public class ReservationServiceImplTest {
         reservation.setStatus(ReservationStatus.PENDING);
         reservation.setCustomer(customer);
         reservation.setBranch(branch);
+        reservation.setReservationDateTime(LocalDateTime.now().plusDays(1));
 
         requestDTO = ReservationRequestDTO.builder()
                 .branchId(branchId)
                 .partySize(4)
-                .reservationDateTime(java.time.LocalDateTime.now().plusDays(1))
+                .reservationDateTime(LocalDateTime.now().plusDays(1))
                 .build();
     }
 
     @Test
     public void testCreateReservationSuccess() {
         when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
-        when(branchRepositoryMock.findById(branchId)).thenReturn(branch);
+        when(branchRepositoryMock.findByIdForUpdate(branchId)).thenReturn(branch);
+        when(reservationRepositoryMock.sumActivePartySizeInWindow(eq(branch), any(), any())).thenReturn(0L);
         when(reservationRepositoryMock.save(any(Reservation.class))).thenReturn(reservation);
 
         ReservationResponseDTO created = reservationService.createReservation(requestDTO, "cust@test.com");
 
         assertNotNull(created);
         assertEquals(ReservationStatus.PENDING, created.getStatus());
+    }
+
+    @Test
+    public void testCreateReservationBranchNotAcceptingReservationsThrowsConflict() {
+        branch.setAcceptsReservations(false);
+        when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
+        when(branchRepositoryMock.findByIdForUpdate(branchId)).thenReturn(branch);
+
+        assertThrows(ConflictException.class, () -> reservationService.createReservation(requestDTO, "cust@test.com"));
+    }
+
+    @Test
+    public void testCreateReservationOverbookingThrowsConflict() {
+        when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
+        when(branchRepositoryMock.findByIdForUpdate(branchId)).thenReturn(branch);
+        when(reservationRepositoryMock.sumActivePartySizeInWindow(eq(branch), any(), any())).thenReturn(48L);
+
+        assertThrows(ConflictException.class, () -> reservationService.createReservation(requestDTO, "cust@test.com"));
+    }
+
+    @Test
+    public void testCreateReservationDeletedBranchThrowsNotFound() {
+        branch.setDeleted(true);
+        when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
+        when(branchRepositoryMock.findByIdForUpdate(branchId)).thenReturn(branch);
+
+        assertThrows(ResourceNotFoundException.class, () -> reservationService.createReservation(requestDTO, "cust@test.com"));
+    }
+
+    @Test
+    public void testGetBranchReservationsSuccess() {
+        when(userRepositoryMock.findByEmail("owner@test.com")).thenReturn(branch.getBrand().getOwner());
+        when(branchRepositoryMock.findById(branchId)).thenReturn(branch);
+        when(reservationRepositoryMock.findByBranch(eq(branch), any(), any(), any())).thenReturn(List.of(reservation));
+
+        List<ReservationResponseDTO> list = reservationService.getBranchReservations(branchId, LocalDate.now(), ReservationStatus.PENDING, "owner@test.com");
+        assertEquals(1, list.size());
+    }
+
+    @Test
+    public void testGetBranchReservationsAntiIdorThrowsAccessDenied() {
+        when(userRepositoryMock.findByEmail("attacker@test.com")).thenReturn(new Customer());
+        when(branchRepositoryMock.findById(branchId)).thenReturn(branch);
+
+        assertThrows(AccessDeniedException.class, () ->
+                reservationService.getBranchReservations(branchId, null, null, "attacker@test.com"));
+    }
+
+    @Test
+    public void testGetReservationByIdTitularCustomerSuccess() {
+        when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
+        when(reservationRepositoryMock.findById(reservationId)).thenReturn(reservation);
+
+        ReservationResponseDTO found = reservationService.getReservationById(reservationId, "cust@test.com");
+        assertNotNull(found);
+        assertEquals(reservationId, found.getId());
+    }
+
+    @Test
+    public void testGetReservationByIdAntiIdorThrowsAccessDenied() {
+        when(userRepositoryMock.findByEmail("attacker@test.com")).thenReturn(new Customer());
+        when(reservationRepositoryMock.findById(reservationId)).thenReturn(reservation);
+
+        assertThrows(AccessDeniedException.class, () ->
+                reservationService.getReservationById(reservationId, "attacker@test.com"));
+    }
+
+    @Test
+    public void testUpdateReservationStatusAntiIdorThrowsAccessDenied() {
+        when(userRepositoryMock.findByEmail("attacker@test.com")).thenReturn(new Customer());
+        when(reservationRepositoryMock.findById(reservationId)).thenReturn(reservation);
+
+        assertThrows(AccessDeniedException.class, () ->
+                reservationService.updateReservationStatus(reservationId, ReservationStatus.CONFIRMED, "attacker@test.com"));
     }
 
     @Test

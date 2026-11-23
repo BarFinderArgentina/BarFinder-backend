@@ -3,6 +3,7 @@ package com.tallerwebi.branch;
 import com.tallerwebi.branch.dto.AssignManagerRequestDTO;
 import com.tallerwebi.branch.dto.BranchRequestDTO;
 import com.tallerwebi.branch.dto.BranchResponseDTO;
+import com.tallerwebi.shared.exception.ConflictException;
 import com.tallerwebi.shared.exception.GlobalExceptionHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -32,6 +33,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -166,5 +168,57 @@ public class BranchControllerTest {
         PreAuthorize removePreAuth = removeMethod.getAnnotation(PreAuthorize.class);
         assertNotNull(removePreAuth);
         assertEquals("hasRole('BAR')", removePreAuth.value());
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/branches/{id} retorna ficha publica y NO expone qrToken ni managerEmail")
+    public void testGetPublicBranchById_DoesNotExposeSensitiveFields() throws Exception {
+        UUID branchId = UUID.randomUUID();
+        com.tallerwebi.branch.dto.PublicBranchResponseDTO publicDTO = com.tallerwebi.branch.dto.PublicBranchResponseDTO.builder()
+                .id(branchId)
+                .name("Bar Publico")
+                .establishmentType(EstablishmentType.BAR)
+                .capacity(100L)
+                .acceptsReservations(true)
+                .reservationToleranceMinutes(15)
+                .vibeTags(List.of("Rock", "Cerveza"))
+                .build();
+
+        when(branchServiceMock.getPublicBranchById(branchId)).thenReturn(publicDTO);
+
+        mockMvc.perform(get("/api/v1/branches/{id}", branchId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(branchId.toString()))
+                .andExpect(jsonPath("$.name").value("Bar Publico"))
+                .andExpect(jsonPath("$.qrToken").doesNotExist())
+                .andExpect(jsonPath("$.managerEmail").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("DELETE /api/v1/branches/{id} tiene @PreAuthorize('hasRole(\\'BAR\\')') y retorna 204")
+    public void testDeleteBranchSuccess() throws Exception {
+        Method method = BranchController.class.getMethod("deleteBranch", Jwt.class, UUID.class);
+        PreAuthorize preAuth = method.getAnnotation(PreAuthorize.class);
+        assertNotNull(preAuth);
+        assertEquals("hasRole('BAR')", preAuth.value());
+
+        UUID branchId = UUID.randomUUID();
+        when(jwtMock.getClaimAsString("email")).thenReturn("owner@bar.com");
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/branches/{id}", branchId))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("DELETE /api/v1/branches/{id} con reservas futuras activas retorna 409 CONFLICT")
+    public void testDeleteBranchConflict() throws Exception {
+        UUID branchId = UUID.randomUUID();
+        when(jwtMock.getClaimAsString("email")).thenReturn("owner@bar.com");
+        doThrow(new ConflictException("Cannot delete branch with active future reservations."))
+                .when(branchServiceMock).deleteBranch(branchId, "owner@bar.com");
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/branches/{id}", branchId))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("Conflict"));
     }
 }

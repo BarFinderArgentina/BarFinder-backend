@@ -185,4 +185,65 @@ public class ReservationControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("Not Found"));
     }
+
+    @Test
+    @DisplayName("GET /api/v1/branches/{branchId}/reservations retorna 200 OK")
+    public void testGetBranchReservations_Success() throws Exception {
+        UUID branchId = UUID.randomUUID();
+        when(jwtMock.getClaimAsString("email")).thenReturn("owner@test.com");
+        when(reservationServiceMock.getBranchReservations(eq(branchId), any(), any(), eq("owner@test.com")))
+                .thenReturn(List.of(ReservationResponseDTO.builder().build()));
+
+        mockMvc.perform(get("/api/v1/branches/{branchId}/reservations", branchId)
+                        .param("date", "2026-11-25")
+                        .param("status", "PENDING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/reservations/{id} retorna 200 OK para titular o encargado")
+    public void testGetReservationById_Success() throws Exception {
+        UUID resId = UUID.randomUUID();
+        when(jwtMock.getClaimAsString("email")).thenReturn("cust@test.com");
+        when(reservationServiceMock.getReservationById(resId, "cust@test.com"))
+                .thenReturn(ReservationResponseDTO.builder().id(resId).build());
+
+        mockMvc.perform(get("/api/v1/reservations/{id}", resId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(resId.toString()));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/reservations/{id} retorna 403 Forbidden cuando falla Anti-IDOR")
+    public void testGetReservationById_Forbidden() throws Exception {
+        UUID resId = UUID.randomUUID();
+        when(jwtMock.getClaimAsString("email")).thenReturn("attacker@test.com");
+        when(reservationServiceMock.getReservationById(resId, "attacker@test.com"))
+                .thenThrow(new org.springframework.security.access.AccessDeniedException("Access denied"));
+
+        mockMvc.perform(get("/api/v1/reservations/{id}", resId))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("Forbidden"));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/reservations retorna 409 Conflict por overbooking o branch cerrado")
+    public void testCreateReservation_Conflict() throws Exception {
+        ReservationRequestDTO req = ReservationRequestDTO.builder()
+                .branchId(UUID.randomUUID())
+                .partySize(4)
+                .reservationDateTime(LocalDateTime.now().plusDays(1))
+                .build();
+
+        when(jwtMock.getClaimAsString("email")).thenReturn("cust@test.com");
+        when(reservationServiceMock.createReservation(any(), eq("cust@test.com")))
+                .thenThrow(new com.tallerwebi.shared.exception.ConflictException("Branch does not accept reservations."));
+
+        mockMvc.perform(post("/api/v1/reservations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("Conflict"));
+    }
 }

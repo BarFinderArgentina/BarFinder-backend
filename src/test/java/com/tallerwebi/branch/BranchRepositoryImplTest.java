@@ -44,18 +44,25 @@ public class BranchRepositoryImplTest {
         when(entityManagerMock.find(Branch.class, branch.getId())).thenReturn(branch);
         Branch found = branchRepository.findById(branch.getId());
         assertEquals(branch, found);
+
+        when(entityManagerMock.createQuery("SELECT b FROM Branch b WHERE b.id = :id AND b.deleted = false", Branch.class)).thenReturn(branchQueryMock);
+        when(branchQueryMock.setParameter("id", branch.getId())).thenReturn(branchQueryMock);
+        when(branchQueryMock.setLockMode(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)).thenReturn(branchQueryMock);
+        when(branchQueryMock.getResultList()).thenReturn(List.of(branch));
+        Branch locked = branchRepository.findByIdForUpdate(branch.getId());
+        assertEquals(branch, locked);
     }
 
     @Test
     public void testFindAllAndFindByBrand() {
         Brand brand = new Brand();
-        when(entityManagerMock.createQuery("SELECT b FROM Branch b", Branch.class)).thenReturn(branchQueryMock);
+        when(entityManagerMock.createQuery("SELECT b FROM Branch b WHERE b.deleted = false", Branch.class)).thenReturn(branchQueryMock);
         when(branchQueryMock.getResultList()).thenReturn(List.of(new Branch()));
 
         List<Branch> all = branchRepository.findAll();
         assertEquals(1, all.size());
 
-        when(entityManagerMock.createQuery("SELECT b FROM Branch b WHERE b.brand = :brand", Branch.class)).thenReturn(branchQueryMock);
+        when(entityManagerMock.createQuery("SELECT b FROM Branch b WHERE b.brand = :brand AND b.deleted = false", Branch.class)).thenReturn(branchQueryMock);
         when(branchQueryMock.setParameter("brand", brand)).thenReturn(branchQueryMock);
         when(branchQueryMock.getResultList()).thenReturn(List.of(new Branch()));
 
@@ -81,7 +88,7 @@ public class BranchRepositoryImplTest {
         Branch branch = new Branch();
         branch.setQrToken("QR-PALERMO-123");
 
-        when(entityManagerMock.createQuery("SELECT b FROM Branch b WHERE b.qrToken = :qrToken", Branch.class))
+        when(entityManagerMock.createQuery("SELECT b FROM Branch b WHERE b.qrToken = :qrToken AND b.deleted = false", Branch.class))
                 .thenReturn(branchQueryMock);
         when(branchQueryMock.setParameter("qrToken", "QR-PALERMO-123")).thenReturn(branchQueryMock);
         when(branchQueryMock.getResultList()).thenReturn(List.of(branch));
@@ -99,7 +106,7 @@ public class BranchRepositoryImplTest {
         com.tallerwebi.user.Manager manager = new com.tallerwebi.user.Manager();
         Branch branch = new Branch();
 
-        when(entityManagerMock.createQuery("SELECT b FROM Branch b WHERE b.manager = :manager", Branch.class))
+        when(entityManagerMock.createQuery("SELECT b FROM Branch b WHERE b.manager = :manager AND b.deleted = false", Branch.class))
                 .thenReturn(branchQueryMock);
         when(branchQueryMock.setParameter("manager", manager)).thenReturn(branchQueryMock);
         when(branchQueryMock.getResultList()).thenReturn(List.of(branch));

@@ -107,6 +107,18 @@ public class SecurityConfig {
                             "/api/v1/branches/*/menus/*"
                     ).permitAll()
 
+                    // Public brand profile and public branch profile (single path segment, GET only).
+                    // ORDER MATTERS (first match wins): "/api/v1/brands/me" must be declared BEFORE the
+                    // "/api/v1/brands/*" wildcard, otherwise "/me" would be exposed publicly.
+                    // The list endpoints "/api/v1/branches" and "/api/v1/products" are NOT matched by these
+                    // single-segment patterns and stay protected (@PreAuthorize hasRole('BAR')).
+                    .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/brands/me").authenticated()
+                    .requestMatchers(
+                            org.springframework.http.HttpMethod.GET,
+                            "/api/v1/brands/*",
+                            "/api/v1/branches/*"
+                    ).permitAll()
+
                     // All other endpoints require a valid JWT. Role-based access is enforced
                     // per method with @PreAuthorize (see @EnableMethodSecurity) and resource
                     // ownership is verified in the service layer.

@@ -3,8 +3,10 @@ package com.tallerwebi.branch;
 import com.tallerwebi.branch.dto.AssignManagerRequestDTO;
 import com.tallerwebi.branch.dto.BranchRequestDTO;
 import com.tallerwebi.branch.dto.BranchResponseDTO;
+import com.tallerwebi.branch.dto.PublicBranchResponseDTO;
 import com.tallerwebi.brand.Brand;
 import com.tallerwebi.brand.BrandRepository;
+import com.tallerwebi.reservation.ReservationRepository;
 import com.tallerwebi.shared.SecurityUtils;
 import com.tallerwebi.shared.exception.ConflictException;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
@@ -19,6 +21,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -30,14 +33,20 @@ public class BranchServiceImpl implements BranchService {
     private final BranchRepository branchRepository;
     private final UserRepository userRepository;
     private final BrandRepository brandRepository;
+    private final ReservationRepository reservationRepository;
+    private final MenuRepository menuRepository;
 
     @Autowired
     public BranchServiceImpl(BranchRepository branchRepository,
                              UserRepository userRepository,
-                             BrandRepository brandRepository) {
+                             BrandRepository brandRepository,
+                             ReservationRepository reservationRepository,
+                             MenuRepository menuRepository) {
         this.branchRepository = branchRepository;
         this.userRepository = userRepository;
         this.brandRepository = brandRepository;
+        this.reservationRepository = reservationRepository;
+        this.menuRepository = menuRepository;
     }
 
     @Override
@@ -86,26 +95,26 @@ public class BranchServiceImpl implements BranchService {
         List<BranchResponseDTO> dtos = new ArrayList<>();
 
         for (Branch b : branches) {
-            dtos.add(mapToResponseDTO(b));
+            if (!Boolean.TRUE.equals(b.getDeleted())) {
+                dtos.add(mapToResponseDTO(b));
+            }
         }
 
         return dtos;
     }
 
     @Override
+    public PublicBranchResponseDTO getPublicBranchById(UUID id) {
+        Branch branch = getActiveBranchOrThrow(id);
+        return mapToPublicDTO(branch);
+    }
+
+    @Override
     @CacheEvict(value = "sucursales", key = "#ownerEmail")
     public BranchResponseDTO editBranch(UUID id, BranchRequestDTO request, String ownerEmail) {
-        Branch original = branchRepository.findById(id);
+        Branch original = getActiveBranchOrThrow(id);
 
-        if (original == null) {
-            throw new ResourceNotFoundException("Branch not found with ID: " + id);
-        }
-
-        Owner brandOwner = original.getBrand() != null ? original.getBrand().getOwner() : null;
-        String currentSub = SecurityUtils.getCurrentUserSub();
-        if (!SecurityUtils.isSameUser(brandOwner, null, currentSub, ownerEmail)) {
-            throw new AccessDeniedException("Access denied: You do not have permission to modify this branch.");
-        }
+        assertCurrentUserOwnsBranch(original, ownerEmail);
 
         original.setName(request.getName());
         original.setCapacity(request.getCapacity());
@@ -131,19 +140,52 @@ public class BranchServiceImpl implements BranchService {
 
     @Override
     @CacheEvict(value = "sucursales", key = "#ownerEmail")
-    public BranchResponseDTO assignManager(UUID id, AssignManagerRequestDTO request, String ownerEmail) {
+    public void deleteBranch(UUID id, String ownerEmail) {
         validateAndGetOwner(ownerEmail);
-        Branch branch = branchRepository.findById(id);
 
-        if (branch == null) {
+        // Locks the branch row: a reservation being created concurrently either commits first (and blocks this
+        // deletion with 409) or waits and then finds the branch already deleted (404).
+        Branch branch = branchRepository.findByIdForUpdate(id);
+        if (branch == null || Boolean.TRUE.equals(branch.getDeleted())) {
             throw new ResourceNotFoundException("Branch not found with ID: " + id);
         }
 
-        Owner brandOwner = branch.getBrand() != null ? branch.getBrand().getOwner() : null;
-        String currentSub = SecurityUtils.getCurrentUserSub();
-        if (!SecurityUtils.isSameUser(brandOwner, null, currentSub, ownerEmail)) {
-            throw new AccessDeniedException("Access denied: You do not have permission to modify this branch.");
+        assertCurrentUserOwnsBranch(branch, ownerEmail);
+
+        if (reservationRepository.countFutureActiveByBranch(branch, LocalDateTime.now()) > 0) {
+            throw new ConflictException("Cannot delete branch: it has future pending or confirmed reservations.");
         }
+
+        branch.setDeleted(true);
+        branch.setManager(null);
+        branchRepository.update(branch);
+
+        // Logical cascade over menus and items; visits, reviews and reservations are preserved.
+        for (Menu menu : menuRepository.findByBranchId(branch.getId())) {
+            menu.setDeleted(true);
+            menu.setIsActive(false);
+            if (menu.getSections() != null) {
+                for (MenuSection section : menu.getSections()) {
+                    if (section.getItems() != null) {
+                        for (MenuItem item : section.getItems()) {
+                            item.setActive(false);
+                            item.setAvailable(false);
+                            menuRepository.updateItem(item);
+                        }
+                    }
+                }
+            }
+            menuRepository.update(menu);
+        }
+    }
+
+    @Override
+    @CacheEvict(value = "sucursales", key = "#ownerEmail")
+    public BranchResponseDTO assignManager(UUID id, AssignManagerRequestDTO request, String ownerEmail) {
+        validateAndGetOwner(ownerEmail);
+        Branch branch = getActiveBranchOrThrow(id);
+
+        assertCurrentUserOwnsBranch(branch, ownerEmail);
 
         User targetUser = userRepository.findByEmail(request.getManagerEmail());
         if (targetUser == null) {
@@ -169,20 +211,34 @@ public class BranchServiceImpl implements BranchService {
     @CacheEvict(value = "sucursales", key = "#ownerEmail")
     public void removeManager(UUID id, String ownerEmail) {
         validateAndGetOwner(ownerEmail);
-        Branch branch = branchRepository.findById(id);
+        Branch branch = getActiveBranchOrThrow(id);
 
-        if (branch == null) {
+        assertCurrentUserOwnsBranch(branch, ownerEmail);
+
+        branch.setManager(null);
+        branchRepository.update(branch);
+    }
+
+    /**
+     * Resolves a branch that exists and has not been logically deleted; otherwise answers 404.
+     */
+    private Branch getActiveBranchOrThrow(UUID id) {
+        Branch branch = branchRepository.findById(id);
+        if (branch == null || Boolean.TRUE.equals(branch.getDeleted())) {
             throw new ResourceNotFoundException("Branch not found with ID: " + id);
         }
+        return branch;
+    }
 
+    /**
+     * Anti-IDOR: only the owner of the branch's brand can modify it.
+     */
+    private void assertCurrentUserOwnsBranch(Branch branch, String ownerEmail) {
         Owner brandOwner = branch.getBrand() != null ? branch.getBrand().getOwner() : null;
         String currentSub = SecurityUtils.getCurrentUserSub();
         if (!SecurityUtils.isSameUser(brandOwner, null, currentSub, ownerEmail)) {
             throw new AccessDeniedException("Access denied: You do not have permission to modify this branch.");
         }
-
-        branch.setManager(null);
-        branchRepository.update(branch);
     }
 
     private Owner validateAndGetOwner(String ownerEmail) {
@@ -228,5 +284,30 @@ public class BranchServiceImpl implements BranchService {
         }
 
         return dto;
+    }
+
+    /**
+     * Anti-PII mapping: intentionally never copies qrToken nor the manager (email).
+     */
+    private PublicBranchResponseDTO mapToPublicDTO(Branch b) {
+        PublicBranchResponseDTO.PublicBranchResponseDTOBuilder builder = PublicBranchResponseDTO.builder()
+                .id(b.getId())
+                .name(b.getName())
+                .establishmentType(b.getEstablishmentType())
+                .capacity(b.getCapacity())
+                .acceptsReservations(b.getAcceptsReservations())
+                .reservationToleranceMinutes(b.getReservationToleranceMinutes())
+                .vibeTags(b.getVibeTags() != null ? new ArrayList<>(b.getVibeTags()) : new ArrayList<>());
+
+        if (b.getAddress() != null) {
+            builder.addressText(b.getAddress().getAddressText())
+                    .locality(b.getAddress().getLocality())
+                    .latitude(b.getAddress().getLatitude())
+                    .longitude(b.getAddress().getLongitude());
+        }
+        if (b.getBrand() != null) {
+            builder.brandId(b.getBrand().getId()).brandName(b.getBrand().getName());
+        }
+        return builder.build();
     }
 }

@@ -21,7 +21,7 @@ public class SearchRepositoryImpl implements SearchRepository {
             return Collections.emptyList();
         }
 
-        StringBuilder jpql = new StringBuilder("SELECT b.id FROM Branch b WHERE ");
+        StringBuilder jpql = new StringBuilder("SELECT b.id FROM Branch b WHERE b.deleted = false AND ");
         for (int i = 0; i < normalizedTokens.size(); i++) {
             if (i > 0) {
                 jpql.append(" AND ");
@@ -36,6 +36,7 @@ public class SearchRepositoryImpl implements SearchRepository {
                 .append(" AND mi").append(i).append(".active = true")
                 .append(" AND mi").append(i).append(".available = true")
                 .append(" AND mi").append(i).append(".outOfStock = false")
+                .append(" AND p").append(i).append(".deleted = false")
                 .append(" AND p").append(i).append(".normalizedName LIKE :pattern").append(i)
                 .append(")");
         }
@@ -62,7 +63,7 @@ public class SearchRepositoryImpl implements SearchRepository {
             "JOIN FETCH m.branch b " +
             "LEFT JOIN FETCH b.address a " +
             "WHERE m.branch.id IN (:branchIds) " +
-            "AND m.isActive = true AND m.deleted = false " +
+            "AND m.isActive = true AND m.deleted = false AND b.deleted = false AND p.deleted = false " +
             "AND mi.active = true AND mi.available = true AND mi.outOfStock = false AND ("
         );
 

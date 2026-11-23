@@ -116,4 +116,53 @@ public class BrandServiceImplTest {
         when(userRepositoryMock.findByEmail("cust@bar.com")).thenReturn(new Customer());
         assertThrows(AccessDeniedException.class, () -> brandService.getBrandByOwner("cust@bar.com"));
     }
+
+    @Test
+    @DisplayName("updateMyBrand actualiza nombre, logo y descripcion exitosamente")
+    public void testUpdateMyBrandSuccess() {
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(brandRepositoryMock.findByOwner(owner)).thenReturn(brand);
+        when(brandRepositoryMock.update(any(Brand.class))).thenReturn(brand);
+
+        com.tallerwebi.brand.dto.UpdateBrandRequestDTO dto = new com.tallerwebi.brand.dto.UpdateBrandRequestDTO(
+                "Patagonia Updated", "https://img.com/logo.png", "New description");
+
+        BrandResponseDTO updated = brandService.updateMyBrand(dto, "owner@bar.com");
+        assertNotNull(updated);
+        assertEquals("Patagonia Updated", brand.getName());
+        assertEquals("https://img.com/logo.png", brand.getLogoUrl());
+        assertEquals("New description", brand.getDescription());
+    }
+
+    @Test
+    @DisplayName("updateMyBrand lanza ResourceNotFoundException cuando el owner no tiene marca")
+    public void testUpdateMyBrandOwnerWithoutBrandThrowsNotFound() {
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(brandRepositoryMock.findByOwner(owner)).thenReturn(null);
+
+        com.tallerwebi.brand.dto.UpdateBrandRequestDTO dto = new com.tallerwebi.brand.dto.UpdateBrandRequestDTO(
+                "Patagonia", "https://img.com/logo.png", "Desc");
+
+        assertThrows(ResourceNotFoundException.class, () -> brandService.updateMyBrand(dto, "owner@bar.com"));
+    }
+
+    @Test
+    @DisplayName("getPublicBrandById retorna datos publicos de la marca sin PII")
+    public void testGetPublicBrandByIdSuccess() {
+        when(brandRepositoryMock.findById(brand.getId())).thenReturn(brand);
+
+        com.tallerwebi.brand.dto.PublicBrandResponseDTO res = brandService.getPublicBrandById(brand.getId());
+        assertNotNull(res);
+        assertEquals(brand.getId(), res.getId());
+        assertEquals(brand.getName(), res.getName());
+    }
+
+    @Test
+    @DisplayName("getPublicBrandById con ID inexistente lanza ResourceNotFoundException (404)")
+    public void testGetPublicBrandByIdNotFoundThrows() {
+        UUID nonExistentId = UUID.randomUUID();
+        when(brandRepositoryMock.findById(nonExistentId)).thenReturn(null);
+
+        assertThrows(ResourceNotFoundException.class, () -> brandService.getPublicBrandById(nonExistentId));
+    }
 }

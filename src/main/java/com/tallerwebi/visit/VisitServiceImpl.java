@@ -63,7 +63,7 @@ public class VisitServiceImpl implements VisitService {
         SecurityUtils.assertUserMatchesCurrentSub(customer);
 
         Branch branch = branchRepository.findById(request.getBranchId());
-        if (branch == null) {
+        if (branch == null || Boolean.TRUE.equals(branch.getDeleted())) {
             throw new ResourceNotFoundException("Branch not found with ID: " + request.getBranchId());
         }
 
@@ -126,7 +126,7 @@ public class VisitServiceImpl implements VisitService {
         SecurityUtils.assertUserMatchesCurrentSub(customer);
 
         Branch branch = branchRepository.findByQrToken(request.getQrData().trim());
-        if (branch == null) {
+        if (branch == null || Boolean.TRUE.equals(branch.getDeleted())) {
             throw new ResourceNotFoundException("No se encontró ninguna sucursal asociada al código QR: " + request.getQrData());
         }
 

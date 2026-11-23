@@ -36,6 +36,10 @@ public class BranchServiceImplTest {
     private UserRepository userRepositoryMock;
     @Mock
     private BrandRepository brandRepositoryMock;
+    @Mock
+    private com.tallerwebi.reservation.ReservationRepository reservationRepositoryMock;
+    @Mock
+    private MenuRepository menuRepositoryMock;
 
     @InjectMocks
     private BranchServiceImpl branchService;
@@ -296,5 +300,60 @@ public class BranchServiceImplTest {
 
         assertThrows(ResourceNotFoundException.class,
                 () -> branchService.removeManager(randomId, "owner@bar.com"));
+    }
+
+    @Test
+    @DisplayName("getPublicBranchById retorna datos publicos")
+    public void testGetPublicBranchByIdSuccess() {
+        when(branchRepositoryMock.findById(branch.getId())).thenReturn(branch);
+
+        com.tallerwebi.branch.dto.PublicBranchResponseDTO res = branchService.getPublicBranchById(branch.getId());
+        assertNotNull(res);
+        assertEquals(branch.getId(), res.getId());
+        assertEquals(branch.getName(), res.getName());
+    }
+
+    @Test
+    @DisplayName("getPublicBranchById sucursal eliminada lanza ResourceNotFoundException (404)")
+    public void testGetPublicBranchByIdDeletedThrowsNotFound() {
+        branch.setDeleted(true);
+        when(branchRepositoryMock.findById(branch.getId())).thenReturn(branch);
+
+        assertThrows(ResourceNotFoundException.class, () -> branchService.getPublicBranchById(branch.getId()));
+    }
+
+    @Test
+    @DisplayName("deleteBranch con reservas futuras activas lanza ConflictException (409)")
+    public void testDeleteBranchWithFutureReservationsThrowsConflict() {
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(branchRepositoryMock.findByIdForUpdate(branch.getId())).thenReturn(branch);
+        when(reservationRepositoryMock.countFutureActiveByBranch(eq(branch), any())).thenReturn(2L);
+
+        assertThrows(ConflictException.class, () -> branchService.deleteBranch(branch.getId(), "owner@bar.com"));
+    }
+
+    @Test
+    @DisplayName("deleteBranch sin reservas futuras realiza baja logica en cascada")
+    public void testDeleteBranchSuccess() {
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(branchRepositoryMock.findByIdForUpdate(branch.getId())).thenReturn(branch);
+        when(reservationRepositoryMock.countFutureActiveByBranch(eq(branch), any())).thenReturn(0L);
+
+        MenuItem item = MenuItem.builder().id(UUID.randomUUID()).active(true).available(true).build();
+        MenuSection section = MenuSection.builder().items(List.of(item)).build();
+        Menu menu = Menu.builder().id(UUID.randomUUID()).branch(branch).isActive(true).deleted(false).sections(List.of(section)).build();
+        when(menuRepositoryMock.findByBranchId(branch.getId())).thenReturn(List.of(menu));
+
+        branchService.deleteBranch(branch.getId(), "owner@bar.com");
+
+        assertTrue(branch.getDeleted());
+        assertNull(branch.getManager());
+        assertTrue(menu.getDeleted());
+        assertFalse(menu.getIsActive());
+        assertFalse(item.getActive());
+        assertFalse(item.getAvailable());
+        verify(branchRepositoryMock).update(branch);
+        verify(menuRepositoryMock).update(menu);
+        verify(menuRepositoryMock).updateItem(item);
     }
 }

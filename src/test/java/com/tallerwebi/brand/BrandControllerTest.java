@@ -28,6 +28,7 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
 import java.lang.reflect.Method;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -143,5 +144,41 @@ public class BrandControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflict"));
+    }
+
+    @Test
+    @DisplayName("PUT /api/v1/brands/me tiene anotación @PreAuthorize('hasRole(\\'BAR\\')')")
+    public void testUpdateMyBrandHasPreAuthorizeBarRole() throws NoSuchMethodException {
+        Method method = BrandController.class.getMethod("updateMyBrand", Jwt.class, com.tallerwebi.brand.dto.UpdateBrandRequestDTO.class);
+        PreAuthorize preAuth = method.getAnnotation(PreAuthorize.class);
+        assertNotNull(preAuth, "Debe tener @PreAuthorize");
+        assertEquals("hasRole('BAR')", preAuth.value());
+    }
+
+    @Test
+    @DisplayName("PUT /api/v1/brands/me actualiza exitosamente y retorna 200 OK")
+    public void testUpdateMyBrandSuccess() throws Exception {
+        when(jwtMock.getClaimAsString("email")).thenReturn("owner@bar.com");
+        when(brandServiceMock.updateMyBrand(any(), eq("owner@bar.com"))).thenReturn(new BrandResponseDTO());
+
+        com.tallerwebi.brand.dto.UpdateBrandRequestDTO dto = new com.tallerwebi.brand.dto.UpdateBrandRequestDTO("New Name", null, "Desc");
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/brands/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/brands/{id} retorna datos publicos de la marca (200 OK)")
+    public void testGetPublicBrandByIdSuccess() throws Exception {
+        UUID brandId = UUID.randomUUID();
+        when(brandServiceMock.getPublicBrandById(brandId))
+                .thenReturn(com.tallerwebi.brand.dto.PublicBrandResponseDTO.builder().id(brandId).name("Public Brand").build());
+
+        mockMvc.perform(get("/api/v1/brands/{id}", brandId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(brandId.toString()))
+                .andExpect(jsonPath("$.name").value("Public Brand"));
     }
 }

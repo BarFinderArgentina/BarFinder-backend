@@ -323,7 +323,8 @@ public class MenuCommerceFlowIntegrationTest {
         assertEquals(1, ownerMenus.size());
         assertEquals("Carta Pausada", ownerMenus.get(0).getName());
         assertFalse(ownerMenus.get(0).getIsActive());
-        assertFalse(ownerMenus.get(0).getDeleted());
+        // The internal "deleted" flag is not exposed by MenuDTO: a paused menu is still persisted with deleted = false
+        assertFalse(entityManager.find(Menu.class, menuDTO.getId()).getDeleted());
 
         // 2. Excluido de Search
         SearchResponseDTO search = searchService.search(new SearchRequestDTO(List.of("Honey Beer"), 0, 10));

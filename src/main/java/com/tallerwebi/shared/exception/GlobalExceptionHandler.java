@@ -184,6 +184,22 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handles malformed path/query parameters, e.g. a non-UUID id or an unknown enum value (400 Bad Request).
+     * The offending raw value is deliberately not echoed back.
+     */
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleMethodArgumentTypeMismatchException(
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        ApiErrorResponse errorResponse = new ApiErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                "Invalid value for parameter '" + ex.getName() + "'.",
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+    }
+
+    /**
      * Generic handler for unhandled exceptions (500 Internal Server Error).
      */
     @ExceptionHandler({Exception.class, RuntimeException.class})

@@ -1,9 +1,11 @@
 package com.tallerwebi.product;
 
+import com.tallerwebi.branch.MenuItem;
 import com.tallerwebi.brand.Brand;
 import com.tallerwebi.brand.BrandRepository;
 import com.tallerwebi.product.dto.ProductRequestDTO;
 import com.tallerwebi.product.dto.ProductResponseDTO;
+import com.tallerwebi.search.SearchNormalizer;
 import com.tallerwebi.shared.SecurityUtils;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
 import com.tallerwebi.user.Owner;
@@ -79,13 +81,81 @@ public class ProductServiceImpl implements ProductService {
         }
 
         return productRepository.findByBrand(brand).stream()
+                .filter(p -> !Boolean.TRUE.equals(p.getDeleted()))
                 .map(this::mapToResponseDTO)
                 .collect(Collectors.toList());
     }
 
     @Override
+    public ProductResponseDTO getProductById(UUID id, String ownerEmail) {
+        Owner owner = validateAndGetOwner(ownerEmail, "view");
+        Product product = getOwnedProductOrThrow(id, owner);
+        return mapToResponseDTO(product);
+    }
+
+    @Override
+    public ProductResponseDTO updateProduct(UUID id, ProductRequestDTO request, String ownerEmail) {
+        Owner owner = validateAndGetOwner(ownerEmail, "update");
+        Product product = getOwnedProductOrThrow(id, owner);
+
+        product.setName(request.getName());
+        // The Product @PreUpdate hook only fills a missing normalized name, so it is recomputed explicitly here.
+        product.setNormalizedName(SearchNormalizer.normalize(request.getName()));
+        product.setDescription(request.getDescription());
+        product.setImageUrl(request.getImageUrl());
+        product.setCategory(request.getCategory());
+        product.setType(request.getType());
+
+        Product updated = productRepository.update(product);
+        return mapToResponseDTO(updated);
+    }
+
+    @Override
+    public void deleteProduct(UUID id, String ownerEmail) {
+        Owner owner = validateAndGetOwner(ownerEmail, "delete");
+        Product product = getOwnedProductOrThrow(id, owner);
+
+        product.setDeleted(true);
+        productRepository.update(product);
+
+        // Cascade: the product disappears right away from menus and /api/v1/search. Reviews are NOT touched.
+        for (MenuItem item : productRepository.findMenuItemsByProduct(product)) {
+            item.setActive(false);
+            item.setAvailable(false);
+        }
+    }
+
+    @Override
     public Product findById(UUID id) {
         return productRepository.findById(id);
+    }
+
+    private Owner validateAndGetOwner(String ownerEmail, String action) {
+        User user = userRepository.findByEmail(ownerEmail);
+        if (user == null) {
+            throw new ResourceNotFoundException("User not found with email: " + ownerEmail);
+        }
+        if (!(user instanceof Owner owner)) {
+            throw new AccessDeniedException("Access Denied: Only Bar Owners can " + action + " products.");
+        }
+        SecurityUtils.assertUserMatchesCurrentSub(user);
+        return owner;
+    }
+
+    /**
+     * Anti-IDOR: 404 when the product does not exist or was deleted, 403 when it belongs to another brand.
+     */
+    private Product getOwnedProductOrThrow(UUID id, Owner owner) {
+        Product product = productRepository.findById(id);
+        if (product == null || Boolean.TRUE.equals(product.getDeleted())) {
+            throw new ResourceNotFoundException("Product not found with ID: " + id);
+        }
+        Brand ownerBrand = brandRepository.findByOwner(owner);
+        if (ownerBrand == null || product.getBrand() == null
+                || !product.getBrand().getId().equals(ownerBrand.getId())) {
+            throw new AccessDeniedException("Access denied: Product does not belong to your brand.");
+        }
+        return product;
     }
 
     private ProductResponseDTO mapToResponseDTO(Product product) {
