@@ -181,7 +181,7 @@ public class UserServiceTest {
         when(authServiceMock.initiateAuth(any(), any())).thenReturn(AuthenticationResultType.builder().build());
         when(userRepositoryMock.findByEmail("nonexistent@test.com")).thenReturn(null);
 
-        assertThrows(RuntimeException.class, () -> userService.login(loginReq));
+        assertThrows(com.tallerwebi.shared.exception.ResourceNotFoundException.class, () -> userService.login(loginReq));
     }
 
     @Test
@@ -202,7 +202,7 @@ public class UserServiceTest {
     @Test
     public void testGetProfileByEmailNotFoundThrows() {
         when(userRepositoryMock.findByEmail("unknown@test.com")).thenReturn(null);
-        assertThrows(RuntimeException.class, () -> userService.getProfileByEmail("unknown@test.com"));
+        assertThrows(com.tallerwebi.shared.exception.ResourceNotFoundException.class, () -> userService.getProfileByEmail("unknown@test.com"));
     }
 
     @Test
@@ -240,7 +240,7 @@ public class UserServiceTest {
         UpdateProfileRequestDTO updateReq = new UpdateProfileRequestDTO();
         updateReq.setBirthDate("2099-01-01");
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> userService.updateProfile("test@test.com", updateReq));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> userService.updateProfile("test@test.com", updateReq));
         assertEquals("Birth date cannot be in the future.", ex.getMessage());
     }
 
@@ -255,7 +255,7 @@ public class UserServiceTest {
         UpdateProfileRequestDTO updateReq = new UpdateProfileRequestDTO();
         updateReq.setBirthDate("invalid-date");
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> userService.updateProfile("test@test.com", updateReq));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> userService.updateProfile("test@test.com", updateReq));
         assertEquals("Invalid birth date format.", ex.getMessage());
     }
 

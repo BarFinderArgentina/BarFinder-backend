@@ -32,6 +32,7 @@ public class ProductController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('BAR')")
     public ResponseEntity<List<ProductResponseDTO>> getProducts(@AuthenticationPrincipal Jwt jwt) {
         String email = jwt != null ? jwt.getClaimAsString("email") : null;
         List<ProductResponseDTO> response = productService.getProductsByOwner(email);

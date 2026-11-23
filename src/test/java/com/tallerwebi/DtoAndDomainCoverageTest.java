@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import java.sql.Time;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -203,44 +204,8 @@ public class DtoAndDomainCoverageTest {
         assertEquals("mgr@bar.com", bres.getManagerEmail());
         assertEquals(1.0, bres.getLatitude());
         assertEquals(2.0, bres.getLongitude());
-
-        ItemSearchResultDTO isr = new ItemSearchResultDTO();
-        isr.setBranchId(id);
-        isr.setBranchName("BName");
-        isr.setProductName("PName");
-        isr.setPrice(10.5);
-
-        assertEquals(id, isr.getBranchId());
-        assertEquals("BName", isr.getBranchName());
-        assertEquals("PName", isr.getProductName());
-        assertEquals(10.5, isr.getPrice());
-
-        ManagerValidationResponseDTO mvr = new ManagerValidationResponseDTO(true, id, "BName");
-        assertTrue(mvr.isManager());
-        assertTrue(mvr.isEsEncargado());
-        assertEquals(id, mvr.getBranchId());
-        assertEquals(id, mvr.getSucursalId());
-        assertEquals("BName", mvr.getBranchName());
-        assertEquals("BName", mvr.getNombreSucursal());
-
-        mvr.setManager(false);
-        mvr.setBranchId(null);
-        mvr.setBranchName("Other");
-        assertFalse(mvr.isManager());
-
-        MenuEditRequestDTO mer = new MenuEditRequestDTO();
-        mer.setProductId(id);
-        mer.setItemId(id);
-        mer.setPrice(10.0);
-        mer.setPrecio(10.0);
-        mer.setAvailable(true);
-        mer.setDisponibilidad(true);
-        assertEquals(id, mer.getProductId());
-        assertEquals(id, mer.getItemId());
-        assertEquals(10.0, mer.getPrice());
-        assertEquals(10.0, mer.getPrecio());
-        assertTrue(mer.getAvailable());
-        assertTrue(mer.getDisponibilidad());
+        bres.setQrToken("QR-123");
+        assertEquals("QR-123", bres.getQrToken());
 
         MenuItemResponseDTO mir = new MenuItemResponseDTO();
         mir.setId(id);
@@ -284,12 +249,6 @@ public class DtoAndDomainCoverageTest {
         assertFalse(mir.getOutOfStock());
         assertFalse(mir.getAgotado());
         assertEquals(4.5, mir.getAverageRating());
-
-        UpdateOutOfStockRequestDTO uos = new UpdateOutOfStockRequestDTO(true);
-        uos.setOutOfStock(true);
-        uos.setAgotado(true);
-        assertTrue(uos.getOutOfStock());
-        assertTrue(uos.getAgotado());
     }
 
     @Test
@@ -559,6 +518,80 @@ public class DtoAndDomainCoverageTest {
         assertEquals(id, batchResponseDTO.getVisitId());
         assertEquals(1, batchResponseDTO.getCreatedCount());
         assertTrue(batchResponseDTO.getReviews().isEmpty());
+    }
+
+    @Test
+    public void testMenuAndManagerDTOs() {
+        UUID id = UUID.randomUUID();
+        CreateMenuItemRequestDTO cmi = new CreateMenuItemRequestDTO();
+        cmi.setProductId(id);
+        cmi.setPrice(100.0);
+        cmi.setIsAvailable(true);
+        cmi.setAvailable(true);
+        cmi.setIsOutOfStock(false);
+        cmi.setOutOfStock(false);
+        assertEquals(id, cmi.getProductId());
+        assertEquals(100.0, cmi.getPrice());
+        assertTrue(cmi.getIsAvailable());
+        assertTrue(cmi.getAvailable());
+        assertFalse(cmi.getIsOutOfStock());
+        assertFalse(cmi.getOutOfStock());
+
+        CreateMenuItemRequestDTO cmiAll = new CreateMenuItemRequestDTO(id, 100.0, true, false);
+        assertEquals(id, cmiAll.getProductId());
+
+        UpdateMenuItemRequestDTO umi = new UpdateMenuItemRequestDTO();
+        umi.setPrice(200.0);
+        umi.setIsAvailable(false);
+        umi.setAvailable(false);
+        umi.setIsOutOfStock(true);
+        umi.setOutOfStock(true);
+        assertEquals(200.0, umi.getPrice());
+        assertFalse(umi.getIsAvailable());
+        assertFalse(umi.getAvailable());
+        assertTrue(umi.getIsOutOfStock());
+        assertTrue(umi.getOutOfStock());
+
+        UpdateMenuItemRequestDTO umiAll = new UpdateMenuItemRequestDTO(200.0, false, true);
+        assertEquals(200.0, umiAll.getPrice());
+
+        UpdateStockRequestDTO us = new UpdateStockRequestDTO();
+        us.setOutOfStock(true);
+        assertTrue(us.getOutOfStock());
+        UpdateStockRequestDTO usAll = new UpdateStockRequestDTO(false);
+        assertFalse(usAll.getOutOfStock());
+
+        UpdateMenuRequestDTO um = new UpdateMenuRequestDTO();
+        um.setName("Menu");
+        um.setIsActive(true);
+        um.setStartTime(LocalTime.of(10, 0));
+        um.setEndTime(LocalTime.of(22, 0));
+        assertEquals("Menu", um.getName());
+        assertTrue(um.getIsActive());
+        assertEquals(LocalTime.of(10, 0), um.getStartTime());
+        assertEquals(LocalTime.of(22, 0), um.getEndTime());
+
+        UpdateMenuRequestDTO umAll = new UpdateMenuRequestDTO("Menu", true, LocalTime.of(10, 0), LocalTime.of(22, 0));
+        assertEquals("Menu", umAll.getName());
+
+        UpdateMenuSectionRequestDTO ums = new UpdateMenuSectionRequestDTO();
+        ums.setName("Section");
+        ums.setOrderIndex(1);
+        assertEquals("Section", ums.getName());
+        assertEquals(1, ums.getOrderIndex());
+
+        UpdateMenuSectionRequestDTO umsAll = new UpdateMenuSectionRequestDTO("Section", 1);
+        assertEquals("Section", umsAll.getName());
+
+        AssignManagerRequestDTO am = new AssignManagerRequestDTO();
+        am.setManagerEmail("mgr@bar.com");
+        assertEquals("mgr@bar.com", am.getManagerEmail());
+
+        AssignManagerRequestDTO amAll = new AssignManagerRequestDTO("mgr@bar.com");
+        assertEquals("mgr@bar.com", amAll.getManagerEmail());
+
+        com.tallerwebi.shared.exception.ConflictException ce = new com.tallerwebi.shared.exception.ConflictException("conflict");
+        assertEquals("conflict", ce.getMessage());
     }
 }
 

@@ -43,30 +43,12 @@ public class BranchRepositoryImpl implements BranchRepository {
     }
 
     @Override
-    public List<MenuItem> findMenuByBranch(UUID branchId) {
-        return entityManager.createQuery(
-                "SELECT mi FROM MenuItem mi " +
-                "JOIN mi.menuSection ms " +
-                "JOIN ms.menu m " +
-                "WHERE m.branch.id = :branchId", MenuItem.class)
-                .setParameter("branchId", branchId)
-                .getResultList();
-    }
-
-    @Override
-    public List<MenuItem> searchByProductOrderedByRating(String query) {
-        String pattern = "%" + query.toLowerCase() + "%";
-        return entityManager.createQuery(
-                "SELECT mi FROM MenuItem mi " +
-                "JOIN FETCH mi.product p " +
-                "JOIN FETCH mi.menuSection ms " +
-                "JOIN FETCH ms.menu m " +
-                "JOIN FETCH m.branch b " +
-                "WHERE (LOWER(p.name) LIKE :pattern OR LOWER(p.description) LIKE :pattern) " +
-                "AND mi.active = true AND mi.available = true " +
-                "ORDER BY COALESCE(mi.averageRating, 0.0) DESC, b.name ASC",
-                MenuItem.class)
-                .setParameter("pattern", pattern)
+    public List<Branch> findByManager(com.tallerwebi.user.Manager manager) {
+        if (manager == null) {
+            return new java.util.ArrayList<>();
+        }
+        return entityManager.createQuery("SELECT b FROM Branch b WHERE b.manager = :manager", Branch.class)
+                .setParameter("manager", manager)
                 .getResultList();
     }
 

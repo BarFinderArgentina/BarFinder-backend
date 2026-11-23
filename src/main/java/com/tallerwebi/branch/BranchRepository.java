@@ -11,8 +11,7 @@ public interface BranchRepository {
     Branch findById(UUID id);
     List<Branch> findAll();
     List<Branch> findByBrand(Brand brand);
-    List<MenuItem> findMenuByBranch(UUID branchId);
-    List<MenuItem> searchByProductOrderedByRating(String query);
+    List<Branch> findByManager(com.tallerwebi.user.Manager manager);
     MenuItem findMenuItemById(UUID id);
     MenuItem findMenuItemByIdWithLock(UUID id);
     MenuItem updateMenuItem(MenuItem menuItem);

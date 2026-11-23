@@ -10,6 +10,7 @@ public interface ReviewRepository {
     Review findById(UUID id);
     List<Review> findByVisit(Visit visit);
     boolean existsByVisitIdAndMenuItemId(UUID visitId, UUID menuItemId);
+    boolean existsByMenuItemId(UUID menuItemId);
     MenuItemRatingAggregate getRatingAggregateByMenuItem(UUID menuItemId);
     Double getGlobalAverageRating();
 }

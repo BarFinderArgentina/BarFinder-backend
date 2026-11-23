@@ -26,9 +26,6 @@ public class BranchRepositoryImplTest {
     @Mock
     private TypedQuery<Branch> branchQueryMock;
 
-    @Mock
-    private TypedQuery<MenuItem> menuItemQueryMock;
-
     @InjectMocks
     private BranchRepositoryImpl branchRepository;
 
@@ -67,20 +64,6 @@ public class BranchRepositoryImplTest {
     }
 
     @Test
-    public void testFindMenuByBranchAndSearch() {
-        UUID branchId = UUID.randomUUID();
-        when(entityManagerMock.createQuery(anyString(), eq(MenuItem.class))).thenReturn(menuItemQueryMock);
-        when(menuItemQueryMock.setParameter(anyString(), any())).thenReturn(menuItemQueryMock);
-        when(menuItemQueryMock.getResultList()).thenReturn(List.of(new MenuItem()));
-
-        List<MenuItem> menu = branchRepository.findMenuByBranch(branchId);
-        assertEquals(1, menu.size());
-
-        List<MenuItem> search = branchRepository.searchByProductOrderedByRating("burger");
-        assertEquals(1, search.size());
-    }
-
-    @Test
     public void testFindMenuItemById() {
         UUID id = UUID.randomUUID();
         MenuItem menuItem = new MenuItem();
@@ -109,6 +92,24 @@ public class BranchRepositoryImplTest {
 
         assertNull(branchRepository.findByQrToken(null));
         assertNull(branchRepository.findByQrToken("   "));
+    }
+
+    @Test
+    public void testFindByManager() {
+        com.tallerwebi.user.Manager manager = new com.tallerwebi.user.Manager();
+        Branch branch = new Branch();
+
+        when(entityManagerMock.createQuery("SELECT b FROM Branch b WHERE b.manager = :manager", Branch.class))
+                .thenReturn(branchQueryMock);
+        when(branchQueryMock.setParameter("manager", manager)).thenReturn(branchQueryMock);
+        when(branchQueryMock.getResultList()).thenReturn(List.of(branch));
+
+        List<Branch> list = branchRepository.findByManager(manager);
+        assertEquals(1, list.size());
+        assertEquals(branch, list.get(0));
+
+        List<Branch> nullList = branchRepository.findByManager(null);
+        assertTrue(nullList.isEmpty());
     }
 }
 

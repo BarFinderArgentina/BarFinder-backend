@@ -174,7 +174,9 @@ public class SearchServiceImpl implements SearchService {
         List<EvaluatedCandidate> candidates = new ArrayList<>();
 
         for (MenuItem mi : branchItems) {
-            if (mi.getProduct() == null) continue;
+            if (mi.getProduct() == null) {
+                continue;
+            }
             String normProd = mi.getProduct().getNormalizedName();
             if (normProd == null || normProd.isBlank()) {
                 normProd = SearchNormalizer.normalize(mi.getProduct().getName());
@@ -204,23 +206,33 @@ public class SearchServiceImpl implements SearchService {
         // Prioridad 6: menuItemId UUID tie-breaker
         candidates.sort((c1, c2) -> {
             int typeComp = c1.matchType.compareTo(c2.matchType); // EXACT (0) < PREFIX (1) < PARTIAL (2)
-            if (typeComp != 0) return typeComp;
+            if (typeComp != 0) {
+                return typeComp;
+            }
 
             int confComp = compareDoubleDesc(c1.confidenceScore, c2.confidenceScore);
-            if (confComp != 0) return confComp;
+            if (confComp != 0) {
+                return confComp;
+            }
 
             int avgComp = compareDoubleDesc(c1.menuItem.getAverageRating(), c2.menuItem.getAverageRating());
-            if (avgComp != 0) return avgComp;
+            if (avgComp != 0) {
+                return avgComp;
+            }
 
             Long r1 = c1.menuItem.getRatingsCount() != null ? c1.menuItem.getRatingsCount() : 0L;
             Long r2 = c2.menuItem.getRatingsCount() != null ? c2.menuItem.getRatingsCount() : 0L;
             int countComp = Long.compare(r2, r1);
-            if (countComp != 0) return countComp;
+            if (countComp != 0) {
+                return countComp;
+            }
 
             String name1 = c1.menuItem.getProduct() != null ? c1.menuItem.getProduct().getName() : "";
             String name2 = c2.menuItem.getProduct() != null ? c2.menuItem.getProduct().getName() : "";
             int nameComp = String.CASE_INSENSITIVE_ORDER.compare(name1, name2);
-            if (nameComp != 0) return nameComp;
+            if (nameComp != 0) {
+                return nameComp;
+            }
 
             return c1.menuItem.getId().compareTo(c2.menuItem.getId());
         });
@@ -301,12 +313,16 @@ public class SearchServiceImpl implements SearchService {
             if (b1.isCompleteConfidence()) {
                 // Tier 1: branchSearchScore DESC
                 int scoreComp = Double.compare(b2.getBranchSearchScore(), b1.getBranchSearchScore());
-                if (scoreComp != 0) return scoreComp;
+                if (scoreComp != 0) {
+                    return scoreComp;
+                }
             } else {
                 // Tier 2:
                 // 1. reviewedItemsCount DESC
                 int countComp = Integer.compare(b2.getReviewedItemsCount(), b1.getReviewedItemsCount());
-                if (countComp != 0) return countComp;
+                if (countComp != 0) {
+                    return countComp;
+                }
 
                 // 2. Promedio de confidenceScores disponibles DESC
                 double avg1 = b1.getMatchedItems().stream()
@@ -318,14 +334,18 @@ public class SearchServiceImpl implements SearchService {
                         .mapToDouble(MatchedSearchItemDTO::getConfidenceScore)
                         .average().orElse(-1.0);
                 int avgComp = Double.compare(avg2, avg1);
-                if (avgComp != 0) return avgComp;
+                if (avgComp != 0) {
+                    return avgComp;
+                }
             }
 
             // Tie-breaker 1: Branch.name ASC (estable)
             String name1 = b1.getBranchName() != null ? b1.getBranchName() : "";
             String name2 = b2.getBranchName() != null ? b2.getBranchName() : "";
             int nameComp = String.CASE_INSENSITIVE_ORDER.compare(name1, name2);
-            if (nameComp != 0) return nameComp;
+            if (nameComp != 0) {
+                return nameComp;
+            }
 
             // Tie-breaker 2: Branch.id UUID ASC (determinista)
             return b1.getBranchId().compareTo(b2.getBranchId());
@@ -333,9 +353,15 @@ public class SearchServiceImpl implements SearchService {
     }
 
     private static int compareDoubleDesc(Double d1, Double d2) {
-        if (d1 == null && d2 == null) return 0;
-        if (d1 == null) return 1;
-        if (d2 == null) return -1;
+        if (d1 == null && d2 == null) {
+            return 0;
+        }
+        if (d1 == null) {
+            return 1;
+        }
+        if (d2 == null) {
+            return -1;
+        }
         return Double.compare(d2, d1);
     }
 

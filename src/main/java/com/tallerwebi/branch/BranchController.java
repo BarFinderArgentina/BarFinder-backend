@@ -1,6 +1,8 @@
 package com.tallerwebi.branch;
 
-import com.tallerwebi.branch.dto.*;
+import com.tallerwebi.branch.dto.AssignManagerRequestDTO;
+import com.tallerwebi.branch.dto.BranchRequestDTO;
+import com.tallerwebi.branch.dto.BranchResponseDTO;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +34,7 @@ public class BranchController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('BAR')")
     public ResponseEntity<List<BranchResponseDTO>> getBranches(@AuthenticationPrincipal Jwt jwt) {
         String email = jwt != null ? jwt.getClaimAsString("email") : null;
         List<BranchResponseDTO> response = branchService.getBranches(email);
@@ -40,39 +43,33 @@ public class BranchController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('BAR')")
-    public ResponseEntity<BranchResponseDTO> editBranch(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody BranchRequestDTO request) {
+    public ResponseEntity<BranchResponseDTO> editBranch(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @Valid @RequestBody BranchRequestDTO request) {
         String email = jwt != null ? jwt.getClaimAsString("email") : null;
         BranchResponseDTO response = branchService.editBranch(id, request, email);
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/{id}/menu")
-    public ResponseEntity<List<MenuItemResponseDTO>> getMenu(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    @PutMapping("/{id}/manager")
+    @PreAuthorize("hasRole('BAR')")
+    public ResponseEntity<BranchResponseDTO> assignManager(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @Valid @RequestBody AssignManagerRequestDTO request) {
         String email = jwt != null ? jwt.getClaimAsString("email") : null;
-        if (email != null) {
-            try {
-                List<MenuItemResponseDTO> editingMenu = branchService.getMenuForEditing(id, email);
-                if (editingMenu != null) {
-                    return ResponseEntity.ok(editingMenu);
-                }
-            } catch (Exception ignored) {
-                // Si el usuario autenticado no es el dueño (ej. cliente), recurre al menú real de la sucursal
-            }
-        }
-        List<MenuItemResponseDTO> menu = branchService.getBranchMenu(id);
-        return ResponseEntity.ok(menu);
+        BranchResponseDTO response = branchService.assignManager(id, request, email);
+        return ResponseEntity.ok(response);
     }
 
-    /**
-     * @deprecated Legacy single-item search endpoint. Use POST /api/v1/search instead.
-     */
-    @Deprecated
-    @GetMapping("/search")
-    public ResponseEntity<List<ItemSearchResultDTO>> searchProducts(
-            @RequestParam(value = "q", required = false) String q,
-            @RequestParam(value = "query", required = false) String query) {
-        String searchTerm = (q != null && !q.isBlank()) ? q : query;
-        List<ItemSearchResultDTO> results = branchService.searchByProductOrderedByRating(searchTerm);
-        return ResponseEntity.ok(results);
+    @DeleteMapping("/{id}/manager")
+    @PreAuthorize("hasRole('BAR')")
+    public ResponseEntity<Void> removeManager(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id) {
+        String email = jwt != null ? jwt.getClaimAsString("email") : null;
+        branchService.removeManager(id, email);
+        return ResponseEntity.noContent().build();
     }
 }

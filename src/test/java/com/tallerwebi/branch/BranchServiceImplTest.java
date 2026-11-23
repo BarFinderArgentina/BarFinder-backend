@@ -1,12 +1,12 @@
 package com.tallerwebi.branch;
 
-import com.tallerwebi.branch.dto.*;
+import com.tallerwebi.branch.dto.AssignManagerRequestDTO;
+import com.tallerwebi.branch.dto.BranchRequestDTO;
+import com.tallerwebi.branch.dto.BranchResponseDTO;
 import com.tallerwebi.brand.Brand;
 import com.tallerwebi.brand.BrandRepository;
-import com.tallerwebi.product.Product;
-import com.tallerwebi.product.ProductCategory;
-import com.tallerwebi.product.ProductRepository;
-import com.tallerwebi.product.ProductType;
+import com.tallerwebi.shared.exception.ConflictException;
+import com.tallerwebi.shared.exception.ResourceNotFoundException;
 import com.tallerwebi.user.Customer;
 import com.tallerwebi.user.Manager;
 import com.tallerwebi.user.Owner;
@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
 import java.util.UUID;
@@ -33,8 +34,6 @@ public class BranchServiceImplTest {
     private BranchRepository branchRepositoryMock;
     @Mock
     private UserRepository userRepositoryMock;
-    @Mock
-    private ProductRepository productRepositoryMock;
     @Mock
     private BrandRepository brandRepositoryMock;
 
@@ -62,6 +61,7 @@ public class BranchServiceImplTest {
         branch.setBrand(brand);
         branch.setCapacity(50L);
         branch.setAcceptsReservations(true);
+        branch.setQrToken(UUID.randomUUID().toString());
 
         BranchAddress address = new BranchAddress();
         address.setAddressText("Main St 123");
@@ -82,33 +82,40 @@ public class BranchServiceImplTest {
     }
 
     @Test
+    @DisplayName("createBranch genera qrToken automáticamente y retorna DTO con datos completos")
     public void testCreateBranchSuccess() {
         when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
         when(brandRepositoryMock.findByOwner(owner)).thenReturn(brand);
-        when(branchRepositoryMock.save(any(Branch.class))).thenReturn(branch);
+        when(branchRepositoryMock.save(any(Branch.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         BranchResponseDTO response = branchService.createBranch(requestDTO, "owner@bar.com");
 
         assertNotNull(response);
         assertEquals("Branch 1", response.getName());
         assertEquals("Main St 123", response.getAddressText());
+        assertNotNull(response.getQrToken(), "qrToken debe ser autogenerado y no nulo");
+        assertFalse(response.getQrToken().isBlank());
+        assertEquals(brand.getId(), response.getBrandId());
     }
 
     @Test
+    @DisplayName("createBranch con usuario no Owner lanza AccessDeniedException (HTTP 403)")
     public void testCreateBranchNotOwnerThrows() {
         when(userRepositoryMock.findByEmail("notowner@bar.com")).thenReturn(new Customer());
-        assertThrows(RuntimeException.class, () -> branchService.createBranch(requestDTO, "notowner@bar.com"));
+        assertThrows(AccessDeniedException.class, () -> branchService.createBranch(requestDTO, "notowner@bar.com"));
     }
 
     @Test
+    @DisplayName("createBranch con Brand inexistente lanza ResourceNotFoundException (HTTP 404)")
     public void testCreateBranchBrandNotFoundThrows() {
         when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
         when(brandRepositoryMock.findByOwner(owner)).thenReturn(null);
 
-        assertThrows(RuntimeException.class, () -> branchService.createBranch(requestDTO, "owner@bar.com"));
+        assertThrows(ResourceNotFoundException.class, () -> branchService.createBranch(requestDTO, "owner@bar.com"));
     }
 
     @Test
+    @DisplayName("getBranches exitoso retorna lista")
     public void testGetBranchesSuccess() {
         when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
         when(brandRepositoryMock.findByOwner(owner)).thenReturn(brand);
@@ -119,6 +126,7 @@ public class BranchServiceImplTest {
     }
 
     @Test
+    @DisplayName("getBranches con marca null retorna lista vacía")
     public void testGetBranchesBrandNullReturnsEmpty() {
         when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
         when(brandRepositoryMock.findByOwner(owner)).thenReturn(null);
@@ -128,33 +136,7 @@ public class BranchServiceImplTest {
     }
 
     @Test
-    public void testGetMenuForEditingSuccess() {
-        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
-        when(brandRepositoryMock.findByOwner(owner)).thenReturn(brand);
-        when(branchRepositoryMock.findById(branch.getId())).thenReturn(branch);
-
-        Product product = new Product();
-        product.setId(UUID.randomUUID());
-        product.setName("IPA Beer");
-        product.setDescription("Cold craft beer");
-
-        when(productRepositoryMock.findByBrand(brand)).thenReturn(List.of(product));
-
-        List<MenuItemResponseDTO> menu = branchService.getMenuForEditing(branch.getId(), "owner@bar.com");
-        assertEquals(1, menu.size());
-        assertEquals("IPA Beer", menu.get(0).getName());
-    }
-
-    @Test
-    public void testGetMenuForEditingBranchNotFoundThrows() {
-        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
-        when(brandRepositoryMock.findByOwner(owner)).thenReturn(brand);
-        when(branchRepositoryMock.findById(branch.getId())).thenReturn(null);
-
-        assertThrows(RuntimeException.class, () -> branchService.getMenuForEditing(branch.getId(), "owner@bar.com"));
-    }
-
-    @Test
+    @DisplayName("editBranch exitoso actualiza y retorna DTO")
     public void testEditBranchSuccess() {
         when(branchRepositoryMock.findById(branch.getId())).thenReturn(branch);
         when(branchRepositoryMock.update(any(Branch.class))).thenReturn(branch);
@@ -164,91 +146,155 @@ public class BranchServiceImplTest {
     }
 
     @Test
+    @DisplayName("editBranch con ID inexistente lanza ResourceNotFoundException (HTTP 404)")
+    public void testEditBranchNotFoundThrows() {
+        UUID randomId = UUID.randomUUID();
+        when(branchRepositoryMock.findById(randomId)).thenReturn(null);
+
+        assertThrows(ResourceNotFoundException.class, () -> branchService.editBranch(randomId, requestDTO, "owner@bar.com"));
+    }
+
+    @Test
+    @DisplayName("editBranch con usuario no autorizado lanza AccessDeniedException (HTTP 403)")
     public void testEditBranchAccessDeniedThrows() {
         when(branchRepositoryMock.findById(branch.getId())).thenReturn(branch);
 
-        assertThrows(RuntimeException.class, () -> branchService.editBranch(branch.getId(), requestDTO, "otherowner@bar.com"));
+        assertThrows(AccessDeniedException.class, () -> branchService.editBranch(branch.getId(), requestDTO, "otherowner@bar.com"));
     }
 
     @Test
-    public void testSaveBranchMenuSuccess() {
-        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
-        when(brandRepositoryMock.findByOwner(owner)).thenReturn(brand);
-        when(branchRepositoryMock.findById(branch.getId())).thenReturn(branch);
-
-        assertDoesNotThrow(() -> branchService.saveBranchMenu(branch.getId(), new MenuEditRequestDTO(), "owner@bar.com"));
-    }
-
-    @Test
-    public void testSearchByProductOrderedByRating() {
-        MenuItem item = new MenuItem();
-        item.setBranch(branch);
-
-        Product p = new Product();
-        p.setName("Burger");
-        item.setProduct(p);
-        item.setPrice(15.0);
-
-        when(branchRepositoryMock.searchByProductOrderedByRating("burger")).thenReturn(List.of(item));
-
-        List<ItemSearchResultDTO> results = branchService.searchByProductOrderedByRating("burger");
-        assertEquals(1, results.size());
-        assertEquals("Burger", results.get(0).getProductName());
-
-        assertTrue(branchService.searchByProductOrderedByRating("").isEmpty());
-    }
-
-    @Test
-    public void testUpdateOutOfStockStatusAndValidateManager() {
-        when(userRepositoryMock.findByEmail("manager@bar.com")).thenReturn(new Manager());
-
-        MenuItemResponseDTO res = branchService.updateOutOfStockStatus(UUID.randomUUID(), true, "manager@bar.com");
-        assertNotNull(res);
-
-        ManagerValidationResponseDTO val = branchService.validateManagerRole("manager@bar.com");
-        assertTrue(val.isManager());
-
-        when(userRepositoryMock.findByEmail("cust@bar.com")).thenReturn(new Customer());
-        ManagerValidationResponseDTO valCust = branchService.validateManagerRole("cust@bar.com");
-        assertFalse(valCust.isManager());
-
-        assertTrue(branchService.getActiveMenuForManager("manager@bar.com").isEmpty());
-    }
-
-    @Test
-    @DisplayName("getBranchMenu retorna la lista de MenuItem de la sucursal")
-    public void testGetBranchMenuSuccess() {
-        UUID branchId = branch.getId();
-        when(branchRepositoryMock.findById(branchId)).thenReturn(branch);
-
-        MenuItem item = MenuItem.builder()
-                .id(UUID.randomUUID())
-                .branch(branch)
-                .product(Product.builder().id(UUID.randomUUID()).name("Negroni").category(ProductCategory.BEBIDA).type(ProductType.INDIVIDUAL).build())
-                .price(1500.0)
-                .active(true)
-                .available(true)
-                .outOfStock(false)
+    @DisplayName("assignManager exitoso asigna el encargado y actualiza la sucursal")
+    public void testAssignManagerSuccess() {
+        AssignManagerRequestDTO assignReq = AssignManagerRequestDTO.builder()
+                .managerEmail("manager@bar.com")
                 .build();
 
-        when(branchRepositoryMock.findMenuByBranch(branchId)).thenReturn(List.of(item));
+        Manager manager = new Manager();
+        manager.setEmail("manager@bar.com");
 
-        List<MenuItemResponseDTO> menu = branchService.getBranchMenu(branchId);
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(branchRepositoryMock.findById(branch.getId())).thenReturn(branch);
+        when(userRepositoryMock.findByEmail("manager@bar.com")).thenReturn(manager);
+        when(branchRepositoryMock.findByManager(manager)).thenReturn(List.of());
+        when(branchRepositoryMock.update(branch)).thenReturn(branch);
 
-        assertNotNull(menu);
-        assertEquals(1, menu.size());
-        assertEquals("Negroni", menu.get(0).getName());
-        assertEquals(1500.0, menu.get(0).getPrice());
-        assertEquals(item.getId(), menu.get(0).getId());
+        BranchResponseDTO res = branchService.assignManager(branch.getId(), assignReq, "owner@bar.com");
+
+        assertNotNull(res);
+        verify(branchRepositoryMock).update(branch);
+        assertEquals("manager@bar.com", branch.getManager().getEmail());
     }
 
     @Test
-    @DisplayName("getBranchMenu con branch inexistente lanza ResourceNotFoundException")
-    public void testGetBranchMenuNotFoundThrows() {
-        UUID branchId = UUID.randomUUID();
-        when(branchRepositoryMock.findById(branchId)).thenReturn(null);
+    @DisplayName("assignManager con sucursal inexistente lanza ResourceNotFoundException (HTTP 404)")
+    public void testAssignManagerBranchNotFound() {
+        UUID randomId = UUID.randomUUID();
+        AssignManagerRequestDTO assignReq = AssignManagerRequestDTO.builder()
+                .managerEmail("manager@bar.com")
+                .build();
 
-        assertThrows(com.tallerwebi.shared.exception.ResourceNotFoundException.class, () ->
-                branchService.getBranchMenu(branchId));
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(branchRepositoryMock.findById(randomId)).thenReturn(null);
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> branchService.assignManager(randomId, assignReq, "owner@bar.com"));
+    }
+
+    @Test
+    @DisplayName("assignManager con usuario no dueño lanza AccessDeniedException (HTTP 403)")
+    public void testAssignManagerAccessDenied() {
+        AssignManagerRequestDTO assignReq = AssignManagerRequestDTO.builder()
+                .managerEmail("manager@bar.com")
+                .build();
+
+        when(userRepositoryMock.findByEmail("other@bar.com")).thenReturn(new Owner());
+        when(branchRepositoryMock.findById(branch.getId())).thenReturn(branch);
+
+        assertThrows(AccessDeniedException.class,
+                () -> branchService.assignManager(branch.getId(), assignReq, "other@bar.com"));
+    }
+
+    @Test
+    @DisplayName("assignManager con usuario destino inexistente lanza ResourceNotFoundException (HTTP 404)")
+    public void testAssignManagerTargetNotFound() {
+        AssignManagerRequestDTO assignReq = AssignManagerRequestDTO.builder()
+                .managerEmail("unknown@bar.com")
+                .build();
+
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(branchRepositoryMock.findById(branch.getId())).thenReturn(branch);
+        when(userRepositoryMock.findByEmail("unknown@bar.com")).thenReturn(null);
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> branchService.assignManager(branch.getId(), assignReq, "owner@bar.com"));
+    }
+
+    @Test
+    @DisplayName("assignManager con usuario destino no Manager lanza IllegalArgumentException")
+    public void testAssignManagerTargetNotManager() {
+        AssignManagerRequestDTO assignReq = AssignManagerRequestDTO.builder()
+                .managerEmail("cust@bar.com")
+                .build();
+
+        Customer customer = new Customer();
+        customer.setEmail("cust@bar.com");
+
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(branchRepositoryMock.findById(branch.getId())).thenReturn(branch);
+        when(userRepositoryMock.findByEmail("cust@bar.com")).thenReturn(customer);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> branchService.assignManager(branch.getId(), assignReq, "owner@bar.com"));
+    }
+
+    @Test
+    @DisplayName("assignManager con manager en otra marca lanza ConflictException (HTTP 409)")
+    public void testAssignManagerInOtherBrandThrowsConflict() {
+        AssignManagerRequestDTO assignReq = AssignManagerRequestDTO.builder()
+                .managerEmail("manager@bar.com")
+                .build();
+
+        Manager manager = new Manager();
+        manager.setEmail("manager@bar.com");
+
+        Brand otherBrand = new Brand();
+        otherBrand.setId(UUID.randomUUID());
+        Branch otherBranch = new Branch();
+        otherBranch.setBrand(otherBrand);
+
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(branchRepositoryMock.findById(branch.getId())).thenReturn(branch);
+        when(userRepositoryMock.findByEmail("manager@bar.com")).thenReturn(manager);
+        when(branchRepositoryMock.findByManager(manager)).thenReturn(List.of(otherBranch));
+
+        assertThrows(ConflictException.class,
+                () -> branchService.assignManager(branch.getId(), assignReq, "owner@bar.com"));
+    }
+
+    @Test
+    @DisplayName("removeManager exitoso remueve el encargado de la sucursal")
+    public void testRemoveManagerSuccess() {
+        Manager manager = new Manager();
+        manager.setEmail("manager@bar.com");
+        branch.setManager(manager);
+
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(branchRepositoryMock.findById(branch.getId())).thenReturn(branch);
+
+        branchService.removeManager(branch.getId(), "owner@bar.com");
+
+        assertNull(branch.getManager());
+        verify(branchRepositoryMock).update(branch);
+    }
+
+    @Test
+    @DisplayName("removeManager con sucursal inexistente lanza ResourceNotFoundException (HTTP 404)")
+    public void testRemoveManagerNotFound() {
+        UUID randomId = UUID.randomUUID();
+        when(userRepositoryMock.findByEmail("owner@bar.com")).thenReturn(owner);
+        when(branchRepositoryMock.findById(randomId)).thenReturn(null);
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> branchService.removeManager(randomId, "owner@bar.com"));
     }
 }

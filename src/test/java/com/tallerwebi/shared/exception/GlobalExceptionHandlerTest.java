@@ -48,6 +48,16 @@ public class GlobalExceptionHandlerTest {
         UsernameAlreadyExistsException userEx = new UsernameAlreadyExistsException();
         ResponseEntity<ApiErrorResponse> res2 = exceptionHandler.handleConflictExceptions(userEx, requestMock);
         assertEquals(HttpStatus.CONFLICT, res2.getStatusCode());
+
+        BrandAlreadyExistsException brandEx = new BrandAlreadyExistsException("El dueño ya posee una marca registrada.");
+        ResponseEntity<ApiErrorResponse> res3 = exceptionHandler.handleConflictExceptions(brandEx, requestMock);
+        assertEquals(HttpStatus.CONFLICT, res3.getStatusCode());
+        assertEquals("El dueño ya posee una marca registrada.", res3.getBody().getMessage());
+
+        ConflictException conflictEx = new ConflictException("Conflicto general de negocio.");
+        ResponseEntity<ApiErrorResponse> res4 = exceptionHandler.handleConflictExceptions(conflictEx, requestMock);
+        assertEquals(HttpStatus.CONFLICT, res4.getStatusCode());
+        assertEquals("Conflicto general de negocio.", res4.getBody().getMessage());
     }
 
     @Test

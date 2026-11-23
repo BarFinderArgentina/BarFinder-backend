@@ -42,6 +42,15 @@ public class ReviewRepositoryImpl implements ReviewRepository {
     }
 
     @Override
+    public boolean existsByMenuItemId(UUID menuItemId) {
+        Long count = entityManager.createQuery(
+                "SELECT COUNT(r) FROM Review r WHERE r.menuItem.id = :menuItemId", Long.class)
+                .setParameter("menuItemId", menuItemId)
+                .getSingleResult();
+        return count != null && count > 0;
+    }
+
+    @Override
     public com.tallerwebi.visit.dto.MenuItemRatingAggregate getRatingAggregateByMenuItem(UUID menuItemId) {
         Object[] result = (Object[]) entityManager.createQuery(
                 "SELECT AVG(r.rating), COUNT(r.id) FROM Review r WHERE r.menuItem.id = :menuItemId")

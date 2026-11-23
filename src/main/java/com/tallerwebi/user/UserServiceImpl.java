@@ -6,6 +6,7 @@ import com.tallerwebi.auth.dto.LoginResponseDTO;
 import com.tallerwebi.auth.dto.UserRegistrationRequestDTO;
 import com.tallerwebi.shared.SecurityUtils;
 import com.tallerwebi.shared.exception.EmailAlreadyExistsException;
+import com.tallerwebi.shared.exception.ResourceNotFoundException;
 import com.tallerwebi.shared.exception.UsernameAlreadyExistsException;
 import com.tallerwebi.user.dto.UpdateProfileRequestDTO;
 import com.tallerwebi.user.dto.UserResponseDTO;
@@ -118,7 +119,7 @@ public class UserServiceImpl implements UserService {
             user = userRepository.findByUsername(data.getEmail());
         }
         if (user == null) {
-            throw new RuntimeException("User not found.");
+            throw new ResourceNotFoundException("User not found with email or username: " + data.getEmail());
         }
 
         UserResponseDTO userDTO = mapToResponseDTO(user);
@@ -142,7 +143,7 @@ public class UserServiceImpl implements UserService {
     public UserResponseDTO getProfileByEmail(String email) {
         User user = userRepository.findByEmail(email);
         if (user == null) {
-            throw new RuntimeException("User not found.");
+            throw new ResourceNotFoundException("User not found with email: " + email);
         }
         SecurityUtils.assertUserMatchesCurrentSub(user);
         return mapToResponseDTO(user);
@@ -152,7 +153,7 @@ public class UserServiceImpl implements UserService {
     public UserResponseDTO updateProfile(String email, UpdateProfileRequestDTO data) {
         User user = userRepository.findByEmail(email);
         if (user == null) {
-            throw new RuntimeException("User not found.");
+            throw new ResourceNotFoundException("User not found with email: " + email);
         }
         SecurityUtils.assertUserMatchesCurrentSub(user);
 
@@ -169,13 +170,13 @@ public class UserServiceImpl implements UserService {
             try {
                 LocalDate birthDate = LocalDate.parse(data.getBirthDate().trim());
                 if (birthDate.isAfter(LocalDate.now())) {
-                    throw new RuntimeException("Birth date cannot be in the future.");
+                    throw new IllegalArgumentException("Birth date cannot be in the future.");
                 }
                 if (user instanceof Customer customer) {
                     customer.setBirthDate(birthDate);
                 }
             } catch (DateTimeParseException e) {
-                throw new RuntimeException("Invalid birth date format.");
+                throw new IllegalArgumentException("Invalid birth date format.");
             }
         }
 

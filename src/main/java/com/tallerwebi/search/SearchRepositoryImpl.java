@@ -31,6 +31,8 @@ public class SearchRepositoryImpl implements SearchRepository {
                 .append(" JOIN mi").append(i).append(".menuSection ms").append(i)
                 .append(" JOIN ms").append(i).append(".menu m").append(i)
                 .append(" WHERE m").append(i).append(".branch = b")
+                .append(" AND m").append(i).append(".isActive = true")
+                .append(" AND m").append(i).append(".deleted = false")
                 .append(" AND mi").append(i).append(".active = true")
                 .append(" AND mi").append(i).append(".available = true")
                 .append(" AND mi").append(i).append(".outOfStock = false")
@@ -60,6 +62,7 @@ public class SearchRepositoryImpl implements SearchRepository {
             "JOIN FETCH m.branch b " +
             "LEFT JOIN FETCH b.address a " +
             "WHERE m.branch.id IN (:branchIds) " +
+            "AND m.isActive = true AND m.deleted = false " +
             "AND mi.active = true AND mi.available = true AND mi.outOfStock = false AND ("
         );
 

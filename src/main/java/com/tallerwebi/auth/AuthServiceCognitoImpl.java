@@ -93,7 +93,8 @@ public class AuthServiceCognitoImpl implements AuthService {
                         AwsBasicCredentials.create(accessKeyId.trim(), secretAccessKey.trim())
                 ));
             } else {
-                LOGGER.warn("⚠️ No se configuraron credenciales IAM (accessKeyId / secretAccessKey). Usando AnonymousCredentialsProvider. Las operaciones administrativas (como asignación de grupos) fallarán.");
+                LOGGER.warn("⚠️ No se configuraron credenciales IAM (accessKeyId / secretAccessKey). Usando AnonymousCredentialsProvider."
+                        + " Las operaciones administrativas (como asignación de grupos) fallarán.");
                 builder.credentialsProvider(AnonymousCredentialsProvider.create());
             }
 

@@ -97,7 +97,7 @@ public class SecurityConfig {
 
                     // Public search & menu browsing endpoints
                     .requestMatchers(
-                            "/api/v1/search", "/api/v1/branches/search**",
+                            "/api/v1/search",
                             "/api/v1/branches/*/menus/active",
                             "/api/v1/branches/*/menus/current"
                     ).permitAll()

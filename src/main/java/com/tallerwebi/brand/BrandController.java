@@ -30,6 +30,7 @@ public class BrandController {
     }
 
     @GetMapping("/me")
+    @PreAuthorize("hasRole('BAR')")
     public ResponseEntity<BrandResponseDTO> getMyBrand(@AuthenticationPrincipal Jwt jwt) {
         String email = jwt != null ? jwt.getClaimAsString("email") : null;
         BrandResponseDTO response = brandService.getBrandByOwner(email);

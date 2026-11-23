@@ -69,4 +69,20 @@ public class ReviewRepositoryImplTest {
         boolean notExists = reviewRepository.existsByVisitIdAndMenuItemId(visitId, menuItemId);
         assertFalse(notExists);
     }
+
+    @Test
+    public void testExistsByMenuItemId() {
+        UUID menuItemId = UUID.randomUUID();
+
+        when(entityManagerMock.createQuery(anyString(), eq(Long.class))).thenReturn(countQueryMock);
+        when(countQueryMock.setParameter("menuItemId", menuItemId)).thenReturn(countQueryMock);
+        when(countQueryMock.getSingleResult()).thenReturn(2L);
+
+        boolean exists = reviewRepository.existsByMenuItemId(menuItemId);
+        assertTrue(exists);
+
+        when(countQueryMock.getSingleResult()).thenReturn(0L);
+        boolean notExists = reviewRepository.existsByMenuItemId(menuItemId);
+        assertFalse(notExists);
+    }
 }

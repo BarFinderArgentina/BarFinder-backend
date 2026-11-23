@@ -1,6 +1,8 @@
 package com.tallerwebi.branch;
 
-import com.tallerwebi.branch.dto.*;
+import com.tallerwebi.branch.dto.AssignManagerRequestDTO;
+import com.tallerwebi.branch.dto.BranchRequestDTO;
+import com.tallerwebi.branch.dto.BranchResponseDTO;
 
 import java.util.List;
 import java.util.UUID;
@@ -13,17 +15,7 @@ public interface BranchService {
 
     BranchResponseDTO editBranch(UUID id, BranchRequestDTO request, String ownerEmail);
 
-    List<MenuItemResponseDTO> getMenuForEditing(UUID branchId, String ownerEmail);
+    BranchResponseDTO assignManager(UUID id, AssignManagerRequestDTO request, String ownerEmail);
 
-    void saveBranchMenu(UUID branchId, MenuEditRequestDTO request, String ownerEmail);
-
-    List<ItemSearchResultDTO> searchByProductOrderedByRating(String query);
-
-    MenuItemResponseDTO updateOutOfStockStatus(UUID menuItemId, boolean outOfStock, String userEmail);
-
-    ManagerValidationResponseDTO validateManagerRole(String userEmail);
-
-    List<MenuItemResponseDTO> getActiveMenuForManager(String managerEmail);
-
-    List<MenuItemResponseDTO> getBranchMenu(UUID branchId);
+    void removeManager(UUID id, String ownerEmail);
 }

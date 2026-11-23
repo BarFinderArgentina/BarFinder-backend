@@ -20,6 +20,7 @@ public class MenuDTO {
     private UUID branchId;
     private String name;
     private Boolean isActive;
+    private Boolean deleted;
 
     @JsonFormat(pattern = "HH:mm:ss")
     private LocalTime startTime;

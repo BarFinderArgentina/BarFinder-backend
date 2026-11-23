@@ -1,11 +1,13 @@
 package com.tallerwebi.branch;
 
-import com.tallerwebi.branch.dto.*;
+import com.tallerwebi.branch.dto.AssignManagerRequestDTO;
+import com.tallerwebi.branch.dto.BranchRequestDTO;
+import com.tallerwebi.branch.dto.BranchResponseDTO;
 import com.tallerwebi.brand.Brand;
 import com.tallerwebi.brand.BrandRepository;
-import com.tallerwebi.product.Product;
-import com.tallerwebi.product.ProductRepository;
 import com.tallerwebi.shared.SecurityUtils;
+import com.tallerwebi.shared.exception.ConflictException;
+import com.tallerwebi.shared.exception.ResourceNotFoundException;
 import com.tallerwebi.user.Manager;
 import com.tallerwebi.user.Owner;
 import com.tallerwebi.user.UserRepository;
@@ -14,6 +16,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -26,17 +29,14 @@ public class BranchServiceImpl implements BranchService {
 
     private final BranchRepository branchRepository;
     private final UserRepository userRepository;
-    private final ProductRepository productRepository;
     private final BrandRepository brandRepository;
 
     @Autowired
     public BranchServiceImpl(BranchRepository branchRepository,
-                              UserRepository userRepository,
-                              ProductRepository productRepository,
-                              BrandRepository brandRepository) {
+                             UserRepository userRepository,
+                             BrandRepository brandRepository) {
         this.branchRepository = branchRepository;
         this.userRepository = userRepository;
-        this.productRepository = productRepository;
         this.brandRepository = brandRepository;
     }
 
@@ -46,13 +46,15 @@ public class BranchServiceImpl implements BranchService {
         Owner owner = validateAndGetOwner(ownerEmail);
         Brand brand = brandRepository.findByOwner(owner);
         if (brand == null) {
-            throw new RuntimeException("Brand not found for this owner.");
+            throw new ResourceNotFoundException("Brand not found for this owner.");
         }
 
         Branch newBranch = new Branch();
         newBranch.setName(request.getName());
         newBranch.setCapacity(request.getCapacity());
         newBranch.setAcceptsReservations(request.getAcceptsReservations());
+        newBranch.setReservationToleranceMinutes(request.getReservationToleranceMinutes());
+        newBranch.setQrToken(UUID.randomUUID().toString());
         if (request.getVibeTags() != null) {
             newBranch.setVibeTags(new ArrayList<>(request.getVibeTags()));
         }
@@ -91,55 +93,24 @@ public class BranchServiceImpl implements BranchService {
     }
 
     @Override
-    @Cacheable(value = "menus", key = "#branchId")
-    public List<MenuItemResponseDTO> getMenuForEditing(UUID branchId, String ownerEmail) {
-        Owner owner = validateAndGetOwner(ownerEmail);
-        Brand brand = brandRepository.findByOwner(owner);
-        if (brand == null) {
-            throw new RuntimeException("Brand not found.");
-        }
-
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null || branch.getBrand() == null || !branch.getBrand().getId().equals(brand.getId())) {
-            throw new RuntimeException("Branch not found or unauthorized.");
-        }
-
-        List<Product> catalog = productRepository.findByBrand(brand);
-        List<MenuItemResponseDTO> result = new ArrayList<>();
-
-        for (Product product : catalog) {
-            MenuItemResponseDTO row = new MenuItemResponseDTO();
-            row.setProductId(product.getId());
-            row.setName(product.getName());
-            row.setDescription(product.getDescription());
-            row.setImageUrl(product.getImageUrl());
-            row.setCategory(product.getCategory());
-            row.setType(product.getType());
-
-            result.add(row);
-        }
-
-        return result;
-    }
-
-    @Override
     @CacheEvict(value = "sucursales", key = "#ownerEmail")
     public BranchResponseDTO editBranch(UUID id, BranchRequestDTO request, String ownerEmail) {
         Branch original = branchRepository.findById(id);
 
         if (original == null) {
-            throw new RuntimeException("Branch to edit does not exist.");
+            throw new ResourceNotFoundException("Branch not found with ID: " + id);
         }
 
         Owner brandOwner = original.getBrand() != null ? original.getBrand().getOwner() : null;
         String currentSub = SecurityUtils.getCurrentUserSub();
         if (!SecurityUtils.isSameUser(brandOwner, null, currentSub, ownerEmail)) {
-            throw new RuntimeException("Access denied: You do not have permission to modify this branch.");
+            throw new AccessDeniedException("Access denied: You do not have permission to modify this branch.");
         }
 
         original.setName(request.getName());
         original.setCapacity(request.getCapacity());
         original.setAcceptsReservations(request.getAcceptsReservations());
+        original.setReservationToleranceMinutes(request.getReservationToleranceMinutes());
         if (request.getVibeTags() != null) {
             original.setVibeTags(new ArrayList<>(request.getVibeTags()));
         }
@@ -159,79 +130,68 @@ public class BranchServiceImpl implements BranchService {
     }
 
     @Override
-    @CacheEvict(value = "menus", key = "#branchId")
-    public void saveBranchMenu(UUID branchId, MenuEditRequestDTO request, String ownerEmail) {
-        Owner owner = validateAndGetOwner(ownerEmail);
-        Brand brand = brandRepository.findByOwner(owner);
-        if (brand == null) {
-            throw new RuntimeException("Brand not found.");
+    @CacheEvict(value = "sucursales", key = "#ownerEmail")
+    public BranchResponseDTO assignManager(UUID id, AssignManagerRequestDTO request, String ownerEmail) {
+        validateAndGetOwner(ownerEmail);
+        Branch branch = branchRepository.findById(id);
+
+        if (branch == null) {
+            throw new ResourceNotFoundException("Branch not found with ID: " + id);
         }
 
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null || branch.getBrand() == null || !branch.getBrand().getId().equals(brand.getId())) {
-            throw new RuntimeException("Unauthorized branch.");
+        Owner brandOwner = branch.getBrand() != null ? branch.getBrand().getOwner() : null;
+        String currentSub = SecurityUtils.getCurrentUserSub();
+        if (!SecurityUtils.isSameUser(brandOwner, null, currentSub, ownerEmail)) {
+            throw new AccessDeniedException("Access denied: You do not have permission to modify this branch.");
         }
+
+        User targetUser = userRepository.findByEmail(request.getManagerEmail());
+        if (targetUser == null) {
+            throw new ResourceNotFoundException("User not found with email: " + request.getManagerEmail());
+        }
+        if (!(targetUser instanceof Manager manager)) {
+            throw new IllegalArgumentException("User with email " + request.getManagerEmail() + " is not a Manager.");
+        }
+
+        List<Branch> managedBranches = branchRepository.findByManager(manager);
+        boolean assignedToOtherBrand = managedBranches.stream()
+                .anyMatch(b -> b.getBrand() != null && !b.getBrand().getId().equals(branch.getBrand().getId()));
+        if (assignedToOtherBrand) {
+            throw new ConflictException("Manager is already assigned to a branch of a different brand.");
+        }
+
+        branch.setManager(manager);
+        Branch updated = branchRepository.update(branch);
+        return mapToResponseDTO(updated);
     }
 
     @Override
-    public List<ItemSearchResultDTO> searchByProductOrderedByRating(String query) {
-        if (query == null || query.trim().isEmpty()) {
-            return new ArrayList<>();
-        }
-        List<MenuItem> list = branchRepository.searchByProductOrderedByRating(query.trim());
-        List<ItemSearchResultDTO> results = new ArrayList<>();
+    @CacheEvict(value = "sucursales", key = "#ownerEmail")
+    public void removeManager(UUID id, String ownerEmail) {
+        validateAndGetOwner(ownerEmail);
+        Branch branch = branchRepository.findById(id);
 
-        for (MenuItem mi : list) {
-            String addressText = "";
-            String locality = "";
-            if (mi.getBranch() != null && mi.getBranch().getAddress() != null) {
-                if (mi.getBranch().getAddress().getAddressText() != null) {
-                    addressText = mi.getBranch().getAddress().getAddressText();
-                }
-                if (mi.getBranch().getAddress().getLocality() != null) {
-                    locality = mi.getBranch().getAddress().getLocality();
-                }
-            }
-
-            ItemSearchResultDTO dto = new ItemSearchResultDTO();
-            dto.setBranchId(mi.getBranch() != null ? mi.getBranch().getId() : null);
-            dto.setBranchName(mi.getBranch() != null ? mi.getBranch().getName() : "");
-            dto.setProductName(mi.getProduct() != null ? mi.getProduct().getName() : "");
-            dto.setPrice(mi.getPrice() != null ? mi.getPrice() : 0.0);
-            results.add(dto);
+        if (branch == null) {
+            throw new ResourceNotFoundException("Branch not found with ID: " + id);
         }
 
-        return results;
-    }
-
-    @Override
-    @CacheEvict(value = "menus", allEntries = true)
-    public MenuItemResponseDTO updateOutOfStockStatus(UUID menuItemId, boolean outOfStock, String userEmail) {
-        User user = userRepository.findByEmail(userEmail);
-        if (user == null) {
-            throw new RuntimeException("User not found.");
+        Owner brandOwner = branch.getBrand() != null ? branch.getBrand().getOwner() : null;
+        String currentSub = SecurityUtils.getCurrentUserSub();
+        if (!SecurityUtils.isSameUser(brandOwner, null, currentSub, ownerEmail)) {
+            throw new AccessDeniedException("Access denied: You do not have permission to modify this branch.");
         }
-        return new MenuItemResponseDTO();
-    }
 
-    @Override
-    public ManagerValidationResponseDTO validateManagerRole(String userEmail) {
-        User user = userRepository.findByEmail(userEmail);
-        if (user instanceof Manager) {
-            return new ManagerValidationResponseDTO(true, null, null);
-        }
-        return new ManagerValidationResponseDTO(false, null, null);
-    }
-
-    @Override
-    public List<MenuItemResponseDTO> getActiveMenuForManager(String managerEmail) {
-        return new ArrayList<>();
+        branch.setManager(null);
+        branchRepository.update(branch);
     }
 
     private Owner validateAndGetOwner(String ownerEmail) {
         User user = userRepository.findByEmail(ownerEmail);
+        if (user == null) {
+            throw new ResourceNotFoundException("User not found with email: " + ownerEmail);
+        }
         if (!(user instanceof Owner owner)) {
-            throw new RuntimeException("Access Denied: Action is exclusively for Bar Owners.");
+            throw new AccessDeniedException("Access Denied: Action is exclusively for Bar Owners.");
         }
         SecurityUtils.assertUserMatchesCurrentSub(user);
         return owner;
@@ -245,6 +205,8 @@ public class BranchServiceImpl implements BranchService {
         if (b.getAcceptsReservations() != null) {
             dto.setAcceptsReservations(b.getAcceptsReservations());
         }
+        dto.setReservationToleranceMinutes(b.getReservationToleranceMinutes());
+        dto.setQrToken(b.getQrToken());
         if (b.getVibeTags() != null) {
             dto.setVibeTags(new ArrayList<>(b.getVibeTags()));
         }
@@ -256,43 +218,15 @@ public class BranchServiceImpl implements BranchService {
             dto.setLongitude(b.getAddress().getLongitude());
         }
 
+        if (b.getBrand() != null) {
+            dto.setBrandId(b.getBrand().getId());
+            dto.setBrandName(b.getBrand().getName());
+        }
+
         if (b.getManager() != null) {
             dto.setManagerEmail(b.getManager().getEmail());
         }
 
-        return dto;
-    }
-
-    @Override
-    public List<MenuItemResponseDTO> getBranchMenu(UUID branchId) {
-        Branch branch = branchRepository.findById(branchId);
-        if (branch == null) {
-            throw new com.tallerwebi.shared.exception.ResourceNotFoundException("Branch not found with ID: " + branchId);
-        }
-        List<MenuItem> items = branchRepository.findMenuByBranch(branchId);
-        return items.stream()
-                .filter(mi -> mi.getActive() == null || Boolean.TRUE.equals(mi.getActive()))
-                .map(this::mapMenuItemToResponseDTO)
-                .toList();
-    }
-
-    private MenuItemResponseDTO mapMenuItemToResponseDTO(MenuItem mi) {
-        MenuItemResponseDTO dto = new MenuItemResponseDTO();
-        dto.setId(mi.getId());
-        if (mi.getProduct() != null) {
-            dto.setProductId(mi.getProduct().getId());
-            dto.setName(mi.getProduct().getName());
-            dto.setDescription(mi.getProduct().getDescription());
-            dto.setImageUrl(mi.getProduct().getImageUrl());
-            dto.setCategory(mi.getProduct().getCategory());
-            dto.setType(mi.getProduct().getType());
-        }
-        dto.setPrice(mi.getPrice());
-        dto.setActive(mi.getActive());
-        dto.setAvailable(mi.getAvailable());
-        dto.setOutOfStock(mi.getOutOfStock());
-        dto.setAverageRating(mi.getAverageRating());
-        dto.setRatingsCount(mi.getRatingsCount() != null ? mi.getRatingsCount() : 0L);
         return dto;
     }
 }

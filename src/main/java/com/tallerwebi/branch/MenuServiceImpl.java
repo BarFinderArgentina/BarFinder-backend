@@ -1,8 +1,12 @@
 package com.tallerwebi.branch;
 
 import com.tallerwebi.branch.dto.*;
+import com.tallerwebi.product.Product;
+import com.tallerwebi.product.ProductRepository;
+import com.tallerwebi.shared.exception.ConflictException;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
 import com.tallerwebi.user.User;
+import com.tallerwebi.visit.ReviewRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
@@ -14,6 +18,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -23,11 +28,18 @@ public class MenuServiceImpl implements MenuService {
 
     private final MenuRepository menuRepository;
     private final BranchRepository branchRepository;
+    private final ProductRepository productRepository;
+    private final ReviewRepository reviewRepository;
 
     @Autowired
-    public MenuServiceImpl(MenuRepository menuRepository, BranchRepository branchRepository) {
+    public MenuServiceImpl(MenuRepository menuRepository,
+                           BranchRepository branchRepository,
+                           ProductRepository productRepository,
+                           ReviewRepository reviewRepository) {
         this.menuRepository = menuRepository;
         this.branchRepository = branchRepository;
+        this.productRepository = productRepository;
+        this.reviewRepository = reviewRepository;
     }
 
     @Override
@@ -62,7 +74,11 @@ public class MenuServiceImpl implements MenuService {
                 .orElseThrow(() -> new ResourceNotFoundException("Menu not found with ID: " + menuId));
 
         if (menu.getBranch() == null || !menu.getBranch().getId().equals(branchId)) {
-            throw new IllegalArgumentException("Menu with ID " + menuId + " does not belong to branch " + branchId);
+            throw new ResourceNotFoundException("Menu with ID " + menuId + " does not belong to branch " + branchId);
+        }
+
+        if (Boolean.TRUE.equals(menu.getDeleted())) {
+            throw new ResourceNotFoundException("Menu not found with ID: " + menuId);
         }
 
         MenuSection section = MenuSection.builder()
@@ -72,7 +88,347 @@ public class MenuServiceImpl implements MenuService {
                 .build();
 
         MenuSection saved = menuRepository.saveSection(section);
+        if (menu.getSections() != null) {
+            menu.getSections().add(saved);
+        }
         return mapToSectionDTO(saved);
+    }
+
+    @Override
+    public MenuDTO updateMenu(UUID branchId, UUID menuId, UpdateMenuRequestDTO request) {
+        Branch branch = branchRepository.findById(branchId);
+        if (branch == null) {
+            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
+        }
+        assertCurrentUserManagesBranch(branch);
+
+        Menu menu = menuRepository.findById(menuId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu not found with ID: " + menuId));
+
+        if (menu.getBranch() == null || !menu.getBranch().getId().equals(branchId)) {
+            throw new ResourceNotFoundException("Menu with ID " + menuId + " does not belong to branch " + branchId);
+        }
+
+        if (Boolean.TRUE.equals(menu.getDeleted())) {
+            throw new ResourceNotFoundException("Menu not found with ID: " + menuId);
+        }
+
+        menu.setName(request.getName().trim());
+        if (request.getIsActive() != null) {
+            menu.setIsActive(request.getIsActive());
+        }
+        menu.setStartTime(request.getStartTime());
+        menu.setEndTime(request.getEndTime());
+
+        Menu saved = menuRepository.update(menu);
+        return mapToMenuDTO(saved);
+    }
+
+    @Override
+    public void deleteMenu(UUID branchId, UUID menuId) {
+        Branch branch = branchRepository.findById(branchId);
+        if (branch == null) {
+            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
+        }
+        assertCurrentUserManagesBranch(branch);
+
+        Menu menu = menuRepository.findById(menuId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu not found with ID: " + menuId));
+
+        if (menu.getBranch() == null || !menu.getBranch().getId().equals(branchId)) {
+            throw new ResourceNotFoundException("Menu with ID " + menuId + " does not belong to branch " + branchId);
+        }
+
+        if (Boolean.TRUE.equals(menu.getDeleted())) {
+            throw new ResourceNotFoundException("Menu not found with ID: " + menuId);
+        }
+
+        menu.setDeleted(true);
+        menu.setIsActive(false);
+        if (menu.getSections() != null) {
+            for (MenuSection section : menu.getSections()) {
+                if (section.getItems() != null) {
+                    for (MenuItem item : section.getItems()) {
+                        item.setActive(false);
+                        item.setAvailable(false);
+                        menuRepository.updateItem(item);
+                    }
+                }
+            }
+        }
+        menuRepository.update(menu);
+    }
+
+    @Override
+    public MenuSectionDTO updateSection(UUID branchId, UUID menuId, UUID sectionId, UpdateMenuSectionRequestDTO request) {
+        Branch branch = branchRepository.findById(branchId);
+        if (branch == null) {
+            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
+        }
+        assertCurrentUserManagesBranch(branch);
+
+        Menu menu = menuRepository.findById(menuId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu not found with ID: " + menuId));
+
+        if (menu.getBranch() == null || !menu.getBranch().getId().equals(branchId)) {
+            throw new ResourceNotFoundException("Menu with ID " + menuId + " does not belong to branch " + branchId);
+        }
+
+        if (Boolean.TRUE.equals(menu.getDeleted())) {
+            throw new ResourceNotFoundException("Menu not found with ID: " + menuId);
+        }
+
+        MenuSection section = menuRepository.findSectionById(sectionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu section not found with ID: " + sectionId));
+
+        if (section.getMenu() == null || !section.getMenu().getId().equals(menuId)) {
+            throw new ResourceNotFoundException("Section with ID " + sectionId + " does not belong to menu " + menuId);
+        }
+
+        section.setName(request.getName().trim());
+        if (request.getOrderIndex() != null) {
+            section.setOrderIndex(request.getOrderIndex());
+        }
+
+        MenuSection saved = menuRepository.updateSection(section);
+        return mapToSectionDTO(saved);
+    }
+
+    @Override
+    public void deleteSection(UUID branchId, UUID menuId, UUID sectionId) {
+        Branch branch = branchRepository.findById(branchId);
+        if (branch == null) {
+            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
+        }
+        assertCurrentUserManagesBranch(branch);
+
+        Menu menu = menuRepository.findById(menuId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu not found with ID: " + menuId));
+
+        if (menu.getBranch() == null || !menu.getBranch().getId().equals(branchId)) {
+            throw new ResourceNotFoundException("Menu with ID " + menuId + " does not belong to branch " + branchId);
+        }
+
+        if (Boolean.TRUE.equals(menu.getDeleted())) {
+            throw new ResourceNotFoundException("Menu not found with ID: " + menuId);
+        }
+
+        MenuSection section = menuRepository.findSectionById(sectionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu section not found with ID: " + sectionId));
+
+        if (section.getMenu() == null || !section.getMenu().getId().equals(menuId)) {
+            throw new ResourceNotFoundException("Section with ID " + sectionId + " does not belong to menu " + menuId);
+        }
+
+        boolean hasReviews = false;
+        if (section.getItems() != null) {
+            for (MenuItem item : section.getItems()) {
+                if ((item.getRatingsCount() != null && item.getRatingsCount() > 0)
+                        || reviewRepository.existsByMenuItemId(item.getId())) {
+                    hasReviews = true;
+                    break;
+                }
+            }
+        }
+
+        if (hasReviews) {
+            throw new ConflictException("Cannot delete section: it contains items with customer reviews.");
+        }
+
+        if (menu.getSections() != null) {
+            menu.getSections().remove(section);
+        }
+        menuRepository.deleteSection(section);
+    }
+
+    @Override
+    public MenuItemDTO addMenuItem(UUID branchId, UUID menuId, UUID sectionId, CreateMenuItemRequestDTO request) {
+        Branch branch = branchRepository.findById(branchId);
+        if (branch == null) {
+            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
+        }
+        assertCurrentUserManagesBranch(branch);
+
+        Menu menu = menuRepository.findById(menuId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu not found with ID: " + menuId));
+
+        if (menu.getBranch() == null || !menu.getBranch().getId().equals(branchId)) {
+            throw new ResourceNotFoundException("Menu with ID " + menuId + " does not belong to branch " + branchId);
+        }
+
+        if (Boolean.TRUE.equals(menu.getDeleted())) {
+            throw new ResourceNotFoundException("Menu not found with ID: " + menuId);
+        }
+
+        MenuSection section = menuRepository.findSectionById(sectionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu section not found with ID: " + sectionId));
+
+        if (section.getMenu() == null || !section.getMenu().getId().equals(menuId)) {
+            throw new ResourceNotFoundException("Section with ID " + sectionId + " does not belong to menu " + menuId);
+        }
+
+        Product product = productRepository.findById(request.getProductId());
+        if (product == null) {
+            throw new ResourceNotFoundException("Product not found with ID: " + request.getProductId());
+        }
+
+        if (product.getBrand() == null || branch.getBrand() == null
+                || !product.getBrand().getId().equals(branch.getBrand().getId())) {
+            throw new AccessDeniedException("Access denied: Product does not belong to the same Brand as the Branch.");
+        }
+
+        Optional<MenuItem> existingItemOpt = menuRepository.findItemBySectionAndProduct(sectionId, product.getId());
+        if (existingItemOpt.isPresent()) {
+            MenuItem existing = existingItemOpt.get();
+            if (Boolean.TRUE.equals(existing.getActive())) {
+                throw new ConflictException("An active item with this product already exists in this section.");
+            }
+            existing.setActive(true);
+            existing.setPrice(request.getPrice());
+            existing.setAvailable(request.getIsAvailable() != null ? request.getIsAvailable() : true);
+            existing.setOutOfStock(request.getIsOutOfStock() != null ? request.getIsOutOfStock() : false);
+            MenuItem saved = menuRepository.updateItem(existing);
+            return mapToMenuItemDTO(saved);
+        }
+
+        MenuItem newItem = MenuItem.builder()
+                .menuSection(section)
+                .product(product)
+                .price(request.getPrice())
+                .available(request.getIsAvailable() != null ? request.getIsAvailable() : true)
+                .active(true)
+                .outOfStock(request.getIsOutOfStock() != null ? request.getIsOutOfStock() : false)
+                .averageRating(null)
+                .ratingsCount(0L)
+                .build();
+
+        MenuItem saved = menuRepository.saveItem(newItem);
+        if (section.getItems() != null) {
+            section.getItems().add(saved);
+        }
+        return mapToMenuItemDTO(saved);
+    }
+
+    @Override
+    public MenuItemDTO updateMenuItem(UUID branchId, UUID menuId, UUID sectionId, UUID itemId, UpdateMenuItemRequestDTO request) {
+        Branch branch = branchRepository.findById(branchId);
+        if (branch == null) {
+            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
+        }
+        assertCurrentUserManagesBranch(branch);
+
+        Menu menu = menuRepository.findById(menuId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu not found with ID: " + menuId));
+
+        if (menu.getBranch() == null || !menu.getBranch().getId().equals(branchId)) {
+            throw new ResourceNotFoundException("Menu with ID " + menuId + " does not belong to branch " + branchId);
+        }
+
+        if (Boolean.TRUE.equals(menu.getDeleted())) {
+            throw new ResourceNotFoundException("Menu not found with ID: " + menuId);
+        }
+
+        MenuSection section = menuRepository.findSectionById(sectionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu section not found with ID: " + sectionId));
+
+        if (section.getMenu() == null || !section.getMenu().getId().equals(menuId)) {
+            throw new ResourceNotFoundException("Section with ID " + sectionId + " does not belong to menu " + menuId);
+        }
+
+        MenuItem item = menuRepository.findItemById(itemId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu item not found with ID: " + itemId));
+
+        if (item.getMenuSection() == null || !item.getMenuSection().getId().equals(sectionId)) {
+            throw new ResourceNotFoundException("Menu item with ID " + itemId + " does not belong to section " + sectionId);
+        }
+
+        if (Boolean.FALSE.equals(item.getActive()) || (item.getMenuSection() != null
+                && item.getMenuSection().getMenu() != null
+                && Boolean.TRUE.equals(item.getMenuSection().getMenu().getDeleted()))) {
+            throw new ResourceNotFoundException("Menu item not found with ID: " + itemId);
+        }
+
+        item.setPrice(request.getPrice());
+        if (request.getIsAvailable() != null) {
+            item.setAvailable(request.getIsAvailable());
+        }
+        if (request.getOutOfStock() != null) {
+            item.setOutOfStock(request.getOutOfStock());
+        }
+
+        MenuItem saved = menuRepository.updateItem(item);
+        return mapToMenuItemDTO(saved);
+    }
+
+    @Override
+    public void deleteMenuItem(UUID branchId, UUID menuId, UUID sectionId, UUID itemId) {
+        Branch branch = branchRepository.findById(branchId);
+        if (branch == null) {
+            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
+        }
+        assertCurrentUserManagesBranch(branch);
+
+        Menu menu = menuRepository.findById(menuId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu not found with ID: " + menuId));
+
+        if (menu.getBranch() == null || !menu.getBranch().getId().equals(branchId)) {
+            throw new ResourceNotFoundException("Menu with ID " + menuId + " does not belong to branch " + branchId);
+        }
+
+        if (Boolean.TRUE.equals(menu.getDeleted())) {
+            throw new ResourceNotFoundException("Menu not found with ID: " + menuId);
+        }
+
+        MenuSection section = menuRepository.findSectionById(sectionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu section not found with ID: " + sectionId));
+
+        if (section.getMenu() == null || !section.getMenu().getId().equals(menuId)) {
+            throw new ResourceNotFoundException("Section with ID " + sectionId + " does not belong to menu " + menuId);
+        }
+
+        MenuItem item = menuRepository.findItemById(itemId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu item not found with ID: " + itemId));
+
+        if (item.getMenuSection() == null || !item.getMenuSection().getId().equals(sectionId)) {
+            throw new ResourceNotFoundException("Menu item with ID " + itemId + " does not belong to section " + sectionId);
+        }
+
+        if (Boolean.FALSE.equals(item.getActive()) || (item.getMenuSection() != null
+                && item.getMenuSection().getMenu() != null
+                && Boolean.TRUE.equals(item.getMenuSection().getMenu().getDeleted()))) {
+            throw new ResourceNotFoundException("Menu item not found with ID: " + itemId);
+        }
+
+        item.setActive(false);
+        item.setAvailable(false);
+        menuRepository.updateItem(item);
+    }
+
+    @Override
+    public MenuItemDTO updateStock(UUID branchId, UUID itemId, UpdateStockRequestDTO request) {
+        Branch branch = branchRepository.findById(branchId);
+        if (branch == null) {
+            throw new ResourceNotFoundException("Branch not found with ID: " + branchId);
+        }
+        assertCurrentUserManagesBranch(branch);
+
+        MenuItem item = menuRepository.findItemById(itemId)
+                .orElseThrow(() -> new ResourceNotFoundException("Menu item not found with ID: " + itemId));
+
+        Branch itemBranch = item.getBranch();
+        if (itemBranch == null || !itemBranch.getId().equals(branchId)) {
+            throw new ResourceNotFoundException("Menu item with ID " + itemId + " does not belong to branch " + branchId);
+        }
+
+        if (Boolean.FALSE.equals(item.getActive()) || (item.getMenuSection() != null
+                && item.getMenuSection().getMenu() != null
+                && Boolean.TRUE.equals(item.getMenuSection().getMenu().getDeleted()))) {
+            throw new ResourceNotFoundException("Menu item not found with ID: " + itemId);
+        }
+
+        item.setOutOfStock(request.getOutOfStock());
+        MenuItem saved = menuRepository.updateItem(item);
+        return mapToMenuItemDTO(saved);
     }
 
     @Override
@@ -85,13 +441,14 @@ public class MenuServiceImpl implements MenuService {
         List<Menu> allMenus = menuRepository.findByBranchId(branchId);
         if (isCurrentUserManagingBranch(branch)) {
             return allMenus.stream()
+                    .filter(m -> !Boolean.TRUE.equals(m.getDeleted()))
                     .map(this::mapToMenuDTO)
                     .collect(Collectors.toList());
         }
 
-        // Clientes y no autenticados solo ven menús con isActive = true
+        // Clientes y no autenticados solo ven menús con isActive = true y deleted = false
         return allMenus.stream()
-                .filter(m -> Boolean.TRUE.equals(m.getIsActive()))
+                .filter(m -> Boolean.TRUE.equals(m.getIsActive()) && !Boolean.TRUE.equals(m.getDeleted()))
                 .map(this::mapToMenuDTO)
                 .collect(Collectors.toList());
     }
@@ -104,6 +461,7 @@ public class MenuServiceImpl implements MenuService {
         }
 
         return menuRepository.findByBranchId(branchId).stream()
+                .filter(m -> !Boolean.TRUE.equals(m.getDeleted()))
                 .filter(Menu::isCurrentlyAvailable)
                 .map(this::mapToMenuDTO)
                 .collect(Collectors.toList());
@@ -122,6 +480,9 @@ public class MenuServiceImpl implements MenuService {
     public MenuDTO getMenuById(UUID menuId) {
         Menu menu = menuRepository.findById(menuId)
                 .orElseThrow(() -> new ResourceNotFoundException("Menu not found with ID: " + menuId));
+        if (Boolean.TRUE.equals(menu.getDeleted())) {
+            throw new ResourceNotFoundException("Menu not found with ID: " + menuId);
+        }
         return mapToMenuDTO(menu);
     }
 
@@ -174,6 +535,7 @@ public class MenuServiceImpl implements MenuService {
                 .branchId(menu.getBranch() != null ? menu.getBranch().getId() : null)
                 .name(menu.getName())
                 .isActive(menu.getIsActive())
+                .deleted(menu.getDeleted())
                 .startTime(menu.getStartTime())
                 .endTime(menu.getEndTime())
                 .isCurrentlyAvailable(menu.isCurrentlyAvailable())

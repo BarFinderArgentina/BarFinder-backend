@@ -228,4 +228,74 @@ public class SearchMultiItemIntegrationTest {
         assertEquals(0, response.getTotalPages());
         assertTrue(response.getResults().isEmpty());
     }
+
+    @Test
+    @DisplayName("Paso 2.5: Menú pausado (isActive = false, deleted = false) queda excluido de Search")
+    void testPausedMenu_ExcludedFromSearch() {
+        Product p = createProduct(brandA, "Fernet Branca", ProductCategory.DRINK, ProductType.INDIVIDUAL);
+
+        com.tallerwebi.branch.Menu m = com.tallerwebi.branch.Menu.builder()
+                .branch(branchA)
+                .name("Menú Noche Pausado")
+                .isActive(false)
+                .deleted(false)
+                .build();
+        com.tallerwebi.branch.MenuSection s = com.tallerwebi.branch.MenuSection.builder()
+                .menu(m)
+                .name("Tragos")
+                .build();
+        MenuItem mi = MenuItem.builder()
+                .menuSection(s)
+                .product(p)
+                .price(4000.0)
+                .active(true)
+                .available(true)
+                .outOfStock(false)
+                .averageRating(4.8)
+                .ratingsCount(20L)
+                .build();
+        entityManager.persist(mi);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        SearchResponseDTO response = searchService.search(new SearchRequestDTO(List.of("Fernet Branca"), 0, 10));
+        assertEquals(0, response.getTotalElements());
+        assertTrue(response.getResults().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Paso 2.5: Menú eliminado (deleted = true) queda excluido de Search")
+    void testDeletedMenu_ExcludedFromSearch() {
+        Product p = createProduct(brandA, "Mojito Cubano", ProductCategory.DRINK, ProductType.INDIVIDUAL);
+
+        com.tallerwebi.branch.Menu m = com.tallerwebi.branch.Menu.builder()
+                .branch(branchA)
+                .name("Menú Eliminado")
+                .isActive(true)
+                .deleted(true)
+                .build();
+        com.tallerwebi.branch.MenuSection s = com.tallerwebi.branch.MenuSection.builder()
+                .menu(m)
+                .name("Cocktails")
+                .build();
+        MenuItem mi = MenuItem.builder()
+                .menuSection(s)
+                .product(p)
+                .price(4500.0)
+                .active(true)
+                .available(true)
+                .outOfStock(false)
+                .averageRating(4.9)
+                .ratingsCount(15L)
+                .build();
+        entityManager.persist(mi);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        SearchResponseDTO response = searchService.search(new SearchRequestDTO(List.of("Mojito Cubano"), 0, 10));
+        assertEquals(0, response.getTotalElements());
+        assertTrue(response.getResults().isEmpty());
+    }
 }

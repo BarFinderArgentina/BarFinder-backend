@@ -19,12 +19,14 @@ public class GlobalExceptionHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
-     * Handles conflict exceptions for duplicate email, username, or review (409 Conflict).
+     * Handles conflict exceptions for duplicate email, username, review, or brand (409 Conflict).
      */
     @ExceptionHandler({
             EmailAlreadyExistsException.class,
             UsernameAlreadyExistsException.class,
-            DuplicateReviewException.class
+            DuplicateReviewException.class,
+            BrandAlreadyExistsException.class,
+            ConflictException.class
     })
     public ResponseEntity<ApiErrorResponse> handleConflictExceptions(RuntimeException ex, HttpServletRequest request) {
         ApiErrorResponse errorResponse = new ApiErrorResponse(

@@ -32,6 +32,10 @@ public class Menu {
     @Builder.Default
     private Boolean isActive = true;
 
+    @Column(name = "deleted", nullable = false, columnDefinition = "boolean default false")
+    @Builder.Default
+    private Boolean deleted = false;
+
     @Column(name = "start_time")
     private LocalTime startTime;
 
@@ -62,6 +66,9 @@ public class Menu {
      * Contempla tanto franjas diurnas como franjas nocturnas que cruzan la medianoche.
      */
     public boolean isAvailableAt(LocalTime time) {
+        if (Boolean.TRUE.equals(deleted)) {
+            return false;
+        }
         if (Boolean.FALSE.equals(isActive)) {
             return false;
         }

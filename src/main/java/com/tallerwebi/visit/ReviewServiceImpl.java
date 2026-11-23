@@ -89,7 +89,8 @@ public class ReviewServiceImpl implements ReviewService {
             throw new ResourceNotFoundException("Visit not found with ID: " + visitId);
         }
 
-        if (visit.getCustomer() == null || !com.tallerwebi.shared.SecurityUtils.isSameUser(visit.getCustomer(), customer, com.tallerwebi.shared.SecurityUtils.getCurrentUserSub(), customer.getEmail())) {
+        if (visit.getCustomer() == null || !com.tallerwebi.shared.SecurityUtils.isSameUser(
+                visit.getCustomer(), customer, com.tallerwebi.shared.SecurityUtils.getCurrentUserSub(), customer.getEmail())) {
             throw new UnauthorizedVisitException("The visit does not belong to the authenticated customer.");
         }
 
@@ -302,7 +303,8 @@ public class ReviewServiceImpl implements ReviewService {
         if (visit == null) {
             throw new ResourceNotFoundException("Visit not found with ID: " + visitId);
         }
-        if (visit.getCustomer() == null || !com.tallerwebi.shared.SecurityUtils.isSameUser(visit.getCustomer(), customer, com.tallerwebi.shared.SecurityUtils.getCurrentUserSub(), customer.getEmail())) {
+        if (visit.getCustomer() == null || !com.tallerwebi.shared.SecurityUtils.isSameUser(
+                visit.getCustomer(), customer, com.tallerwebi.shared.SecurityUtils.getCurrentUserSub(), customer.getEmail())) {
             throw new UnauthorizedVisitException("The visit does not belong to the authenticated customer.");
         }
         return reviewRepository.findByVisit(visit).stream()
