@@ -4,6 +4,7 @@ import com.tallerwebi.branch.Branch;
 import com.tallerwebi.branch.BranchRepository;
 import com.tallerwebi.reservation.dto.ReservationRequestDTO;
 import com.tallerwebi.reservation.dto.ReservationResponseDTO;
+import com.tallerwebi.shared.Schedule;
 import com.tallerwebi.shared.SecurityUtils;
 import com.tallerwebi.shared.exception.ConflictException;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
@@ -16,8 +17,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -63,6 +66,7 @@ public class ReservationServiceImpl implements ReservationService {
         if (!Boolean.TRUE.equals(branch.getAcceptsReservations())) {
             throw new ConflictException("Branch does not accept reservations.");
         }
+        assertBranchOpenAt(branch, request.getReservationDateTime());
         assertCapacityAvailable(branch, request.getReservationDateTime(), request.getPartySize());
 
         Reservation reservation = Reservation.builder()
@@ -147,6 +151,12 @@ public class ReservationServiceImpl implements ReservationService {
                 "Access denied: You do not have permission to modify this reservation.");
         assertBranchNotDeleted(reservation);
 
+        // Role transition restriction: Customers can only cancel their own reservations
+        if (user instanceof Customer
+                && (newStatus == ReservationStatus.CONFIRMED || newStatus == ReservationStatus.COMPLETED)) {
+            throw new AccessDeniedException("Access denied: Customers can only cancel their reservations.");
+        }
+
         Reservation updated = transitionStatus(reservation, newStatus);
         return mapToResponseDTO(updated);
     }
@@ -175,6 +185,53 @@ public class ReservationServiceImpl implements ReservationService {
 
         reservation.setStatus(newStatus);
         return reservationRepository.update(reservation);
+    }
+
+    /**
+     * Validates that the requested reservation date/time falls within an open schedule slot of the branch.
+     * Backward compatibility rule: if the branch has no schedules configured yet, the check is skipped.
+     */
+    private void assertBranchOpenAt(Branch branch, LocalDateTime requestedDateTime) {
+        if (requestedDateTime == null) {
+            return;
+        }
+        List<Schedule> schedules = branchRepository.findSchedulesByBranch(branch);
+        if (schedules == null || schedules.isEmpty()) {
+            return;
+        }
+
+        DayOfWeek requestedDay = requestedDateTime.getDayOfWeek();
+        DayOfWeek previousDay = requestedDay.minus(1);
+        LocalTime time = requestedDateTime.toLocalTime();
+
+        boolean isOpen = schedules.stream().anyMatch(schedule -> isSlotOpenAt(schedule, requestedDay, previousDay, time));
+        if (!isOpen) {
+            throw new ConflictException("Branch is closed at the requested date and time.");
+        }
+    }
+
+    private boolean isSlotOpenAt(Schedule schedule, DayOfWeek requestedDay, DayOfWeek previousDay, LocalTime time) {
+        if (schedule == null || schedule.getDayOfWeek() == null
+                || schedule.getOpenTime() == null || schedule.getCloseTime() == null) {
+            return false;
+        }
+        LocalTime openTime = schedule.getOpenTime();
+        LocalTime closeTime = schedule.getCloseTime();
+
+        if (schedule.getDayOfWeek() == requestedDay) {
+            if (openTime.isBefore(closeTime)) {
+                return !time.isBefore(openTime) && time.isBefore(closeTime);
+            }
+            if (closeTime.isBefore(openTime)) {
+                return !time.isBefore(openTime);
+            }
+        }
+
+        if (schedule.getDayOfWeek() == previousDay && closeTime.isBefore(openTime)) {
+            return time.isBefore(closeTime);
+        }
+
+        return false;
     }
 
     /**

@@ -6,6 +6,7 @@ import com.tallerwebi.reservation.Reservation;
 import com.tallerwebi.reservation.ReservationRepository;
 import com.tallerwebi.reservation.ReservationStatus;
 import com.tallerwebi.shared.SecurityUtils;
+import com.tallerwebi.shared.exception.ConflictException;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
 import com.tallerwebi.shared.exception.UnauthenticatedException;
 import com.tallerwebi.shared.exception.UnauthorizedVisitException;
@@ -239,7 +240,10 @@ public class VisitServiceImpl implements VisitService {
         }
 
         if (visit.getStatus() == VisitStatus.COMPLETED) {
-            throw new IllegalStateException("La visita ya se encuentra completada.");
+            throw new ConflictException("La visita ya se encuentra completada.");
+        }
+        if (visit.getStatus() != VisitStatus.ACTIVE) {
+            throw new ConflictException("Solo se puede completar una visita activa. Estado actual: " + visit.getStatus());
         }
 
         visit.setStatus(VisitStatus.COMPLETED);

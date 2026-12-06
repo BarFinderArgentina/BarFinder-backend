@@ -35,7 +35,10 @@ public final class SecurityUtils {
      * 4. Fallback to verified email when database IDs are not both assigned (e.g. unpersisted test fixtures).
      */
     public static boolean isSameUser(User targetUser, User authenticatedUser, String currentSub, String email) {
-        if (targetUser == null) {
+        if (targetUser == null || Boolean.TRUE.equals(targetUser.getDeleted())) {
+            return false;
+        }
+        if (authenticatedUser != null && Boolean.TRUE.equals(authenticatedUser.getDeleted())) {
             return false;
         }
         // 1. Same instance in memory
@@ -72,6 +75,9 @@ public final class SecurityUtils {
     public static void assertUserMatchesCurrentSub(User user) {
         if (user == null) {
             return;
+        }
+        if (Boolean.TRUE.equals(user.getDeleted())) {
+            throw new AccessDeniedException("Access denied: User account has been deleted.");
         }
         String currentSub = getCurrentUserSub();
         if (currentSub != null && !currentSub.isBlank()

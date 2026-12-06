@@ -5,6 +5,7 @@ import com.tallerwebi.user.Manager;
 import com.tallerwebi.user.Owner;
 import com.tallerwebi.user.User;
 import com.tallerwebi.shared.MaskingUtils;
+import com.tallerwebi.shared.exception.UnauthenticatedException;
 import com.tallerwebi.user.UserRepository;
 import com.tallerwebi.user.dto.UserResponseDTO;
 import jakarta.annotation.PostConstruct;
@@ -60,6 +61,7 @@ public class AuthServiceCognitoImpl implements AuthService {
     @Value("${cloud.aws.credentials.secret-key:${aws.secret-access-key:${AWS_SECRET_ACCESS_KEY:}}}")
     private String secretAccessKey;
 
+    @Autowired(required = false)
     private CognitoIdentityProviderClient cognitoClient;
 
     public AuthServiceCognitoImpl() {
@@ -75,6 +77,10 @@ public class AuthServiceCognitoImpl implements AuthService {
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.awsRegion = awsRegion;
+    }
+
+    public void setCognitoClient(CognitoIdentityProviderClient cognitoClient) {
+        this.cognitoClient = cognitoClient;
     }
 
     public void setUserRepository(UserRepository userRepository) {
@@ -244,11 +250,13 @@ public class AuthServiceCognitoImpl implements AuthService {
                 throw e;
             }
         } catch (NotAuthorizedException | UserNotFoundException e) {
-            throw new RuntimeException("Invalid username or password.", e);
+            throw new UnauthenticatedException("Invalid username or password.");
         } catch (CognitoIdentityProviderException e) {
             String errorMsg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
-            if (errorMsg != null && (errorMsg.contains("Incorrect username or password") || errorMsg.contains("User does not exist") || errorMsg.contains("NotAuthorized"))) {
-                throw new RuntimeException("Invalid username or password.", e);
+            if (errorMsg != null && (errorMsg.contains("Incorrect username or password")
+                    || errorMsg.contains("User does not exist")
+                    || errorMsg.contains("NotAuthorized"))) {
+                throw new UnauthenticatedException("Invalid username or password.");
             }
             throw new RuntimeException("Cognito authentication error (InitiateAuth): " + errorMsg, e);
         }
@@ -268,6 +276,12 @@ public class AuthServiceCognitoImpl implements AuthService {
                     .build();
 
             cognitoClient.confirmSignUp(confirmRequest);
+        } catch (CodeMismatchException e) {
+            throw new IllegalArgumentException("El código de verificación proporcionado es incorrecto.", e);
+        } catch (ExpiredCodeException e) {
+            throw new IllegalArgumentException("El código de verificación ha expirado.", e);
+        } catch (InvalidPasswordException e) {
+            throw new IllegalArgumentException("La contraseña no cumple con las políticas de seguridad requeridas.", e);
         } catch (CognitoIdentityProviderException e) {
             throw new RuntimeException("Error verifying account in Cognito: " + e.awsErrorDetails().errorMessage(), e);
         }
@@ -286,6 +300,12 @@ public class AuthServiceCognitoImpl implements AuthService {
                     .build();
 
             cognitoClient.resendConfirmationCode(resendRequest);
+        } catch (CodeMismatchException e) {
+            throw new IllegalArgumentException("El código de verificación proporcionado es incorrecto.", e);
+        } catch (ExpiredCodeException e) {
+            throw new IllegalArgumentException("El código de verificación ha expirado.", e);
+        } catch (InvalidPasswordException e) {
+            throw new IllegalArgumentException("La contraseña no cumple con las políticas de seguridad requeridas.", e);
         } catch (CognitoIdentityProviderException e) {
             throw new RuntimeException("Error resending verification code: " + e.awsErrorDetails().errorMessage(), e);
         }
@@ -294,7 +314,7 @@ public class AuthServiceCognitoImpl implements AuthService {
     @Override
     public void changePassword(String accessToken, String currentPassword, String newPassword) {
         if (accessToken == null || accessToken.isBlank()) {
-            throw new RuntimeException("Access token is required to change password.");
+            throw new UnauthenticatedException("Access token is required to change password.");
         }
         try {
             ChangePasswordRequest request = ChangePasswordRequest.builder()
@@ -305,13 +325,13 @@ public class AuthServiceCognitoImpl implements AuthService {
 
             cognitoClient.changePassword(request);
         } catch (NotAuthorizedException e) {
-            throw new RuntimeException("The current password provided is incorrect.");
+            throw new UnauthenticatedException("The current password provided is incorrect.");
         } catch (InvalidPasswordException e) {
-            throw new RuntimeException("The new password does not meet required security policies.");
+            throw new IllegalArgumentException("The new password does not meet required security policies.", e);
         } catch (CognitoIdentityProviderException e) {
             String msg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
             if (msg != null && (msg.toLowerCase().contains("incorrect") || msg.toLowerCase().contains("password"))) {
-                throw new RuntimeException("The current password provided is incorrect.");
+                throw new UnauthenticatedException("The current password provided is incorrect.");
             }
             throw new RuntimeException("Error changing password: " + msg, e);
         }
@@ -355,11 +375,11 @@ public class AuthServiceCognitoImpl implements AuthService {
             cognitoClient.confirmForgotPassword(request);
             LOGGER.info("✅ Contraseña restablecida exitosamente en Cognito para: {}", MaskingUtils.maskEmail(cognitoUsername));
         } catch (CodeMismatchException e) {
-            throw new RuntimeException("El código de verificación proporcionado es incorrecto.", e);
+            throw new IllegalArgumentException("El código de verificación proporcionado es incorrecto.", e);
         } catch (ExpiredCodeException e) {
-            throw new RuntimeException("El código de verificación ha expirado.", e);
+            throw new IllegalArgumentException("El código de verificación ha expirado.", e);
         } catch (InvalidPasswordException e) {
-            throw new RuntimeException("La nueva contraseña no cumple con las políticas de seguridad requeridas.", e);
+            throw new IllegalArgumentException("La nueva contraseña no cumple con las políticas de seguridad requeridas.", e);
         } catch (UserNotFoundException e) {
             throw new RuntimeException("Usuario no encontrado en el proveedor de identidad.", e);
         } catch (CognitoIdentityProviderException e) {
@@ -371,7 +391,7 @@ public class AuthServiceCognitoImpl implements AuthService {
     @Override
     public void logout(String accessToken) {
         if (accessToken == null || accessToken.isBlank()) {
-            throw new RuntimeException("Access token is required to perform logout.");
+            throw new UnauthenticatedException("Access token is required to perform logout.");
         }
         try {
             GlobalSignOutRequest request = GlobalSignOutRequest.builder()
@@ -380,10 +400,38 @@ public class AuthServiceCognitoImpl implements AuthService {
 
             cognitoClient.globalSignOut(request);
         } catch (NotAuthorizedException e) {
-            throw new RuntimeException("Session expired or invalid access token.", e);
+            throw new UnauthenticatedException("Session expired or invalid access token.");
         } catch (CognitoIdentityProviderException e) {
             String msg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
             throw new RuntimeException("Error during Global Sign-Out in Cognito: " + msg, e);
+        }
+    }
+
+    @Override
+    public void revokeAndDisableUser(String username, String email) {
+        String cognitoUsername = (username != null && !username.isBlank() && !username.contains("@"))
+                ? username.trim()
+                : (email != null && email.contains("@") ? email.trim().replace("@", "_at_") : email);
+        if (cognitoUsername == null || cognitoUsername.isBlank()) {
+            throw new IllegalArgumentException("Username or email is required to revoke Cognito account.");
+        }
+        try {
+            AdminUserGlobalSignOutRequest signOutRequest = AdminUserGlobalSignOutRequest.builder()
+                    .userPoolId(userPoolId)
+                    .username(cognitoUsername)
+                    .build();
+            cognitoClient.adminUserGlobalSignOut(signOutRequest);
+
+            AdminDisableUserRequest disableRequest = AdminDisableUserRequest.builder()
+                    .userPoolId(userPoolId)
+                    .username(cognitoUsername)
+                    .build();
+            cognitoClient.adminDisableUser(disableRequest);
+
+            LOGGER.info("Cuenta revocada y deshabilitada en Cognito para: {}", MaskingUtils.maskEmail(cognitoUsername));
+        } catch (CognitoIdentityProviderException e) {
+            String msg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
+            throw new RuntimeException("Error revoking and disabling user in Cognito: " + msg, e);
         }
     }
 
@@ -426,6 +474,9 @@ public class AuthServiceCognitoImpl implements AuthService {
         User user = userRepository.findByCognitoId(cognitoId);
         if (user == null) {
             user = userRepository.findByEmail(email);
+        }
+        if (user != null && Boolean.TRUE.equals(user.getDeleted())) {
+            throw new org.springframework.security.access.AccessDeniedException("Access denied: User account has been deleted.");
         }
 
         if (user == null) {

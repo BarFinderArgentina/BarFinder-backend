@@ -3,6 +3,7 @@ package com.tallerwebi.visit;
 import com.tallerwebi.branch.BranchRepository;
 import com.tallerwebi.branch.MenuItem;
 import com.tallerwebi.shared.exception.BranchMismatchException;
+import com.tallerwebi.shared.exception.ConflictException;
 import com.tallerwebi.shared.exception.DuplicateReviewException;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
 import com.tallerwebi.shared.exception.UnauthorizedVisitException;
@@ -96,7 +97,7 @@ public class ReviewServiceImpl implements ReviewService {
 
         // Paso 1: Estados de Visit que permiten Review (ACTIVE o COMPLETED)
         if (visit.getStatus() != VisitStatus.ACTIVE && visit.getStatus() != VisitStatus.COMPLETED) {
-            throw new IllegalStateException("Solo se pueden calificar visitas activas o completadas. Estado actual: " + visit.getStatus());
+            throw new ConflictException("Solo se pueden calificar visitas activas o completadas. Estado actual: " + visit.getStatus());
         }
 
         return visit;

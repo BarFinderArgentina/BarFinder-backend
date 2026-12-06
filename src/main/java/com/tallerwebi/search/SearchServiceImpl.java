@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -20,6 +22,7 @@ public class SearchServiceImpl implements SearchService {
 
     private final SearchRepository searchRepository;
     private final ReviewRepository reviewRepository;
+    private Clock clock = Clock.systemDefaultZone();
 
     @Value("${barfinder.search.score.mean-weight:0.70}")
     private double meanWeight = 0.70;
@@ -46,6 +49,10 @@ public class SearchServiceImpl implements SearchService {
 
     public void setMinimumConfidenceVotes(double minimumConfidenceVotes) {
         this.minimumConfidenceVotes = minimumConfidenceVotes;
+    }
+
+    void setClock(Clock clock) {
+        this.clock = clock != null ? clock : Clock.systemDefaultZone();
     }
 
     @PostConstruct
@@ -92,9 +99,13 @@ public class SearchServiceImpl implements SearchService {
         // 3. Obtener el promedio global C de la plataforma para confidence scoring
         Double globalAvg = reviewRepository.getGlobalAverageRating();
 
-        // Agrupar items por Branch
+        // Agrupar items por Branch (filtrando solo menús vigentes en el horario actual)
+        LocalTime now = LocalTime.now(clock);
         Map<UUID, List<MenuItem>> itemsByBranch = candidateMenuItems.stream()
                 .filter(mi -> mi.getBranch() != null)
+                .filter(mi -> mi.getMenuSection() == null
+                        || mi.getMenuSection().getMenu() == null
+                        || mi.getMenuSection().getMenu().isAvailableAt(now))
                 .collect(Collectors.groupingBy(mi -> mi.getBranch().getId()));
 
         List<BranchSearchResultDTO> branchResults = new ArrayList<>();

@@ -5,6 +5,7 @@ import com.tallerwebi.branch.BranchRepository;
 import com.tallerwebi.reservation.Reservation;
 import com.tallerwebi.reservation.ReservationRepository;
 import com.tallerwebi.reservation.ReservationStatus;
+import com.tallerwebi.shared.exception.ConflictException;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
 import com.tallerwebi.shared.exception.UnauthenticatedException;
 import com.tallerwebi.shared.exception.UnauthorizedVisitException;
@@ -433,14 +434,29 @@ public class VisitServiceImplTest {
     }
 
     @Test
-    @DisplayName("completeVisit sobre visita ya COMPLETED lanza IllegalStateException")
-    public void testCompleteVisit_AlreadyCompleted_ThrowsException() {
+    @DisplayName("completeVisit sobre visita ya COMPLETED lanza ConflictException (409)")
+    public void testCompleteVisit_AlreadyCompleted_ThrowsConflictException() {
         visit.setStatus(VisitStatus.COMPLETED);
 
         when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
         when(visitRepositoryMock.findById(visitId)).thenReturn(visit);
 
-        assertThrows(IllegalStateException.class, () -> visitService.completeVisit(visitId, "cust@test.com"));
+        assertThrows(ConflictException.class, () -> visitService.completeVisit(visitId, "cust@test.com"));
+        verify(visitRepositoryMock, never()).update(any());
+    }
+
+    @Test
+    @DisplayName("completeVisit sobre visita CANCELLED o PENDING lanza ConflictException (409)")
+    public void testCompleteVisit_CancelledOrPending_ThrowsConflictException() {
+        when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
+        when(visitRepositoryMock.findById(visitId)).thenReturn(visit);
+
+        visit.setStatus(VisitStatus.CANCELLED);
+        assertThrows(ConflictException.class, () -> visitService.completeVisit(visitId, "cust@test.com"));
+
+        visit.setStatus(VisitStatus.PENDING);
+        assertThrows(ConflictException.class, () -> visitService.completeVisit(visitId, "cust@test.com"));
+
         verify(visitRepositoryMock, never()).update(any());
     }
 

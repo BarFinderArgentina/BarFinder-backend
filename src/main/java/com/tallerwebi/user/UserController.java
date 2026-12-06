@@ -47,4 +47,16 @@ public class UserController {
         UserResponseDTO updated = userService.updateProfile(email, data);
         return ResponseEntity.ok(updated);
     }
+
+    /**
+     * Logically deletes and anonymizes the account of the current authenticated user,
+     * applying role-specific business rules and revoking the identity in AWS Cognito.
+     */
+    @DeleteMapping("/me")
+    @PreAuthorize("hasAnyRole('CLIENTE', 'BAR', 'ENCARGADO')")
+    public ResponseEntity<Void> deleteMyAccount(@AuthenticationPrincipal Jwt jwt) {
+        String email = jwt != null ? jwt.getClaimAsString("email") : null;
+        userService.deleteCurrentUser(email);
+        return ResponseEntity.noContent().build();
+    }
 }

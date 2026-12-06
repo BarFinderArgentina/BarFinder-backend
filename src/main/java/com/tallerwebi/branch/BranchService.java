@@ -4,6 +4,8 @@ import com.tallerwebi.branch.dto.AssignManagerRequestDTO;
 import com.tallerwebi.branch.dto.BranchRequestDTO;
 import com.tallerwebi.branch.dto.BranchResponseDTO;
 import com.tallerwebi.branch.dto.PublicBranchResponseDTO;
+import com.tallerwebi.branch.dto.ScheduleResponseDTO;
+import com.tallerwebi.branch.dto.UpdateBranchSchedulesRequestDTO;
 
 import java.util.List;
 import java.util.UUID;
@@ -30,4 +32,15 @@ public interface BranchService {
     BranchResponseDTO assignManager(UUID id, AssignManagerRequestDTO request, String ownerEmail);
 
     void removeManager(UUID id, String ownerEmail);
+
+    /**
+     * Lists the opening schedules of a non-deleted branch ordered by dayOfWeek and openTime ascending.
+     */
+    List<ScheduleResponseDTO> getSchedules(UUID branchId);
+
+    /**
+     * Atomically replaces all weekly opening schedules of a branch after validating ownership/management
+     * and ensuring no zero-duration or overlapping slots (including overnight spillover) exist.
+     */
+    List<ScheduleResponseDTO> updateSchedules(UUID branchId, UpdateBranchSchedulesRequestDTO request);
 }

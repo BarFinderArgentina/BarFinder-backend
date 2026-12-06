@@ -92,6 +92,9 @@ public class SecurityConfig {
                     // Protected logout endpoint (requiere JWT autenticado de Cognito)
                     .requestMatchers("/api/v1/auth/logout").authenticated()
 
+                    // Protected change-password endpoint (requiere JWT autenticado de Cognito)
+                    .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/auth/change-password").authenticated()
+
                     // Public auth endpoints
                     .requestMatchers("/api/v1/auth/**").permitAll()
 
@@ -104,7 +107,8 @@ public class SecurityConfig {
                     .requestMatchers(
                             org.springframework.http.HttpMethod.GET,
                             "/api/v1/branches/*/menus",
-                            "/api/v1/branches/*/menus/*"
+                            "/api/v1/branches/*/menus/*",
+                            "/api/v1/branches/*/schedules"
                     ).permitAll()
 
                     // Public brand profile and public branch profile (single path segment, GET only).

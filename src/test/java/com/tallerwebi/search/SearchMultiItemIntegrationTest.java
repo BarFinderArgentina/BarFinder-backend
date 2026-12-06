@@ -10,6 +10,7 @@ import com.tallerwebi.search.dto.BranchSearchResultDTO;
 import com.tallerwebi.search.dto.SearchRequestDTO;
 import com.tallerwebi.search.dto.SearchResponseDTO;
 import com.tallerwebi.visit.ReviewRepositoryImpl;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,10 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -35,6 +40,12 @@ public class SearchMultiItemIntegrationTest {
 
     @Autowired
     private SearchService searchService;
+
+    @Autowired
+    private SearchRepositoryImpl searchRepositoryImpl;
+
+    @Autowired
+    private SearchServiceImpl searchServiceImpl;
 
     private Brand brandA;
     private Brand brandB;
@@ -58,6 +69,19 @@ public class SearchMultiItemIntegrationTest {
 
         branchC = Branch.builder().name("Branch C").brand(brandB).build();
         entityManager.persist(branchC);
+    }
+
+    @AfterEach
+    void tearDown() {
+        searchRepositoryImpl.setClock(Clock.systemDefaultZone());
+        searchServiceImpl.setClock(Clock.systemDefaultZone());
+    }
+
+    private void setFixedTime(LocalTime time) {
+        ZoneId zone = ZoneId.systemDefault();
+        Clock fixed = Clock.fixed(LocalDate.of(2026, 12, 6).atTime(time).atZone(zone).toInstant(), zone);
+        searchRepositoryImpl.setClock(fixed);
+        searchServiceImpl.setClock(fixed);
     }
 
     private Product createProduct(Brand brand, String name, ProductCategory cat, ProductType type) {
@@ -297,5 +321,101 @@ public class SearchMultiItemIntegrationTest {
         SearchResponseDTO response = searchService.search(new SearchRequestDTO(List.of("Mojito Cubano"), 0, 10));
         assertEquals(0, response.getTotalElements());
         assertTrue(response.getResults().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Horario de menú vigente: respeta franjas normales, trasnoche y menús sin horario")
+    void testMenuScheduleWindowFilteringInSearch() {
+        Product pAlways = createProduct(brandA, "Agua Mineral", ProductCategory.DRINK, ProductType.INDIVIDUAL);
+        Product pLunch = createProduct(brandA, "Milanesa Almuerzo", ProductCategory.FOOD, ProductType.INDIVIDUAL);
+        Product pNight = createProduct(brandA, "Trago Trasnoche", ProductCategory.COCKTAILS, ProductType.INDIVIDUAL);
+
+        // Menú siempre disponible (startTime/endTime nulos)
+        com.tallerwebi.branch.Menu alwaysMenu = com.tallerwebi.branch.Menu.builder()
+                .branch(branchA)
+                .name("Carta General")
+                .isActive(true)
+                .deleted(false)
+                .startTime(null)
+                .endTime(null)
+                .build();
+        com.tallerwebi.branch.MenuSection secAlways = com.tallerwebi.branch.MenuSection.builder()
+                .menu(alwaysMenu)
+                .name("Bebidas")
+                .build();
+        entityManager.persist(MenuItem.builder()
+                .menuSection(secAlways)
+                .product(pAlways)
+                .price(2000.0)
+                .active(true)
+                .available(true)
+                .outOfStock(false)
+                .build());
+
+        // Menú franja normal: 12:00 a 15:00
+        com.tallerwebi.branch.Menu lunchMenu = com.tallerwebi.branch.Menu.builder()
+                .branch(branchA)
+                .name("Menú Almuerzo")
+                .isActive(true)
+                .deleted(false)
+                .startTime(LocalTime.of(12, 0))
+                .endTime(LocalTime.of(15, 0))
+                .build();
+        com.tallerwebi.branch.MenuSection secLunch = com.tallerwebi.branch.MenuSection.builder()
+                .menu(lunchMenu)
+                .name("Platos")
+                .build();
+        entityManager.persist(MenuItem.builder()
+                .menuSection(secLunch)
+                .product(pLunch)
+                .price(9500.0)
+                .active(true)
+                .available(true)
+                .outOfStock(false)
+                .build());
+
+        // Menú trasnoche: 22:00 a 03:00
+        com.tallerwebi.branch.Menu nightMenu = com.tallerwebi.branch.Menu.builder()
+                .branch(branchA)
+                .name("Menú Trasnoche")
+                .isActive(true)
+                .deleted(false)
+                .startTime(LocalTime.of(22, 0))
+                .endTime(LocalTime.of(3, 0))
+                .build();
+        com.tallerwebi.branch.MenuSection secNight = com.tallerwebi.branch.MenuSection.builder()
+                .menu(nightMenu)
+                .name("Tragos")
+                .build();
+        entityManager.persist(MenuItem.builder()
+                .menuSection(secNight)
+                .product(pNight)
+                .price(7000.0)
+                .active(true)
+                .available(true)
+                .outOfStock(false)
+                .build());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // A las 13:30: Agua Mineral OK, Milanesa Almuerzo OK, Trago Trasnoche excluido
+        setFixedTime(LocalTime.of(13, 30));
+        assertEquals(1, searchService.search(new SearchRequestDTO(List.of("Agua Mineral"), 0, 10)).getTotalElements());
+        assertEquals(1, searchService.search(new SearchRequestDTO(List.of("Milanesa Almuerzo"), 0, 10)).getTotalElements());
+        assertEquals(0, searchService.search(new SearchRequestDTO(List.of("Trago Trasnoche"), 0, 10)).getTotalElements());
+
+        // A las 16:00: Milanesa Almuerzo excluido, Agua Mineral OK
+        setFixedTime(LocalTime.of(16, 0));
+        assertEquals(1, searchService.search(new SearchRequestDTO(List.of("Agua Mineral"), 0, 10)).getTotalElements());
+        assertEquals(0, searchService.search(new SearchRequestDTO(List.of("Milanesa Almuerzo"), 0, 10)).getTotalElements());
+
+        // A las 23:30 (antes de medianoche): Trago Trasnoche OK
+        setFixedTime(LocalTime.of(23, 30));
+        assertEquals(1, searchService.search(new SearchRequestDTO(List.of("Trago Trasnoche"), 0, 10)).getTotalElements());
+
+        // A las 01:30 (después de medianoche): Trago Trasnoche OK
+        setFixedTime(LocalTime.of(1, 30));
+        assertEquals(1, searchService.search(new SearchRequestDTO(List.of("Trago Trasnoche"), 0, 10)).getTotalElements());
     }
 }

@@ -1,11 +1,13 @@
 package com.tallerwebi.branch;
 
 import com.tallerwebi.brand.Brand;
+import com.tallerwebi.shared.Schedule;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -92,5 +94,32 @@ public class BranchRepositoryImpl implements BranchRepository {
                 .setParameter("qrToken", qrToken)
                 .getResultList();
         return list.isEmpty() ? null : list.get(0);
+    }
+
+    @Override
+    public List<Schedule> findSchedulesByBranch(Branch branch) {
+        if (branch == null) {
+            return new ArrayList<>();
+        }
+        return entityManager.createQuery(
+                "SELECT s FROM Schedule s WHERE s.branch = :branch", Schedule.class)
+                .setParameter("branch", branch)
+                .getResultList();
+    }
+
+    @Override
+    public Schedule saveSchedule(Schedule schedule) {
+        entityManager.persist(schedule);
+        return schedule;
+    }
+
+    @Override
+    public void deleteSchedulesByBranch(Branch branch) {
+        if (branch == null) {
+            return;
+        }
+        entityManager.createQuery("DELETE FROM Schedule s WHERE s.branch = :branch")
+                .setParameter("branch", branch)
+                .executeUpdate();
     }
 }

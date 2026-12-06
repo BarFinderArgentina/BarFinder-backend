@@ -4,6 +4,8 @@ import com.tallerwebi.branch.dto.AssignManagerRequestDTO;
 import com.tallerwebi.branch.dto.BranchRequestDTO;
 import com.tallerwebi.branch.dto.BranchResponseDTO;
 import com.tallerwebi.branch.dto.PublicBranchResponseDTO;
+import com.tallerwebi.branch.dto.ScheduleResponseDTO;
+import com.tallerwebi.branch.dto.UpdateBranchSchedulesRequestDTO;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -91,5 +93,18 @@ public class BranchController {
         String email = jwt != null ? jwt.getClaimAsString("email") : null;
         branchService.removeManager(id, email);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{branchId}/schedules")
+    public ResponseEntity<List<ScheduleResponseDTO>> getSchedules(@PathVariable UUID branchId) {
+        return ResponseEntity.ok(branchService.getSchedules(branchId));
+    }
+
+    @PutMapping("/{branchId}/schedules")
+    @PreAuthorize("hasAnyRole('BAR', 'ENCARGADO')")
+    public ResponseEntity<List<ScheduleResponseDTO>> updateSchedules(
+            @PathVariable UUID branchId,
+            @Valid @RequestBody UpdateBranchSchedulesRequestDTO request) {
+        return ResponseEntity.ok(branchService.updateSchedules(branchId, request));
     }
 }

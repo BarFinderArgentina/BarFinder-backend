@@ -1,5 +1,6 @@
 package com.tallerwebi.branch.dto;
 
+import com.tallerwebi.branch.EstablishmentType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -10,6 +11,8 @@ public class BranchRequestDTO {
 
     @NotBlank(message = "El nombre de la sucursal es obligatorio")
     private String name;
+
+    private EstablishmentType establishmentType;
 
     @NotNull(message = "La capacidad es obligatoria")
     @Positive(message = "La capacidad debe ser mayor a cero")
@@ -34,6 +37,9 @@ public class BranchRequestDTO {
     public void setName(String name) { this.name = name; }
     public String getNombre() { return name; }
     public void setNombre(String name) { this.name = name; }
+
+    public EstablishmentType getEstablishmentType() { return establishmentType; }
+    public void setEstablishmentType(EstablishmentType establishmentType) { this.establishmentType = establishmentType; }
 
     public Long getCapacity() { return capacity; }
     public void setCapacity(Long capacity) { this.capacity = capacity; }

@@ -17,5 +17,6 @@ public interface AuthService {
     void forgotPassword(String email);
     void confirmForgotPassword(String email, String code, String newPassword);
     void logout(String accessToken);
+    void revokeAndDisableUser(String username, String email);
     UserResponseDTO syncFederatedUser();
 }

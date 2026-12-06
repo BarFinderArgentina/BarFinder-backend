@@ -211,16 +211,16 @@ public class ReservationServiceImplTest {
     // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     @Test
-    @DisplayName("TransiciÃ³n PENDING -> CONFIRMED es vÃ¡lida")
+    @DisplayName("Transición PENDING -> CONFIRMED es válida para Owner")
     public void testUpdateStatus_PendingToConfirmed_Success() {
         reservation.setStatus(ReservationStatus.PENDING);
 
-        when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
+        when(userRepositoryMock.findByEmail("owner@test.com")).thenReturn(branch.getBrand().getOwner());
         when(reservationRepositoryMock.findById(reservationId)).thenReturn(reservation);
         when(reservationRepositoryMock.update(any(Reservation.class))).thenReturn(reservation);
 
         ReservationResponseDTO updated = reservationService.updateReservationStatus(
-                reservationId, ReservationStatus.CONFIRMED, "cust@test.com");
+                reservationId, ReservationStatus.CONFIRMED, "owner@test.com");
 
         assertNotNull(updated);
         assertEquals(ReservationStatus.CONFIRMED, updated.getStatus());
@@ -228,7 +228,59 @@ public class ReservationServiceImplTest {
     }
 
     @Test
-    @DisplayName("TransiciÃ³n PENDING -> CANCELLED es vÃ¡lida")
+    @DisplayName("Transición PENDING -> CONFIRMED por Customer lanza AccessDeniedException (403)")
+    public void testUpdateStatus_CustomerConfirmThrowsAccessDenied() {
+        reservation.setStatus(ReservationStatus.PENDING);
+
+        when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
+        when(reservationRepositoryMock.findById(reservationId)).thenReturn(reservation);
+
+        assertThrows(AccessDeniedException.class, () ->
+                reservationService.updateReservationStatus(reservationId, ReservationStatus.CONFIRMED, "cust@test.com"));
+        verify(reservationRepositoryMock, never()).update(any());
+    }
+
+    @Test
+    @DisplayName("Transición CONFIRMED -> COMPLETED por Customer lanza AccessDeniedException (403)")
+    public void testUpdateStatus_CustomerCompleteThrowsAccessDenied() {
+        reservation.setStatus(ReservationStatus.CONFIRMED);
+
+        when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
+        when(reservationRepositoryMock.findById(reservationId)).thenReturn(reservation);
+
+        assertThrows(AccessDeniedException.class, () ->
+                reservationService.updateReservationStatus(reservationId, ReservationStatus.COMPLETED, "cust@test.com"));
+        verify(reservationRepositoryMock, never()).update(any());
+    }
+
+    @Test
+    @DisplayName("Manager asignado puede transicionar PENDING -> CONFIRMED -> COMPLETED y CANCELLED")
+    public void testUpdateStatus_ManagerCanConfirmCompleteAndCancel() {
+        Manager manager = new Manager();
+        manager.setEmail("manager@test.com");
+        branch.setManager(manager);
+
+        when(userRepositoryMock.findByEmail("manager@test.com")).thenReturn(manager);
+        when(reservationRepositoryMock.findById(reservationId)).thenReturn(reservation);
+        when(reservationRepositoryMock.update(any(Reservation.class))).thenReturn(reservation);
+
+        reservation.setStatus(ReservationStatus.PENDING);
+        ReservationResponseDTO confirmed = reservationService.updateReservationStatus(
+                reservationId, ReservationStatus.CONFIRMED, "manager@test.com");
+        assertEquals(ReservationStatus.CONFIRMED, confirmed.getStatus());
+
+        ReservationResponseDTO completed = reservationService.updateReservationStatus(
+                reservationId, ReservationStatus.COMPLETED, "manager@test.com");
+        assertEquals(ReservationStatus.COMPLETED, completed.getStatus());
+
+        reservation.setStatus(ReservationStatus.PENDING);
+        ReservationResponseDTO cancelled = reservationService.updateReservationStatus(
+                reservationId, ReservationStatus.CANCELLED, "manager@test.com");
+        assertEquals(ReservationStatus.CANCELLED, cancelled.getStatus());
+    }
+
+    @Test
+    @DisplayName("Transición PENDING -> CANCELLED es válida")
     public void testUpdateStatus_PendingToCancelled_Success() {
         reservation.setStatus(ReservationStatus.PENDING);
 
@@ -244,7 +296,7 @@ public class ReservationServiceImplTest {
     }
 
     @Test
-    @DisplayName("TransiciÃ³n CONFIRMED -> CANCELLED es vÃ¡lida")
+    @DisplayName("Transición CONFIRMED -> CANCELLED es válida")
     public void testUpdateStatus_ConfirmedToCancelled_Success() {
         reservation.setStatus(ReservationStatus.CONFIRMED);
 
@@ -260,31 +312,31 @@ public class ReservationServiceImplTest {
     }
 
     @Test
-    @DisplayName("TransiciÃ³n CONFIRMED -> COMPLETED es vÃ¡lida")
+    @DisplayName("Transición CONFIRMED -> COMPLETED es válida para Owner")
     public void testUpdateStatus_ConfirmedToCompleted_Success() {
         reservation.setStatus(ReservationStatus.CONFIRMED);
 
-        when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
+        when(userRepositoryMock.findByEmail("owner@test.com")).thenReturn(branch.getBrand().getOwner());
         when(reservationRepositoryMock.findById(reservationId)).thenReturn(reservation);
         when(reservationRepositoryMock.update(any(Reservation.class))).thenReturn(reservation);
 
         ReservationResponseDTO updated = reservationService.updateReservationStatus(
-                reservationId, ReservationStatus.COMPLETED, "cust@test.com");
+                reservationId, ReservationStatus.COMPLETED, "owner@test.com");
 
         assertNotNull(updated);
         assertEquals(ReservationStatus.COMPLETED, updated.getStatus());
     }
 
     @Test
-    @DisplayName("TransiciÃ³n desde CANCELLED (terminal) debe ser rechazada")
+    @DisplayName("Transición desde CANCELLED (terminal) debe ser rechazada")
     public void testUpdateStatus_FromCancelled_ThrowsException() {
         reservation.setStatus(ReservationStatus.CANCELLED);
 
-        when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
+        when(userRepositoryMock.findByEmail("owner@test.com")).thenReturn(branch.getBrand().getOwner());
         when(reservationRepositoryMock.findById(reservationId)).thenReturn(reservation);
 
         assertThrows(IllegalArgumentException.class, () ->
-                reservationService.updateReservationStatus(reservationId, ReservationStatus.CONFIRMED, "cust@test.com"));
+                reservationService.updateReservationStatus(reservationId, ReservationStatus.CONFIRMED, "owner@test.com"));
         verify(reservationRepositoryMock, never()).update(any());
     }
 

@@ -5,6 +5,7 @@ import com.tallerwebi.branch.BranchRepository;
 import com.tallerwebi.branch.MenuItem;
 import com.tallerwebi.product.Product;
 import com.tallerwebi.shared.exception.BranchMismatchException;
+import com.tallerwebi.shared.exception.ConflictException;
 import com.tallerwebi.shared.exception.DuplicateReviewException;
 import com.tallerwebi.shared.exception.ResourceNotFoundException;
 import com.tallerwebi.shared.exception.UnauthorizedVisitException;
@@ -462,8 +463,8 @@ public class ReviewServiceImplTest {
     }
 
     @Test
-    @DisplayName("Crear review sobre Visit PENDING es rechazado con IllegalStateException")
-    void testCreateReview_VisitPending_ThrowsIllegalStateException() {
+    @DisplayName("Crear review sobre Visit PENDING es rechazado con ConflictException (409)")
+    void testCreateReview_VisitPending_ThrowsConflictException() {
         visit.setStatus(VisitStatus.PENDING);
         CreateReviewRequestDTO request = CreateReviewRequestDTO.builder()
                 .visitId(visitId)
@@ -474,13 +475,13 @@ public class ReviewServiceImplTest {
         when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
         when(visitRepositoryMock.findById(visitId)).thenReturn(visit);
 
-        assertThrows(IllegalStateException.class, () -> reviewService.createReview(request, "cust@test.com"));
+        assertThrows(ConflictException.class, () -> reviewService.createReview(request, "cust@test.com"));
         verify(reviewRepositoryMock, never()).save(any());
     }
 
     @Test
-    @DisplayName("Crear review sobre Visit CANCELLED es rechazado con IllegalStateException")
-    void testCreateReview_VisitCancelled_ThrowsIllegalStateException() {
+    @DisplayName("Crear review sobre Visit CANCELLED es rechazado con ConflictException (409)")
+    void testCreateReview_VisitCancelled_ThrowsConflictException() {
         visit.setStatus(VisitStatus.CANCELLED);
         CreateReviewRequestDTO request = CreateReviewRequestDTO.builder()
                 .visitId(visitId)
@@ -491,7 +492,32 @@ public class ReviewServiceImplTest {
         when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
         when(visitRepositoryMock.findById(visitId)).thenReturn(visit);
 
-        assertThrows(IllegalStateException.class, () -> reviewService.createReview(request, "cust@test.com"));
+        assertThrows(ConflictException.class, () -> reviewService.createReview(request, "cust@test.com"));
+        verify(reviewRepositoryMock, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Batch sobre Visit PENDING o CANCELLED es rechazado con ConflictException (409)")
+    void testCreateReviewsBatch_VisitPendingOrCancelled_ThrowsConflictException() {
+        com.tallerwebi.visit.dto.CreateReviewBatchRequestDTO request = com.tallerwebi.visit.dto.CreateReviewBatchRequestDTO.builder()
+                .visitId(visitId)
+                .reviews(List.of(
+                        com.tallerwebi.visit.dto.CreateMenuItemReviewDTO.builder()
+                                .menuItemId(menuItemId)
+                                .rating(5)
+                                .build()
+                ))
+                .build();
+
+        when(userRepositoryMock.findByEmail("cust@test.com")).thenReturn(customer);
+        when(visitRepositoryMock.findById(visitId)).thenReturn(visit);
+
+        visit.setStatus(VisitStatus.PENDING);
+        assertThrows(ConflictException.class, () -> reviewService.createReviewsBatch(request, "cust@test.com"));
+
+        visit.setStatus(VisitStatus.CANCELLED);
+        assertThrows(ConflictException.class, () -> reviewService.createReviewsBatch(request, "cust@test.com"));
+
         verify(reviewRepositoryMock, never()).save(any());
     }
 

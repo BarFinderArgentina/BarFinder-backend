@@ -27,7 +27,7 @@ public class UserRepositoryImpl implements UserRepository {
     @Override
     public User findByEmail(String email) {
         try {
-            return entityManager.createQuery("FROM User WHERE email = :email", User.class)
+            return entityManager.createQuery("FROM User WHERE email = :email AND deleted = false", User.class)
                     .setParameter("email", email)
                     .getSingleResult();
         } catch (NoResultException e) {
@@ -38,7 +38,7 @@ public class UserRepositoryImpl implements UserRepository {
     @Override
     public User findByUsername(String username) {
         try {
-            return entityManager.createQuery("FROM User WHERE username = :username", User.class)
+            return entityManager.createQuery("FROM User WHERE username = :username AND deleted = false", User.class)
                     .setParameter("username", username)
                     .getSingleResult();
         } catch (NoResultException e) {

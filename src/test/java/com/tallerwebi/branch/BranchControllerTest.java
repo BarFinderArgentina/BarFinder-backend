@@ -221,4 +221,97 @@ public class BranchControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("Conflict"));
     }
+
+    @Test
+    @DisplayName("GET /api/v1/branches/{branchId}/schedules retorna 200 OK con lista ordenada")
+    public void testGetSchedulesSuccess() throws Exception {
+        UUID branchId = UUID.randomUUID();
+        com.tallerwebi.branch.dto.ScheduleResponseDTO slot = com.tallerwebi.branch.dto.ScheduleResponseDTO.builder()
+                .id(UUID.randomUUID())
+                .branchId(branchId)
+                .dayOfWeek(java.time.DayOfWeek.FRIDAY)
+                .openTime(java.time.LocalTime.of(18, 0))
+                .closeTime(java.time.LocalTime.of(3, 0))
+                .build();
+
+        when(branchServiceMock.getSchedules(branchId)).thenReturn(List.of(slot));
+
+        mockMvc.perform(get("/api/v1/branches/{branchId}/schedules", branchId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].dayOfWeek").value("FRIDAY"))
+                .andExpect(jsonPath("$[0].openTime").value("18:00:00"))
+                .andExpect(jsonPath("$[0].closeTime").value("03:00:00"));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/branches/{branchId}/schedules de sucursal eliminada retorna 404")
+    public void testGetSchedulesNotFound() throws Exception {
+        UUID branchId = UUID.randomUUID();
+        when(branchServiceMock.getSchedules(branchId))
+                .thenThrow(new com.tallerwebi.shared.exception.ResourceNotFoundException("Branch not found"));
+
+        mockMvc.perform(get("/api/v1/branches/{branchId}/schedules", branchId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    @DisplayName("PUT /api/v1/branches/{branchId}/schedules tiene @PreAuthorize('hasAnyRole(\\'BAR\\', \\'ENCARGADO\\')') y retorna 200")
+    public void testUpdateSchedulesSuccess() throws Exception {
+        Method method = BranchController.class.getMethod("updateSchedules", UUID.class, com.tallerwebi.branch.dto.UpdateBranchSchedulesRequestDTO.class);
+        PreAuthorize preAuth = method.getAnnotation(PreAuthorize.class);
+        assertNotNull(preAuth);
+        assertEquals("hasAnyRole('BAR', 'ENCARGADO')", preAuth.value());
+
+        UUID branchId = UUID.randomUUID();
+        com.tallerwebi.branch.dto.ScheduleResponseDTO slot = com.tallerwebi.branch.dto.ScheduleResponseDTO.builder()
+                .id(UUID.randomUUID())
+                .branchId(branchId)
+                .dayOfWeek(java.time.DayOfWeek.FRIDAY)
+                .openTime(java.time.LocalTime.of(18, 0))
+                .closeTime(java.time.LocalTime.of(3, 0))
+                .build();
+
+        when(branchServiceMock.updateSchedules(eq(branchId), any())).thenReturn(List.of(slot));
+
+        String json = "{\"schedules\":[{\"dayOfWeek\":\"FRIDAY\",\"openTime\":\"18:00\",\"closeTime\":\"03:00\"}]}";
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/branches/{branchId}/schedules", branchId)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].dayOfWeek").value("FRIDAY"));
+    }
+
+    @Test
+    @DisplayName("PUT /api/v1/branches/{branchId}/schedules con solapamiento o datos invalidos retorna 400 BAD REQUEST")
+    public void testUpdateSchedulesBadRequest() throws Exception {
+        UUID branchId = UUID.randomUUID();
+        when(branchServiceMock.updateSchedules(eq(branchId), any()))
+                .thenThrow(new IllegalArgumentException("Schedule slots cannot overlap."));
+
+        String json = "{\"schedules\":[{\"dayOfWeek\":\"FRIDAY\",\"openTime\":\"18:00\",\"closeTime\":\"23:00\"}]}";
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/branches/{branchId}/schedules", branchId)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    @DisplayName("PUT /api/v1/branches/{branchId}/schedules Anti-IDOR retorna 403 FORBIDDEN")
+    public void testUpdateSchedulesAccessDenied() throws Exception {
+        UUID branchId = UUID.randomUUID();
+        when(branchServiceMock.updateSchedules(eq(branchId), any()))
+                .thenThrow(new AccessDeniedException("Access denied: you do not manage this branch."));
+
+        String json = "{\"schedules\":[]}";
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/branches/{branchId}/schedules", branchId)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+    }
 }

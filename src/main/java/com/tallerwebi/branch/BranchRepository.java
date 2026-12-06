@@ -1,6 +1,7 @@
 package com.tallerwebi.branch;
 
 import com.tallerwebi.brand.Brand;
+import com.tallerwebi.shared.Schedule;
 
 import java.util.List;
 import java.util.UUID;
@@ -27,4 +28,8 @@ public interface BranchRepository {
     MenuItem findMenuItemByIdWithLock(UUID id);
     MenuItem updateMenuItem(MenuItem menuItem);
     Branch findByQrToken(String qrToken);
+
+    List<Schedule> findSchedulesByBranch(Branch branch);
+    Schedule saveSchedule(Schedule schedule);
+    void deleteSchedulesByBranch(Branch branch);
 }

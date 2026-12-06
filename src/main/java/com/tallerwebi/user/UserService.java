@@ -24,4 +24,6 @@ public interface UserService {
     UserResponseDTO getProfileByEmail(String email);
 
     UserResponseDTO updateProfile(String email, UpdateProfileRequestDTO data);
+
+    void deleteCurrentUser(String email);
 }
