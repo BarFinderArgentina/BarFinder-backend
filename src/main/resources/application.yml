@@ -1,11 +1,22 @@
+server:
+  forward-headers-strategy: framework
+
 spring:
   application:
     name: BarFinder
+  servlet:
+    multipart:
+      enabled: false
   # El perfil activo se puede sobreescribir con la variable de entorno:
   # SPRING_PROFILES_ACTIVE=prod
   # Por defecto se usa el perfil "local" (Docker + PostgreSQL local)
   profiles:
     active: local
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
   security:
     oauth2:
       resourceserver:
@@ -14,7 +25,7 @@ spring:
           jwk-set-uri: https://cognito-idp.${AWS_REGION:us-east-2}.amazonaws.com/${AWS_COGNITO_USER_POOL_ID:us-east-2_VC8Y8bmH6}/.well-known/jwks.json
 
 cors:
-  allowed-origins: "http://localhost:3000,http://localhost:5173"
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
 
 aws:
   region: ${AWS_REGION:us-east-2}
@@ -23,4 +34,20 @@ aws:
   cognito:
     user-pool-id: ${AWS_COGNITO_USER_POOL_ID:us-east-2_VC8Y8bmH6}
     client-id: ${AWS_COGNITO_CLIENT_ID:2khbg32qg25k008sjd0lavj9dc}
-    client-secret: ${AWS_COGNITO_CLIENT_SECRET:ae097el5itab5gf8t699qhqk7dj80t3ur3qgi23tct4gsjkh061}
+    client-secret: ${AWS_COGNITO_CLIENT_SECRET:}
+
+cloud:
+  aws:
+    region:
+      static: ${AWS_REGION:us-east-2}
+    credentials:
+      access-key: ${AWS_ACCESS_KEY_ID:}
+      secret-key: ${AWS_SECRET_ACCESS_KEY:}
+
+barfinder:
+  ratings:
+    minimum-confidence-votes: ${BARFINDER_RATINGS_MINIMUM_CONFIDENCE_VOTES:15}
+  search:
+    score:
+      mean-weight: ${BARFINDER_SEARCH_SCORE_MEAN_WEIGHT:0.70}
+      weakest-item-weight: ${BARFINDER_SEARCH_SCORE_WEAKEST_ITEM_WEIGHT:0.30}

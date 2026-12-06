@@ -1,0 +1,22 @@
+$kind: http-request
+description: ""
+url: http://localhost:8080/api/v1/auth/register/customer
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Sofía Cliente Hacker\",\r
+
+    \  \"username\": \"sofia_hacker\",\r
+
+    \  \"email\": \"domine.yaninaelizabeth@gmail.com\",\r
+
+    \  \"password\": \"Password123!\",\r
+
+    \  \"phone\": \"+5491166667777\",\r
+
+    \  \"birthDate\": \"1999-12-31\"\r
+
+    }"
+order: 4000

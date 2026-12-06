@@ -1,6 +1,7 @@
 package com.tallerwebi.product;
 
 import com.tallerwebi.brand.Brand;
+import com.tallerwebi.branch.MenuItem;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
@@ -21,14 +22,30 @@ public class ProductRepositoryImpl implements ProductRepository {
     }
 
     @Override
+    public Product update(Product product) {
+        return entityManager.merge(product);
+    }
+
+    @Override
     public Product findById(UUID id) {
-        return entityManager.find(Product.class, id);
+        Product product = entityManager.find(Product.class, id);
+        if (product != null && Boolean.TRUE.equals(product.getDeleted())) {
+            return null;
+        }
+        return product;
     }
 
     @Override
     public List<Product> findByBrand(Brand brand) {
-        return entityManager.createQuery("SELECT p FROM Product p WHERE p.brand = :brand", Product.class)
+        return entityManager.createQuery("SELECT p FROM Product p WHERE p.brand = :brand AND p.deleted = false", Product.class)
                 .setParameter("brand", brand)
+                .getResultList();
+    }
+
+    @Override
+    public List<MenuItem> findMenuItemsByProduct(Product product) {
+        return entityManager.createQuery("SELECT mi FROM MenuItem mi WHERE mi.product = :product", MenuItem.class)
+                .setParameter("product", product)
                 .getResultList();
     }
 }

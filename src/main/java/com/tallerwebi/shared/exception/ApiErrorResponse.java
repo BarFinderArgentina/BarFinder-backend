@@ -1,8 +1,10 @@
 package com.tallerwebi.shared.exception;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * DTO estándar para formatear las respuestas de error en la API REST.
@@ -17,6 +19,9 @@ public class ApiErrorResponse {
     private String message;
     private String path;
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Map<String, String> fieldErrors;
+
     public ApiErrorResponse() {
         this.timestamp = LocalDateTime.now();
     }
@@ -27,6 +32,11 @@ public class ApiErrorResponse {
         this.error = error;
         this.message = message;
         this.path = path;
+    }
+
+    public ApiErrorResponse(int status, String error, String message, String path, Map<String, String> fieldErrors) {
+        this(status, error, message, path);
+        this.fieldErrors = fieldErrors;
     }
 
     public LocalDateTime getTimestamp() {
@@ -67,5 +77,13 @@ public class ApiErrorResponse {
 
     public void setPath(String path) {
         this.path = path;
+    }
+
+    public Map<String, String> getFieldErrors() {
+        return fieldErrors;
+    }
+
+    public void setFieldErrors(Map<String, String> fieldErrors) {
+        this.fieldErrors = fieldErrors;
     }
 }

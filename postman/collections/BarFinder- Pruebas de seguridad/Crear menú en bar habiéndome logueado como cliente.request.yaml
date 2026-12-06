@@ -1,0 +1,22 @@
+$kind: http-request
+description: ""
+url: http://localhost:8080/api/v1/branches/10000000-0000-0000-0000-000000000001/menus
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Carta Hackeada por Cliente\",\r
+
+    \  \"isActive\": true,\r
+
+    \  \"startTime\": \"20:00:00\",\r
+
+    \  \"endTime\": \"03:00:00\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: eyJraWQiOiIrOVJ4Uk40WitNL0tHVmc3SWtLWUg2aUlQSVZyRmVLVVRKUUdXUUtjVUFzPSIsImFsZyI6IlJTMjU2In0.eyJzdWIiOiJmMTBiZjU3MC0wMDYxLTcwYTEtMzQ2MC0xZjhjYzk2ZWFkZjYiLCJjb2duaXRvOmdyb3VwcyI6WyJST0xFX0NMSUVOVEUiXSwiZW1haWxfdmVyaWZpZWQiOnRydWUsImFtciI6WyJwd2QiXSwiaXNzIjoiaHR0cHM6Ly9jb2duaXRvLWlkcC51cy1lYXN0LTIuYW1hem9uYXdzLmNvbS91cy1lYXN0LTJfVkM4WThibUg2IiwiY29nbml0bzp1c2VybmFtZSI6InNvZmlhX2hhY2tlciIsIm9yaWdpbl9qdGkiOiI2NzA3MTg5Ny1iMDU4LTRmNTgtYjJjNy1kOTAzMDM4YjI5YTciLCJhdWQiOiIya2hiZzMycWcyNWswMDhzamQwbGF2ajlkYyIsImFjciI6InVybjpjb2duaXRvOmxvYToxIiwiZXZlbnRfaWQiOiIyYjg2Y2YwNi1hYWU3LTQ2ZWItYWQzZi1hNDdkMWNkMWMxNDMiLCJ0b2tlbl91c2UiOiJpZCIsImF1dGhfdGltZSI6MTc5NDc2NjkxNiwibmFtZSI6IlNvZsOtYSBDbGllbnRlIEhhY2tlciIsImV4cCI6MTc5NDc3MDUxNiwiaWF0IjoxNzk0NzY2OTE2LCJqdGkiOiJjOTZhNmU4NC02YmZkLTQzZjktYmNkMC03NGJjZGVjODBiNTEiLCJlbWFpbCI6ImRvbWluZS55YW5pbmFlbGl6YWJldGhAZ21haWwuY29tIn0.UjQmpxqW60a9_4M9WECut0TKkOjmbSmCj-xOx8nD0xpeKWqVDrqfHd6smJOrswZ8gU0XrG_a-H4cajk73ftBB4jLf8Dk2ZS001EqxqKLYCRPcFzyzR44ZubmhlvsRN5kjYahXilVq51XDTMGt8MPgVIdN_W2QRY7zjo9_ZhuvtbB1q93wI1TbRG9qPXa_6xlayonXVG9ivZCzLSkBsf3gPysL3wYmnPscNH8cB6BBVJDjVQm6WF5NpH06zUtazsPcoKWdSRF_1JcktwUVfcu1-0e1lIgw-fbRClBjpe9Rz-Op8Sl7_Gt8kerXx8lsc6N0AInR3eylZ6LUPEb-CNmgQ
+order: 1000

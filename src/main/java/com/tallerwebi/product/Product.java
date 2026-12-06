@@ -22,6 +22,17 @@ public class Product {
     @Column(name = "name", nullable = false)
     private String name;
 
+    @Column(name = "normalized_name", nullable = false)
+    private String normalizedName;
+
+    @PrePersist
+    @PreUpdate
+    public void prePersistOrUpdate() {
+        if (this.normalizedName == null || this.normalizedName.isBlank()) {
+            this.normalizedName = com.tallerwebi.search.SearchNormalizer.normalize(this.name);
+        }
+    }
+
     @Column(name = "description")
     private String description;
 
@@ -35,6 +46,14 @@ public class Product {
     @Enumerated(EnumType.STRING)
     @Column(name = "type")
     private ProductType type;
+
+    /**
+     * Logical deletion flag. A deleted product is hidden from the catalog, menus and search,
+     * while historical reviews of its menu items are preserved.
+     */
+    @Column(name = "deleted", nullable = false, columnDefinition = "boolean default false")
+    @Builder.Default
+    private Boolean deleted = false;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "brand_id")

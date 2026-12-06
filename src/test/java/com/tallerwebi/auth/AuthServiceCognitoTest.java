@@ -1,5 +1,6 @@
 package com.tallerwebi.auth;
 
+import com.tallerwebi.shared.exception.UnauthenticatedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,7 +30,7 @@ public class AuthServiceCognitoTest {
 
     private final String userPoolId = "us-east-2_VC8Y8bmH6";
     private final String clientId = "2khbg32qg25k008sjd0lavj9dc";
-    private final String clientSecret = "ae097el5itab5gf8t699qhqk7dj80t3ur3qgi23tct4gsjkh061";
+    private final String clientSecret = "test-client-secret-not-real";
     private final String awsRegion = "us-east-2";
 
     @BeforeEach
@@ -176,11 +177,22 @@ public class AuthServiceCognitoTest {
     }
 
     @Test
-    public void testInitiateAuthInvalidCredentialsThrowsRuntimeException() {
+    public void testInitiateAuthInvalidCredentialsThrowsUnauthenticatedException() {
         when(cognitoClientMock.initiateAuth(any(InitiateAuthRequest.class)))
                 .thenThrow(NotAuthorizedException.builder().message("Invalid").build());
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.initiateAuth("user1", "badpass"));
+        UnauthenticatedException ex = assertThrows(UnauthenticatedException.class,
+                () -> authService.initiateAuth("user1", "badpass"));
+        assertEquals("Invalid username or password.", ex.getMessage());
+    }
+
+    @Test
+    public void testInitiateAuthUserNotFoundThrowsUnauthenticatedException() {
+        when(cognitoClientMock.initiateAuth(any(InitiateAuthRequest.class)))
+                .thenThrow(UserNotFoundException.builder().message("Not found").build());
+
+        UnauthenticatedException ex = assertThrows(UnauthenticatedException.class,
+                () -> authService.initiateAuth("unknown", "pass"));
         assertEquals("Invalid username or password.", ex.getMessage());
     }
 
@@ -213,9 +225,37 @@ public class AuthServiceCognitoTest {
     }
 
     @Test
+    public void testConfirmAccountCodeMismatchThrowsIllegalArgument() {
+        doThrow(CodeMismatchException.builder().message("Mismatch").build())
+                .when(cognitoClientMock).confirmSignUp(any(ConfirmSignUpRequest.class));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> authService.confirmAccount("user@test.com", "000000"));
+        assertEquals("El código de verificación proporcionado es incorrecto.", ex.getMessage());
+    }
+
+    @Test
+    public void testConfirmAccountExpiredCodeThrowsIllegalArgument() {
+        doThrow(ExpiredCodeException.builder().message("Expired").build())
+                .when(cognitoClientMock).confirmSignUp(any(ConfirmSignUpRequest.class));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> authService.confirmAccount("user@test.com", "000000"));
+        assertEquals("El código de verificación ha expirado.", ex.getMessage());
+    }
+
+    @Test
     public void testResendVerificationCodeSuccess() {
         doReturn(ResendConfirmationCodeResponse.builder().build()).when(cognitoClientMock).resendConfirmationCode(any(ResendConfirmationCodeRequest.class));
         assertDoesNotThrow(() -> authService.resendVerificationCode("user@test.com"));
+    }
+
+    @Test
+    public void testResendVerificationCodeExpiredOrMismatchThrowsIllegalArgument() {
+        doThrow(ExpiredCodeException.builder().message("Expired").build())
+                .when(cognitoClientMock).resendConfirmationCode(any(ResendConfirmationCodeRequest.class));
+
+        assertThrows(IllegalArgumentException.class, () -> authService.resendVerificationCode("user@test.com"));
     }
 
     @Test
@@ -236,27 +276,40 @@ public class AuthServiceCognitoTest {
     }
 
     @Test
-    public void testChangePasswordNullTokenThrows() {
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.changePassword(null, "oldPass", "newPass"));
+    public void testChangePasswordNullTokenThrowsUnauthenticated() {
+        UnauthenticatedException ex = assertThrows(UnauthenticatedException.class,
+                () -> authService.changePassword(null, "oldPass", "newPass"));
         assertEquals("Access token is required to change password.", ex.getMessage());
     }
 
     @Test
-    public void testChangePasswordNotAuthorizedThrows() {
+    public void testChangePasswordNotAuthorizedThrowsUnauthenticated() {
         doThrow(NotAuthorizedException.builder().message("Not Authorized").build())
                 .when(cognitoClientMock).changePassword(any(ChangePasswordRequest.class));
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.changePassword("token", "wrongOld", "newPass"));
+        UnauthenticatedException ex = assertThrows(UnauthenticatedException.class,
+                () -> authService.changePassword("token", "wrongOld", "newPass"));
         assertEquals("The current password provided is incorrect.", ex.getMessage());
     }
 
     @Test
-    public void testChangePasswordInvalidPasswordPolicyThrows() {
+    public void testChangePasswordInvalidPasswordPolicyThrowsIllegalArgument() {
         doThrow(InvalidPasswordException.builder().message("Weak pass").build())
                 .when(cognitoClientMock).changePassword(any(ChangePasswordRequest.class));
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.changePassword("token", "oldPass", "weak"));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> authService.changePassword("token", "oldPass", "weak"));
         assertEquals("The new password does not meet required security policies.", ex.getMessage());
+    }
+
+    @Test
+    public void testLogoutNullOrInvalidTokenThrowsUnauthenticated() {
+        assertThrows(UnauthenticatedException.class, () -> authService.logout(null));
+        assertThrows(UnauthenticatedException.class, () -> authService.logout("  "));
+
+        doThrow(NotAuthorizedException.builder().message("Expired").build())
+                .when(cognitoClientMock).globalSignOut(any(GlobalSignOutRequest.class));
+        assertThrows(UnauthenticatedException.class, () -> authService.logout("expired-token"));
     }
 
     @Test
@@ -268,6 +321,105 @@ public class AuthServiceCognitoTest {
 
         RuntimeException thrown = assertThrows(RuntimeException.class, () -> authService.changePassword("token", "oldPass", "newPass"));
         assertTrue(thrown.getMessage().contains("Error changing password"));
+    }
+
+    @Test
+    public void testForgotPasswordCalculatesSecretHashAndSendsRequest() {
+        doReturn(ForgotPasswordResponse.builder().build())
+                .when(cognitoClientMock).forgotPassword(any(ForgotPasswordRequest.class));
+
+        String email = "test@barfinder.com";
+        authService.forgotPassword(email);
+
+        ArgumentCaptor<ForgotPasswordRequest> captor = ArgumentCaptor.forClass(ForgotPasswordRequest.class);
+        verify(cognitoClientMock, times(1)).forgotPassword(captor.capture());
+
+        ForgotPasswordRequest sentRequest = captor.getValue();
+        assertEquals(clientId, sentRequest.clientId());
+        assertEquals("test_at_barfinder.com", sentRequest.username());
+
+        String expectedHash = calculateExpectedSecretHash("test_at_barfinder.com", clientId, clientSecret);
+        assertEquals(expectedHash, sentRequest.secretHash());
+    }
+
+    @Test
+    public void testForgotPasswordUserNotFoundDoesNotThrowToPreventEnumeration() {
+        doThrow(UserNotFoundException.builder().message("User not found").build())
+                .when(cognitoClientMock).forgotPassword(any(ForgotPasswordRequest.class));
+
+        assertDoesNotThrow(() -> authService.forgotPassword("notfound@barfinder.com"));
+    }
+
+    @Test
+    public void testForgotPasswordGenericCognitoExceptionThrows() {
+        CognitoIdentityProviderException ex = (CognitoIdentityProviderException) CognitoIdentityProviderException.builder()
+                .awsErrorDetails(AwsErrorDetails.builder().errorMessage("Internal AWS Error").build())
+                .build();
+        doThrow(ex).when(cognitoClientMock).forgotPassword(any(ForgotPasswordRequest.class));
+
+        RuntimeException thrown = assertThrows(RuntimeException.class, () -> authService.forgotPassword("user@test.com"));
+        assertTrue(thrown.getMessage().contains("Error initiating password recovery in Cognito"));
+    }
+
+    @Test
+    public void testConfirmForgotPasswordSuccessCalculatesSecretHash() {
+        doReturn(ConfirmForgotPasswordResponse.builder().build())
+                .when(cognitoClientMock).confirmForgotPassword(any(ConfirmForgotPasswordRequest.class));
+
+        String email = "test@barfinder.com";
+        String code = "123456";
+        String newPassword = "NewSecurePassword123!";
+
+        authService.confirmForgotPassword(email, code, newPassword);
+
+        ArgumentCaptor<ConfirmForgotPasswordRequest> captor = ArgumentCaptor.forClass(ConfirmForgotPasswordRequest.class);
+        verify(cognitoClientMock, times(1)).confirmForgotPassword(captor.capture());
+
+        ConfirmForgotPasswordRequest sentRequest = captor.getValue();
+        assertEquals(clientId, sentRequest.clientId());
+        assertEquals("test_at_barfinder.com", sentRequest.username());
+        assertEquals(code, sentRequest.confirmationCode());
+        assertEquals(newPassword, sentRequest.password());
+
+        String expectedHash = calculateExpectedSecretHash("test_at_barfinder.com", clientId, clientSecret);
+        assertEquals(expectedHash, sentRequest.secretHash());
+    }
+
+    @Test
+    public void testConfirmForgotPasswordCodeMismatchThrowsIllegalArgument() {
+        doThrow(CodeMismatchException.builder().message("Invalid code").build())
+                .when(cognitoClientMock).confirmForgotPassword(any(ConfirmForgotPasswordRequest.class));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+                authService.confirmForgotPassword("test@barfinder.com", "000000", "NewPass123!"));
+        assertEquals("El código de verificación proporcionado es incorrecto.", ex.getMessage());
+    }
+
+    @Test
+    public void testConfirmForgotPasswordExpiredCodeThrowsIllegalArgument() {
+        doThrow(ExpiredCodeException.builder().message("Expired").build())
+                .when(cognitoClientMock).confirmForgotPassword(any(ConfirmForgotPasswordRequest.class));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+                authService.confirmForgotPassword("test@barfinder.com", "123456", "NewPass123!"));
+        assertEquals("El código de verificación ha expirado.", ex.getMessage());
+    }
+
+    @Test
+    public void testConfirmForgotPasswordInvalidPasswordPolicyThrowsIllegalArgument() {
+        doThrow(InvalidPasswordException.builder().message("Weak").build())
+                .when(cognitoClientMock).confirmForgotPassword(any(ConfirmForgotPasswordRequest.class));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+                authService.confirmForgotPassword("test@barfinder.com", "123456", "weak"));
+        assertEquals("La nueva contraseña no cumple con las políticas de seguridad requeridas.", ex.getMessage());
+    }
+
+    @Test
+    public void testCalculateSecretHashHelperDirectCall() {
+        String hash = authService.calculateSecretHash("test@barfinder.com");
+        String expected = calculateExpectedSecretHash("test_at_barfinder.com", clientId, clientSecret);
+        assertEquals(expected, hash);
     }
 
     private String calculateExpectedSecretHash(String username, String clientId, String clientSecret) {
@@ -282,5 +434,40 @@ public class AuthServiceCognitoTest {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @Test
+    public void testMaskEmailInCognitoService() {
+        assertEquals("ya***@gmail.com", authService.maskEmail("yamil@gmail.com"));
+        assertEquals("te***@barfinder.com", authService.maskEmail("test@barfinder.com"));
+        assertEquals("[EMPTY]", authService.maskEmail(null));
+        assertEquals("[EMPTY]", authService.maskEmail(""));
+    }
+
+    @Test
+    public void testRevokeAndDisableUserExecutesGlobalSignOutAndDisableUser() {
+        authService.revokeAndDisableUser("juan_perez", "juan@test.com");
+
+        ArgumentCaptor<AdminUserGlobalSignOutRequest> signOutCaptor = ArgumentCaptor.forClass(AdminUserGlobalSignOutRequest.class);
+        verify(cognitoClientMock).adminUserGlobalSignOut(signOutCaptor.capture());
+        assertEquals(userPoolId, signOutCaptor.getValue().userPoolId());
+        assertEquals("juan_perez", signOutCaptor.getValue().username());
+
+        ArgumentCaptor<AdminDisableUserRequest> disableCaptor = ArgumentCaptor.forClass(AdminDisableUserRequest.class);
+        verify(cognitoClientMock).adminDisableUser(disableCaptor.capture());
+        assertEquals(userPoolId, disableCaptor.getValue().userPoolId());
+        assertEquals("juan_perez", disableCaptor.getValue().username());
+    }
+
+    @Test
+    public void testRevokeAndDisableUserWithEmailFallbackAndExceptionPropagation() {
+        CognitoIdentityProviderException cognitoEx = (CognitoIdentityProviderException) CognitoIdentityProviderException.builder()
+                .awsErrorDetails(AwsErrorDetails.builder().errorMessage("Cognito failure").build())
+                .build();
+        doThrow(cognitoEx).when(cognitoClientMock).adminDisableUser(any(AdminDisableUserRequest.class));
+
+        RuntimeException thrown = assertThrows(RuntimeException.class,
+                () -> authService.revokeAndDisableUser(null, "juan@test.com"));
+        assertTrue(thrown.getMessage().contains("Cognito failure"));
     }
 }

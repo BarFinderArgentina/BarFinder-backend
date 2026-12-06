@@ -7,11 +7,14 @@ import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 
 /**
  * Configuración de Swagger / OpenAPI 3 para documentar la API REST de BarFinder.
+ * Deshabilitada en el perfil 'prod' para reducir la superficie de ataque.
  */
 @Configuration
+@Profile("!prod")
 public class OpenApiConfig {
 
     @Bean

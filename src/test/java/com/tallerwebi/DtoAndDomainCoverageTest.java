@@ -1,6 +1,5 @@
 package com.tallerwebi;
 
-import com.tallerwebi.auth.PasswordResetToken;
 import com.tallerwebi.auth.dto.*;
 import com.tallerwebi.branch.BranchAddress;
 import com.tallerwebi.branch.MenuItem;
@@ -32,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import java.sql.Time;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -79,15 +79,27 @@ public class DtoAndDomainCoverageTest {
         assertEquals("Bearer", lres.getTokenType());
         assertEquals(userRes, lres.getUser());
 
+        LogoutRequestDTO logoutReq = new LogoutRequestDTO();
+        logoutReq.setAccessToken("token123");
+        assertEquals("token123", logoutReq.getAccessToken());
+        LogoutRequestDTO lrFull = new LogoutRequestDTO("token456");
+        assertEquals("token456", lrFull.getAccessToken());
         ResendCodeRequestDTO rc = new ResendCodeRequestDTO();
         rc.setEmail("a@b.com");
         assertEquals("a@b.com", rc.getEmail());
 
         ResetPasswordRequestDTO rp = new ResetPasswordRequestDTO();
-        rp.setToken("tok");
-        rp.setNewPassword("new");
-        assertEquals("tok", rp.getToken());
-        assertEquals("new", rp.getNewPassword());
+        rp.setEmail("a@b.com");
+        rp.setCode("123456");
+        rp.setNewPassword("newPass");
+        assertEquals("a@b.com", rp.getEmail());
+        assertEquals("123456", rp.getCode());
+        assertEquals("newPass", rp.getNewPassword());
+
+        ResetPasswordRequestDTO rpFull = new ResetPasswordRequestDTO("a@b.com", "123456", "newPass");
+        assertEquals("a@b.com", rpFull.getEmail());
+        assertEquals("123456", rpFull.getCode());
+        assertEquals("newPass", rpFull.getNewPassword());
 
         UserRegistrationRequestDTO ur = new UserRegistrationRequestDTO();
         ur.setEmail("a@b.com");
@@ -192,44 +204,8 @@ public class DtoAndDomainCoverageTest {
         assertEquals("mgr@bar.com", bres.getManagerEmail());
         assertEquals(1.0, bres.getLatitude());
         assertEquals(2.0, bres.getLongitude());
-
-        ItemSearchResultDTO isr = new ItemSearchResultDTO();
-        isr.setBranchId(id);
-        isr.setBranchName("BName");
-        isr.setProductName("PName");
-        isr.setPrice(10.5);
-
-        assertEquals(id, isr.getBranchId());
-        assertEquals("BName", isr.getBranchName());
-        assertEquals("PName", isr.getProductName());
-        assertEquals(10.5, isr.getPrice());
-
-        ManagerValidationResponseDTO mvr = new ManagerValidationResponseDTO(true, id, "BName");
-        assertTrue(mvr.isManager());
-        assertTrue(mvr.isEsEncargado());
-        assertEquals(id, mvr.getBranchId());
-        assertEquals(id, mvr.getSucursalId());
-        assertEquals("BName", mvr.getBranchName());
-        assertEquals("BName", mvr.getNombreSucursal());
-
-        mvr.setManager(false);
-        mvr.setBranchId(null);
-        mvr.setBranchName("Other");
-        assertFalse(mvr.isManager());
-
-        MenuEditRequestDTO mer = new MenuEditRequestDTO();
-        mer.setProductId(id);
-        mer.setItemId(id);
-        mer.setPrice(10.0);
-        mer.setPrecio(10.0);
-        mer.setAvailable(true);
-        mer.setDisponibilidad(true);
-        assertEquals(id, mer.getProductId());
-        assertEquals(id, mer.getItemId());
-        assertEquals(10.0, mer.getPrice());
-        assertEquals(10.0, mer.getPrecio());
-        assertTrue(mer.getAvailable());
-        assertTrue(mer.getDisponibilidad());
+        bres.setQrToken("QR-123");
+        assertEquals("QR-123", bres.getQrToken());
 
         MenuItemResponseDTO mir = new MenuItemResponseDTO();
         mir.setId(id);
@@ -273,12 +249,6 @@ public class DtoAndDomainCoverageTest {
         assertFalse(mir.getOutOfStock());
         assertFalse(mir.getAgotado());
         assertEquals(4.5, mir.getAverageRating());
-
-        UpdateOutOfStockRequestDTO uos = new UpdateOutOfStockRequestDTO(true);
-        uos.setOutOfStock(true);
-        uos.setAgotado(true);
-        assertTrue(uos.getOutOfStock());
-        assertTrue(uos.getAgotado());
     }
 
     @Test
@@ -389,21 +359,6 @@ public class DtoAndDomainCoverageTest {
         Customer customer = new Customer();
         customer.setId(id);
 
-        PasswordResetToken token = new PasswordResetToken();
-        token.setId(id);
-        token.setToken("tok");
-        token.setUser(customer);
-
-        LocalDateTime exp = LocalDateTime.now().plusHours(1);
-        token.setExpiryDate(exp);
-        token.prePersist();
-
-        assertEquals(id, token.getId());
-        assertEquals("tok", token.getToken());
-        assertEquals(customer, token.getUser());
-        assertEquals(exp, token.getExpiryDate());
-        assertFalse(token.isExpired());
-
         Address addr = new Address();
         addr.setId(id);
         addr.setAddressText("St 1");
@@ -468,7 +423,176 @@ public class DtoAndDomainCoverageTest {
         rev.setId(id);
         rev.setRating(5);
         rev.setComment("Great!");
+        rev.setPhotoUrl("http://photo.com/1.jpg");
+        rev.setCreatedAt(LocalDateTime.now());
         assertEquals(5, rev.getRating());
         assertEquals("Great!", rev.getComment());
+        assertEquals("http://photo.com/1.jpg", rev.getPhotoUrl());
+        assertNotNull(rev.getCreatedAt());
+
+        com.tallerwebi.visit.dto.CreateReviewRequestDTO crr = new com.tallerwebi.visit.dto.CreateReviewRequestDTO();
+        crr.setVisitId(id);
+        crr.setMenuItemId(id);
+        crr.setRating(5);
+        crr.setComment("Delicious");
+        crr.setPhotoUrl("url");
+        assertEquals(id, crr.getVisitId());
+        assertEquals(id, crr.getMenuItemId());
+        assertEquals(5, crr.getRating());
+        assertEquals("Delicious", crr.getComment());
+        assertEquals("url", crr.getPhotoUrl());
+
+        com.tallerwebi.visit.dto.ReviewResponseDTO rres = new com.tallerwebi.visit.dto.ReviewResponseDTO();
+        rres.setId(id);
+        rres.setVisitId(id);
+        rres.setMenuItemId(id);
+        rres.setMenuItemName("Negroni");
+        rres.setBranchId(id);
+        rres.setBranchName("Palermo");
+        rres.setRating(5);
+        rres.setComment("Nice");
+        rres.setPhotoUrl("url");
+        rres.setCreatedAt(LocalDateTime.now());
+        assertEquals(id, rres.getId());
+        assertEquals("Negroni", rres.getMenuItemName());
+        assertEquals("Palermo", rres.getBranchName());
+
+        com.tallerwebi.visit.dto.ScanQrRequestDTO scanReq = new com.tallerwebi.visit.dto.ScanQrRequestDTO("QR-123");
+        assertEquals("QR-123", scanReq.getQrData());
+        scanReq.setQrData("QR-456");
+        assertEquals("QR-456", scanReq.getQrData());
+
+        com.tallerwebi.visit.dto.QrCheckInResponseDTO checkInRes = com.tallerwebi.visit.dto.QrCheckInResponseDTO.builder()
+                .visitId(id)
+                .branchId(id)
+                .branchName("Branch")
+                .origin(com.tallerwebi.visit.VisitOrigin.WALK_IN)
+                .status(com.tallerwebi.visit.VisitStatus.ACTIVE)
+                .reservationId(id)
+                .visitDate(LocalDateTime.now())
+                .alreadyCheckedIn(true)
+                .build();
+        assertEquals(id, checkInRes.getVisitId());
+        assertEquals(id, checkInRes.getBranchId());
+        assertEquals("Branch", checkInRes.getBranchName());
+        assertEquals(com.tallerwebi.visit.VisitOrigin.WALK_IN, checkInRes.getOrigin());
+        assertEquals(com.tallerwebi.visit.VisitStatus.ACTIVE, checkInRes.getStatus());
+        assertEquals(id, checkInRes.getReservationId());
+        assertTrue(checkInRes.isAlreadyCheckedIn());
+
+        com.tallerwebi.reservation.dto.UpdateReservationStatusRequestDTO updateReq =
+                new com.tallerwebi.reservation.dto.UpdateReservationStatusRequestDTO("CONFIRMED");
+        assertEquals("CONFIRMED", updateReq.getStatus());
+        assertEquals(com.tallerwebi.reservation.ReservationStatus.CONFIRMED, updateReq.parseStatus());
+
+        com.tallerwebi.reservation.dto.ReservationResponseDTO resResponse =
+                com.tallerwebi.reservation.dto.ReservationResponseDTO.builder()
+                        .id(id)
+                        .branchId(id)
+                        .branchName("Branch")
+                        .customerId(id)
+                        .customerName("Customer")
+                        .partySize(4)
+                        .reservationDateTime(LocalDateTime.now())
+                        .status(com.tallerwebi.reservation.ReservationStatus.CONFIRMED)
+                        .build();
+        assertEquals(id, resResponse.getId());
+        assertEquals(4, resResponse.getGuestCount());
+        assertNotNull(resResponse.getReservationDate());
+
+        // Fase 3: Batch Review DTOs
+        com.tallerwebi.visit.dto.CreateMenuItemReviewDTO itemReviewDTO =
+                new com.tallerwebi.visit.dto.CreateMenuItemReviewDTO(id, 5, "Genial", "http://photo.com");
+        assertEquals(id, itemReviewDTO.getMenuItemId());
+        assertEquals(5, itemReviewDTO.getRating());
+        assertEquals("Genial", itemReviewDTO.getComment());
+        assertEquals("http://photo.com", itemReviewDTO.getPhotoUrl());
+
+        com.tallerwebi.visit.dto.CreateReviewBatchRequestDTO batchRequestDTO =
+                new com.tallerwebi.visit.dto.CreateReviewBatchRequestDTO(id, List.of(itemReviewDTO));
+        assertEquals(id, batchRequestDTO.getVisitId());
+        assertEquals(1, batchRequestDTO.getReviews().size());
+
+        com.tallerwebi.visit.dto.ReviewBatchResponseDTO batchResponseDTO =
+                new com.tallerwebi.visit.dto.ReviewBatchResponseDTO(id, 1, List.of());
+        assertEquals(id, batchResponseDTO.getVisitId());
+        assertEquals(1, batchResponseDTO.getCreatedCount());
+        assertTrue(batchResponseDTO.getReviews().isEmpty());
+    }
+
+    @Test
+    public void testMenuAndManagerDTOs() {
+        UUID id = UUID.randomUUID();
+        CreateMenuItemRequestDTO cmi = new CreateMenuItemRequestDTO();
+        cmi.setProductId(id);
+        cmi.setPrice(100.0);
+        cmi.setIsAvailable(true);
+        cmi.setAvailable(true);
+        cmi.setIsOutOfStock(false);
+        cmi.setOutOfStock(false);
+        assertEquals(id, cmi.getProductId());
+        assertEquals(100.0, cmi.getPrice());
+        assertTrue(cmi.getIsAvailable());
+        assertTrue(cmi.getAvailable());
+        assertFalse(cmi.getIsOutOfStock());
+        assertFalse(cmi.getOutOfStock());
+
+        CreateMenuItemRequestDTO cmiAll = new CreateMenuItemRequestDTO(id, 100.0, true, false);
+        assertEquals(id, cmiAll.getProductId());
+
+        UpdateMenuItemRequestDTO umi = new UpdateMenuItemRequestDTO();
+        umi.setPrice(200.0);
+        umi.setIsAvailable(false);
+        umi.setAvailable(false);
+        umi.setIsOutOfStock(true);
+        umi.setOutOfStock(true);
+        assertEquals(200.0, umi.getPrice());
+        assertFalse(umi.getIsAvailable());
+        assertFalse(umi.getAvailable());
+        assertTrue(umi.getIsOutOfStock());
+        assertTrue(umi.getOutOfStock());
+
+        UpdateMenuItemRequestDTO umiAll = new UpdateMenuItemRequestDTO(200.0, false, true);
+        assertEquals(200.0, umiAll.getPrice());
+
+        UpdateStockRequestDTO us = new UpdateStockRequestDTO();
+        us.setOutOfStock(true);
+        assertTrue(us.getOutOfStock());
+        UpdateStockRequestDTO usAll = new UpdateStockRequestDTO(false);
+        assertFalse(usAll.getOutOfStock());
+
+        UpdateMenuRequestDTO um = new UpdateMenuRequestDTO();
+        um.setName("Menu");
+        um.setIsActive(true);
+        um.setStartTime(LocalTime.of(10, 0));
+        um.setEndTime(LocalTime.of(22, 0));
+        assertEquals("Menu", um.getName());
+        assertTrue(um.getIsActive());
+        assertEquals(LocalTime.of(10, 0), um.getStartTime());
+        assertEquals(LocalTime.of(22, 0), um.getEndTime());
+
+        UpdateMenuRequestDTO umAll = new UpdateMenuRequestDTO("Menu", true, LocalTime.of(10, 0), LocalTime.of(22, 0));
+        assertEquals("Menu", umAll.getName());
+
+        UpdateMenuSectionRequestDTO ums = new UpdateMenuSectionRequestDTO();
+        ums.setName("Section");
+        ums.setOrderIndex(1);
+        assertEquals("Section", ums.getName());
+        assertEquals(1, ums.getOrderIndex());
+
+        UpdateMenuSectionRequestDTO umsAll = new UpdateMenuSectionRequestDTO("Section", 1);
+        assertEquals("Section", umsAll.getName());
+
+        AssignManagerRequestDTO am = new AssignManagerRequestDTO();
+        am.setManagerEmail("mgr@bar.com");
+        assertEquals("mgr@bar.com", am.getManagerEmail());
+
+        AssignManagerRequestDTO amAll = new AssignManagerRequestDTO("mgr@bar.com");
+        assertEquals("mgr@bar.com", amAll.getManagerEmail());
+
+        com.tallerwebi.shared.exception.ConflictException ce = new com.tallerwebi.shared.exception.ConflictException("conflict");
+        assertEquals("conflict", ce.getMessage());
     }
 }
+
+

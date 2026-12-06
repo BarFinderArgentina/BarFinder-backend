@@ -4,9 +4,13 @@ import com.tallerwebi.user.Customer;
 import com.tallerwebi.user.Manager;
 import com.tallerwebi.user.Owner;
 import com.tallerwebi.user.User;
+import com.tallerwebi.shared.MaskingUtils;
+import com.tallerwebi.shared.exception.UnauthenticatedException;
 import com.tallerwebi.user.UserRepository;
 import com.tallerwebi.user.dto.UserResponseDTO;
 import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
@@ -37,24 +41,27 @@ import java.util.UUID;
 @Service("authService")
 public class AuthServiceCognitoImpl implements AuthService {
 
-    @Value("${aws.cognito.user-pool-id}")
+    private static final Logger LOGGER = LoggerFactory.getLogger(AuthServiceCognitoImpl.class);
+
+    @Value("${aws.cognito.user-pool-id:${AWS_COGNITO_USER_POOL_ID:us-east-2_VC8Y8bmH6}}")
     private String userPoolId;
 
-    @Value("${aws.cognito.client-id}")
+    @Value("${aws.cognito.client-id:${AWS_COGNITO_CLIENT_ID:2khbg32qg25k008sjd0lavj9dc}}")
     private String clientId;
 
-    @Value("${aws.cognito.client-secret}")
+    @Value("${aws.cognito.client-secret:${AWS_COGNITO_CLIENT_SECRET:ae097el5itab5gf8t699qhqk7dj80t3ur3qgi23tct4gsjkh061}}")
     private String clientSecret;
 
-    @Value("${aws.region:us-east-2}")
+    @Value("${cloud.aws.region.static:${aws.region:${AWS_REGION:us-east-2}}}")
     private String awsRegion;
 
-    @Value("${aws.access-key-id:}")
+    @Value("${cloud.aws.credentials.access-key:${aws.access-key-id:${AWS_ACCESS_KEY_ID:}}}")
     private String accessKeyId;
 
-    @Value("${aws.secret-access-key:}")
+    @Value("${cloud.aws.credentials.secret-key:${aws.secret-access-key:${AWS_SECRET_ACCESS_KEY:}}}")
     private String secretAccessKey;
 
+    @Autowired(required = false)
     private CognitoIdentityProviderClient cognitoClient;
 
     public AuthServiceCognitoImpl() {
@@ -72,6 +79,10 @@ public class AuthServiceCognitoImpl implements AuthService {
         this.awsRegion = awsRegion;
     }
 
+    public void setCognitoClient(CognitoIdentityProviderClient cognitoClient) {
+        this.cognitoClient = cognitoClient;
+    }
+
     public void setUserRepository(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
@@ -83,10 +94,13 @@ public class AuthServiceCognitoImpl implements AuthService {
                     .region(Region.of(awsRegion));
 
             if (accessKeyId != null && !accessKeyId.isBlank() && secretAccessKey != null && !secretAccessKey.isBlank()) {
+                LOGGER.info("🔑 Inicializando CognitoIdentityProviderClient con StaticCredentialsProvider (AccessKey: {})", MaskingUtils.maskSensitiveKey(accessKeyId));
                 builder.credentialsProvider(StaticCredentialsProvider.create(
-                        AwsBasicCredentials.create(accessKeyId, secretAccessKey)
+                        AwsBasicCredentials.create(accessKeyId.trim(), secretAccessKey.trim())
                 ));
             } else {
+                LOGGER.warn("⚠️ No se configuraron credenciales IAM (accessKeyId / secretAccessKey). Usando AnonymousCredentialsProvider."
+                        + " Las operaciones administrativas (como asignación de grupos) fallarán.");
                 builder.credentialsProvider(AnonymousCredentialsProvider.create());
             }
 
@@ -94,7 +108,12 @@ public class AuthServiceCognitoImpl implements AuthService {
         }
     }
 
-    private String calculateSecretHash(String username, String clientId, String clientSecret) {
+    public String calculateSecretHash(String emailOrUsername) {
+        String cognitoUsername = resolverCognitoUsername(emailOrUsername);
+        return calculateSecretHash(cognitoUsername, this.clientId, this.clientSecret);
+    }
+
+    public String calculateSecretHash(String username, String clientId, String clientSecret) {
         String hmacSha256Algorithm = "HmacSHA256";
         SecretKeySpec signingKey = new SecretKeySpec(
                 clientSecret.getBytes(StandardCharsets.UTF_8),
@@ -140,8 +159,10 @@ public class AuthServiceCognitoImpl implements AuthService {
                             .groupName(role)
                             .build();
                     cognitoClient.adminAddUserToGroup(groupRequest);
+                    LOGGER.info("✅ ÉXITO: Usuario {} asignado al grupo {} en Cognito", MaskingUtils.maskEmail(cognitoUsername), role);
                 } catch (Exception e) {
-                    // Ignore group assignment failures if IAM permissions are restricted in dev environment
+                    LOGGER.error("❌ ERROR CRÍTICO COGNITO: Falló la asignación del grupo {} para el usuario {}", role, MaskingUtils.maskEmail(cognitoUsername));
+                    LOGGER.error("Detalle del error de AWS: ", e);
                 }
             }
 
@@ -177,8 +198,8 @@ public class AuthServiceCognitoImpl implements AuthService {
                     u = userRepository.findByUsername(emailOrUsername);
                 }
                 if (u != null) {
-                    if (u instanceof com.tallerwebi.user.Customer c && c.getUsername() != null && !c.getUsername().isBlank()) {
-                        return c.getUsername();
+                    if (u.getUsername() != null && !u.getUsername().isBlank()) {
+                        return u.getUsername();
                     }
                     if (u.getEmail() != null && u.getEmail().contains("@")) {
                         return u.getEmail().replace("@", "_at_");
@@ -229,11 +250,13 @@ public class AuthServiceCognitoImpl implements AuthService {
                 throw e;
             }
         } catch (NotAuthorizedException | UserNotFoundException e) {
-            throw new RuntimeException("Invalid username or password.", e);
+            throw new UnauthenticatedException("Invalid username or password.");
         } catch (CognitoIdentityProviderException e) {
             String errorMsg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
-            if (errorMsg != null && (errorMsg.contains("Incorrect username or password") || errorMsg.contains("User does not exist") || errorMsg.contains("NotAuthorized"))) {
-                throw new RuntimeException("Invalid username or password.", e);
+            if (errorMsg != null && (errorMsg.contains("Incorrect username or password")
+                    || errorMsg.contains("User does not exist")
+                    || errorMsg.contains("NotAuthorized"))) {
+                throw new UnauthenticatedException("Invalid username or password.");
             }
             throw new RuntimeException("Cognito authentication error (InitiateAuth): " + errorMsg, e);
         }
@@ -253,6 +276,12 @@ public class AuthServiceCognitoImpl implements AuthService {
                     .build();
 
             cognitoClient.confirmSignUp(confirmRequest);
+        } catch (CodeMismatchException e) {
+            throw new IllegalArgumentException("El código de verificación proporcionado es incorrecto.", e);
+        } catch (ExpiredCodeException e) {
+            throw new IllegalArgumentException("El código de verificación ha expirado.", e);
+        } catch (InvalidPasswordException e) {
+            throw new IllegalArgumentException("La contraseña no cumple con las políticas de seguridad requeridas.", e);
         } catch (CognitoIdentityProviderException e) {
             throw new RuntimeException("Error verifying account in Cognito: " + e.awsErrorDetails().errorMessage(), e);
         }
@@ -271,6 +300,12 @@ public class AuthServiceCognitoImpl implements AuthService {
                     .build();
 
             cognitoClient.resendConfirmationCode(resendRequest);
+        } catch (CodeMismatchException e) {
+            throw new IllegalArgumentException("El código de verificación proporcionado es incorrecto.", e);
+        } catch (ExpiredCodeException e) {
+            throw new IllegalArgumentException("El código de verificación ha expirado.", e);
+        } catch (InvalidPasswordException e) {
+            throw new IllegalArgumentException("La contraseña no cumple con las políticas de seguridad requeridas.", e);
         } catch (CognitoIdentityProviderException e) {
             throw new RuntimeException("Error resending verification code: " + e.awsErrorDetails().errorMessage(), e);
         }
@@ -279,7 +314,7 @@ public class AuthServiceCognitoImpl implements AuthService {
     @Override
     public void changePassword(String accessToken, String currentPassword, String newPassword) {
         if (accessToken == null || accessToken.isBlank()) {
-            throw new RuntimeException("Access token is required to change password.");
+            throw new UnauthenticatedException("Access token is required to change password.");
         }
         try {
             ChangePasswordRequest request = ChangePasswordRequest.builder()
@@ -290,22 +325,73 @@ public class AuthServiceCognitoImpl implements AuthService {
 
             cognitoClient.changePassword(request);
         } catch (NotAuthorizedException e) {
-            throw new RuntimeException("The current password provided is incorrect.");
+            throw new UnauthenticatedException("The current password provided is incorrect.");
         } catch (InvalidPasswordException e) {
-            throw new RuntimeException("The new password does not meet required security policies.");
+            throw new IllegalArgumentException("The new password does not meet required security policies.", e);
         } catch (CognitoIdentityProviderException e) {
             String msg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
             if (msg != null && (msg.toLowerCase().contains("incorrect") || msg.toLowerCase().contains("password"))) {
-                throw new RuntimeException("The current password provided is incorrect.");
+                throw new UnauthenticatedException("The current password provided is incorrect.");
             }
             throw new RuntimeException("Error changing password: " + msg, e);
         }
     }
 
     @Override
+    public void forgotPassword(String email) {
+        try {
+            String cognitoUsername = resolverCognitoUsername(email);
+
+            ForgotPasswordRequest request = ForgotPasswordRequest.builder()
+                    .clientId(clientId)
+                    .username(cognitoUsername)
+                    .secretHash(calculateSecretHash(email))
+                    .build();
+
+            cognitoClient.forgotPassword(request);
+            LOGGER.info("✅ Solicitud de recuperación de contraseña enviada a Cognito para: {}", MaskingUtils.maskEmail(cognitoUsername));
+        } catch (UserNotFoundException e) {
+            LOGGER.warn("⚠️ Intento de recuperación de contraseña para usuario inexistente en Cognito: {}", maskEmail(email));
+            // Evitar enumeración de usuarios en respuestas
+        } catch (CognitoIdentityProviderException e) {
+            String msg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
+            throw new RuntimeException("Error initiating password recovery in Cognito: " + msg, e);
+        }
+    }
+
+    @Override
+    public void confirmForgotPassword(String email, String code, String newPassword) {
+        try {
+            String cognitoUsername = resolverCognitoUsername(email);
+
+            ConfirmForgotPasswordRequest request = ConfirmForgotPasswordRequest.builder()
+                    .clientId(clientId)
+                    .username(cognitoUsername)
+                    .confirmationCode(code)
+                    .password(newPassword)
+                    .secretHash(calculateSecretHash(email))
+                    .build();
+
+            cognitoClient.confirmForgotPassword(request);
+            LOGGER.info("✅ Contraseña restablecida exitosamente en Cognito para: {}", MaskingUtils.maskEmail(cognitoUsername));
+        } catch (CodeMismatchException e) {
+            throw new IllegalArgumentException("El código de verificación proporcionado es incorrecto.", e);
+        } catch (ExpiredCodeException e) {
+            throw new IllegalArgumentException("El código de verificación ha expirado.", e);
+        } catch (InvalidPasswordException e) {
+            throw new IllegalArgumentException("La nueva contraseña no cumple con las políticas de seguridad requeridas.", e);
+        } catch (UserNotFoundException e) {
+            throw new RuntimeException("Usuario no encontrado en el proveedor de identidad.", e);
+        } catch (CognitoIdentityProviderException e) {
+            String msg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
+            throw new RuntimeException("Error resetting password in Cognito: " + msg, e);
+        }
+    }
+
+    @Override
     public void logout(String accessToken) {
         if (accessToken == null || accessToken.isBlank()) {
-            throw new RuntimeException("Access token is required to perform logout.");
+            throw new UnauthenticatedException("Access token is required to perform logout.");
         }
         try {
             GlobalSignOutRequest request = GlobalSignOutRequest.builder()
@@ -314,10 +400,38 @@ public class AuthServiceCognitoImpl implements AuthService {
 
             cognitoClient.globalSignOut(request);
         } catch (NotAuthorizedException e) {
-            throw new RuntimeException("Session expired or invalid access token.", e);
+            throw new UnauthenticatedException("Session expired or invalid access token.");
         } catch (CognitoIdentityProviderException e) {
             String msg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
             throw new RuntimeException("Error during Global Sign-Out in Cognito: " + msg, e);
+        }
+    }
+
+    @Override
+    public void revokeAndDisableUser(String username, String email) {
+        String cognitoUsername = (username != null && !username.isBlank() && !username.contains("@"))
+                ? username.trim()
+                : (email != null && email.contains("@") ? email.trim().replace("@", "_at_") : email);
+        if (cognitoUsername == null || cognitoUsername.isBlank()) {
+            throw new IllegalArgumentException("Username or email is required to revoke Cognito account.");
+        }
+        try {
+            AdminUserGlobalSignOutRequest signOutRequest = AdminUserGlobalSignOutRequest.builder()
+                    .userPoolId(userPoolId)
+                    .username(cognitoUsername)
+                    .build();
+            cognitoClient.adminUserGlobalSignOut(signOutRequest);
+
+            AdminDisableUserRequest disableRequest = AdminDisableUserRequest.builder()
+                    .userPoolId(userPoolId)
+                    .username(cognitoUsername)
+                    .build();
+            cognitoClient.adminDisableUser(disableRequest);
+
+            LOGGER.info("Cuenta revocada y deshabilitada en Cognito para: {}", MaskingUtils.maskEmail(cognitoUsername));
+        } catch (CognitoIdentityProviderException e) {
+            String msg = e.awsErrorDetails() != null ? e.awsErrorDetails().errorMessage() : e.getMessage();
+            throw new RuntimeException("Error revoking and disabling user in Cognito: " + msg, e);
         }
     }
 
@@ -360,6 +474,9 @@ public class AuthServiceCognitoImpl implements AuthService {
         User user = userRepository.findByCognitoId(cognitoId);
         if (user == null) {
             user = userRepository.findByEmail(email);
+        }
+        if (user != null && Boolean.TRUE.equals(user.getDeleted())) {
+            throw new org.springframework.security.access.AccessDeniedException("Access denied: User account has been deleted.");
         }
 
         if (user == null) {
@@ -421,8 +538,9 @@ public class AuthServiceCognitoImpl implements AuthService {
                         .groupName(groupName)
                         .build();
                 cognitoClient.adminAddUserToGroup(groupRequest);
-            } catch (Exception ignored) {
+            } catch (Exception e) {
                 // Si la política IAM local no tiene permisos de admin, no bloquea el flujo
+                LOGGER.debug("No se pudo asignar el grupo de Cognito '{}': {}", groupName, e.getMessage());
             }
         }
     }
@@ -431,13 +549,13 @@ public class AuthServiceCognitoImpl implements AuthService {
         UserResponseDTO dto = new UserResponseDTO();
         dto.setId(user.getId());
         dto.setName(user.getFullName());
+        dto.setUsername(user.getUsername());
         dto.setEmail(user.getEmail());
         dto.setPhone(user.getPhone());
         dto.setRole(user.getRole());
         dto.setProfilePictureUrl(user.getProfilePictureUrl());
 
         if (user instanceof Customer customer) {
-            dto.setUsername(customer.getUsername());
             if (customer.getBirthDate() != null) {
                 dto.setBirthDate(customer.getBirthDate().toString());
             }
@@ -451,5 +569,37 @@ public class AuthServiceCognitoImpl implements AuthService {
         }
 
         return dto;
+    }
+
+    /**
+     * Enmascara correos para prevenir fuga de PII en logs (ej. ya***@gmail.com).
+     */
+    public String maskEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return "[EMPTY]";
+        }
+        String trimmed = email.trim();
+        int atIndex = trimmed.indexOf('@');
+        if (atIndex > 0) {
+            String local = trimmed.substring(0, atIndex);
+            String domain = trimmed.substring(atIndex);
+            if (local.length() <= 2) {
+                return local.charAt(0) + "***" + domain;
+            }
+            return local.substring(0, 2) + "***" + domain;
+        }
+        int atPos = trimmed.indexOf("_at_");
+        if (atPos > 0) {
+            String local = trimmed.substring(0, atPos);
+            String domain = trimmed.substring(atPos + 4);
+            if (local.length() <= 2) {
+                return local.charAt(0) + "***@" + domain;
+            }
+            return local.substring(0, 2) + "***@" + domain;
+        }
+        if (trimmed.length() <= 2) {
+            return trimmed.charAt(0) + "***";
+        }
+        return trimmed.substring(0, 2) + "***";
     }
 }

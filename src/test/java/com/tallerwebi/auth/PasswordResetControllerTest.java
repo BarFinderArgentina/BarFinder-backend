@@ -32,9 +32,6 @@ public class PasswordResetControllerTest {
     @Mock
     private AuthService authServiceMock;
 
-    @Mock
-    private PasswordResetService passwordResetServiceMock;
-
     @InjectMocks
     private AuthController authController;
 
@@ -57,55 +54,67 @@ public class PasswordResetControllerTest {
     public void testForgotPassword_ExitosoDevuelve200OK() throws Exception {
         ForgotPasswordRequestDTO requestDTO = new ForgotPasswordRequestDTO("usuario@barfinder.com");
 
-        doNothing().when(passwordResetServiceMock).createPasswordResetTokenForUser("usuario@barfinder.com");
+        doNothing().when(authServiceMock).forgotPassword("usuario@barfinder.com");
 
-        mockMvc.perform(post("/api/auth/forgot-password")
+        mockMvc.perform(post("/api/v1/auth/forgot-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestDTO)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").exists());
 
-        verify(passwordResetServiceMock, times(1)).createPasswordResetTokenForUser("usuario@barfinder.com");
+        verify(authServiceMock, times(1)).forgotPassword("usuario@barfinder.com");
     }
 
     @Test
     public void testForgotPassword_EmailInvalidoDevuelve400BadRequest() throws Exception {
         ForgotPasswordRequestDTO requestDTO = new ForgotPasswordRequestDTO("email-invalido");
 
-        mockMvc.perform(post("/api/auth/forgot-password")
+        mockMvc.perform(post("/api/v1/auth/forgot-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestDTO)))
                 .andExpect(status().isBadRequest());
 
-        verify(passwordResetServiceMock, never()).createPasswordResetTokenForUser(anyString());
+        verify(authServiceMock, never()).forgotPassword(anyString());
     }
 
     @Test
     public void testResetPassword_ExitosoDevuelve200OK() throws Exception {
-        ResetPasswordRequestDTO requestDTO = new ResetPasswordRequestDTO("valid-uuid-token", "NewPassword123!");
+        ResetPasswordRequestDTO requestDTO = new ResetPasswordRequestDTO("usuario@barfinder.com", "123456", "NewPassword123!");
 
-        doNothing().when(passwordResetServiceMock).resetPassword("valid-uuid-token", "NewPassword123!");
+        doNothing().when(authServiceMock).confirmForgotPassword("usuario@barfinder.com", "123456", "NewPassword123!");
 
-        mockMvc.perform(post("/api/auth/reset-password")
+        mockMvc.perform(post("/api/v1/auth/reset-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestDTO)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Password reset successfully."));
 
-        verify(passwordResetServiceMock, times(1)).resetPassword("valid-uuid-token", "NewPassword123!");
+        verify(authServiceMock, times(1)).confirmForgotPassword("usuario@barfinder.com", "123456", "NewPassword123!");
     }
 
     @Test
-    public void testResetPassword_TokenInvalidoDevuelve400BadRequest() throws Exception {
-        ResetPasswordRequestDTO requestDTO = new ResetPasswordRequestDTO("invalid-token", "NewPassword123!");
+    public void testResetPassword_CodigoInvalidoDevuelve400BadRequest() throws Exception {
+        ResetPasswordRequestDTO requestDTO = new ResetPasswordRequestDTO("usuario@barfinder.com", "invalid-code", "NewPassword123!");
 
-        doThrow(new IllegalArgumentException("Token de recuperación de contraseña inválido o expirado."))
-                .when(passwordResetServiceMock).resetPassword("invalid-token", "NewPassword123!");
+        doThrow(new IllegalArgumentException("El código de verificación proporcionado es incorrecto."))
+                .when(authServiceMock).confirmForgotPassword("usuario@barfinder.com", "invalid-code", "NewPassword123!");
 
-        mockMvc.perform(post("/api/auth/reset-password")
+        mockMvc.perform(post("/api/v1/auth/reset-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestDTO)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Token de recuperación de contraseña inválido o expirado."));
+                .andExpect(jsonPath("$.message").value("El código de verificación proporcionado es incorrecto."));
+    }
+
+    @Test
+    public void testResetPassword_ValidacionesFallanDevuelve400BadRequest() throws Exception {
+        ResetPasswordRequestDTO requestDTO = new ResetPasswordRequestDTO("email-invalido", "", "123");
+
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requestDTO)))
+                .andExpect(status().isBadRequest());
+
+        verify(authServiceMock, never()).confirmForgotPassword(anyString(), anyString(), anyString());
     }
 }

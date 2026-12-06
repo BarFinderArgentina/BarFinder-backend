@@ -25,3 +25,12 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Bloqueo de Swagger / OpenAPI en Producción (Reducción de Superficie de Ataque)
+# ─────────────────────────────────────────────────────────────────────────────
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false

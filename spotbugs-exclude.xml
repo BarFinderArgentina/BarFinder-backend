@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!--
+      Exclusión de EI_EXPOSE_REP y EI_EXPOSE_REP2:
+      En aplicaciones Spring Boot con JPA/Hibernate y DTOs, la exposición de referencias mutables
+      es inherente al funcionamiento del ORM (seguimiento de entidades por EntityManager, dirty checking y lazy loading)
+      y al diseño de DTOs con Lombok (@Data, @Getter, @Setter, @Builder).
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!--
+      Exclusión de SPRING_CSRF_PROTECTION_DISABLED en SecurityConfig:
+      BarFinder es una API REST 100% Stateless protegida por tokens JWT de AWS Cognito.
+      Al no utilizar cookies de sesión en el navegador, desactivar CSRF es la práctica estándar y segura.
+    -->
+    <Match>
+        <Class name="com.tallerwebi.config.SecurityConfig"/>
+        <Bug pattern="SPRING_CSRF_PROTECTION_DISABLED"/>
+    </Match>
+</FindBugsFilter>
+

@@ -18,6 +18,7 @@ public class MenuItemResponseDTO {
     private Boolean active;
     private Boolean outOfStock;
     private Double averageRating;
+    private Long ratingsCount;
 
     public MenuItemResponseDTO() {}
 
@@ -72,4 +73,7 @@ public class MenuItemResponseDTO {
 
     public Double getAverageRating() { return averageRating; }
     public void setAverageRating(Double averageRating) { this.averageRating = averageRating; }
+
+    public Long getRatingsCount() { return ratingsCount; }
+    public void setRatingsCount(Long ratingsCount) { this.ratingsCount = ratingsCount; }
 }

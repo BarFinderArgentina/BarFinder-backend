@@ -1,11 +1,14 @@
 package com.tallerwebi.branch.dto;
 
+import com.tallerwebi.branch.EstablishmentType;
+
 import java.util.List;
 import java.util.UUID;
 
 public class BranchResponseDTO {
     private UUID id;
     private String name;
+    private EstablishmentType establishmentType;
     private Long capacity;
     private Boolean acceptsReservations;
     private Integer reservationToleranceMinutes;
@@ -26,6 +29,9 @@ public class BranchResponseDTO {
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
+
+    public EstablishmentType getEstablishmentType() { return establishmentType; }
+    public void setEstablishmentType(EstablishmentType establishmentType) { this.establishmentType = establishmentType; }
 
     public Long getCapacity() { return capacity; }
     public void setCapacity(Long capacity) { this.capacity = capacity; }

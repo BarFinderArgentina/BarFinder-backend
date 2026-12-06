@@ -31,4 +31,43 @@ public class VisitRepositoryImpl implements VisitRepository {
                 .setParameter("customer", customer)
                 .getResultList();
     }
+
+    @Override
+    public Visit update(Visit visit) {
+        return entityManager.merge(visit);
+    }
+
+    @Override
+    public Visit findActiveByCustomerAndBranch(Customer customer, com.tallerwebi.branch.Branch branch) {
+        List<Visit> list = entityManager.createQuery(
+                "SELECT v FROM Visit v WHERE v.customer = :customer AND v.branch = :branch AND v.status = :status ORDER BY v.visitDate DESC",
+                Visit.class)
+                .setParameter("customer", customer)
+                .setParameter("branch", branch)
+                .setParameter("status", VisitStatus.ACTIVE)
+                .getResultList();
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    @Override
+    public Visit findActiveByCustomer(Customer customer, UUID branchId) {
+        if (branchId != null) {
+            List<Visit> list = entityManager.createQuery(
+                    "SELECT v FROM Visit v WHERE v.customer = :customer AND v.branch.id = :branchId AND v.status = :status ORDER BY v.visitDate DESC",
+                    Visit.class)
+                    .setParameter("customer", customer)
+                    .setParameter("branchId", branchId)
+                    .setParameter("status", VisitStatus.ACTIVE)
+                    .getResultList();
+            return list.isEmpty() ? null : list.get(0);
+        } else {
+            List<Visit> list = entityManager.createQuery(
+                    "SELECT v FROM Visit v WHERE v.customer = :customer AND v.status = :status ORDER BY v.visitDate DESC",
+                    Visit.class)
+                    .setParameter("customer", customer)
+                    .setParameter("status", VisitStatus.ACTIVE)
+                    .getResultList();
+            return list.isEmpty() ? null : list.get(0);
+        }
+    }
 }

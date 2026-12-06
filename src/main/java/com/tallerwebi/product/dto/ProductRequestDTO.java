@@ -2,13 +2,21 @@ package com.tallerwebi.product.dto;
 
 import com.tallerwebi.product.ProductCategory;
 import com.tallerwebi.product.ProductType;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 public class ProductRequestDTO {
 
+    @NotBlank(message = "El nombre del producto es obligatorio")
     private String name;
+
     private String description;
     private String imageUrl;
+
+    @NotNull(message = "La categoría del producto es obligatoria")
     private ProductCategory category;
+
+    @NotNull(message = "El tipo de producto es obligatorio")
     private ProductType type;
 
     public ProductRequestDTO() {
